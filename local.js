@@ -1,3 +1,4 @@
+import {readRules,trouserLimit} from './stylist.js';
 export const categories = {top:'Hauts',bottom:'Bas',outer:'Vestes',dress:'Robes',shoes:'Chaussures',accessory:'Accessoires'};
 export const styles = {casual:'Décontracté',bureau:'Bureau',chic:'Habillé',sport:'Sport'};
 export const seasons={spring:'Printemps',summer:'Été',autumn:'Automne',winter:'Hiver'};
@@ -67,7 +68,7 @@ export function readBackup(raw,state){
   if(g.image)photos.add(g.image);
   items.push({id:g.id,name:stringField(g.name,130),brand:stringField(g.brand,100),color:stringField(g.color,80),size:stringField(g.size,64),category:g.category,
    image:g.image||'',style:stringField(g.style,40),notes:stringField(g.notes,4000),seasons:Array.isArray(g.seasons)?g.seasons.filter(x=>typeof x==='string'&&Object.hasOwn(seasons,x)):[],
-   favorite:g.favorite===true,available:g.available!==false});
+   wearRules:readRules(g.wearRules),favorite:g.favorite===true,available:g.available!==false});
  }
  const records=r=>{const arr=[];if(!Array.isArray(r))return arr;
   for(const h of r.slice(0,10000)){
@@ -77,7 +78,7 @@ export function readBackup(raw,state){
   }return arr;
  };
  const dedup=(rows,arr)=>{const list=arr.slice();for(const h of rows)if(!list.some(x=>x.date===h.date&&same(x.ids,h.ids)))list.push(h);return list};
- return {items,history:dedup(records(p.history),state.history),likes:dedup(records(p.likes),state.likes),skipped:p.items.length-items.length};
+ return {items,trouserLimit:trouserLimit(state.trouserLimit??p.trouserLimit),history:dedup(records(p.history),state.history),likes:dedup(records(p.likes),state.likes),skipped:p.items.length-items.length};
 }
 export const same=(a,b)=>a.length===b.length&&a.every(id=>b.includes(id));
 export async function picture(file){

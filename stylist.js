@@ -104,6 +104,69 @@ function dateValue(value) {
   const d = Date.parse(raw + 'T00:00:00Z')
   return Number.isFinite(d) && new Date(d).toISOString().slice(0,10)===raw ? d : NaN
 }
+export const trouserLimit = value => Number.isInteger(value) && value>=1 && value<=7 ? value : 3
+export function weeklyLimit(item,limit) {
+  const name=clean(item.name), category=item.category || infer(name).category
+  if (category==='top' && /\b(chemises?|chemisettes?|chemisiers?|chemisieres?|blouses?|t ?shirts?|tee ?shirts?|tees?|shirts?)\b/.test(name)
+      && !/\b(sweat ?shirts?|sweats?|pulls?|hoodies?|surchemises?)\b/.test(name)) return 1
+  if (category==='bottom' && !/\b(shorts?|bermudas?|jupes?|skirts?)\b/.test(name)) return trouserLimit(limit)
+  return Infinity
+}
+
+// A single ID is counted once per calendar day. Future journal entries reserve
+// their slots, but opening or correcting the target date never counts it twice.
+function usage(history,when,weekday) {
+  const weekStart = when-((weekday+6)%7)*86400000
+  const worn=new Map(), weekly=new Map(), days=new Map()
+  for (const row of Array.isArray(history) ? history : []) {
+    const stamp=dateValue(row?.date)
+    if (!Number.isFinite(stamp) || stamp===when || !Array.isArray(row.ids) ||
+        stamp<when-28*86400000 || stamp>=weekStart+7*86400000) continue
+    if (!days.has(stamp)) days.set(stamp,new Set())
+    for (const id of row.ids) days.get(stamp).add(id)
+  }
+  for (const [stamp,ids] of days) {
+    const age=(when-stamp)/86400000
+    for (const id of ids) {
+      if (stamp>=weekStart) weekly.set(id,(weekly.get(id)||0)+1)
+      if (age>0) worn.set(id,Math.min(2,(worn.get(id)||0)+(age===1?1:age<5?0.65:age<=13?0.32:0.15)))
+    }
+  }
+  return {weekly,worn}
+}
+
+export function readRules(value) {
+  if (!Array.isArray(value)) return []
+  return value.slice(0,256).flatMap(entry=>{
+    if (!entry || typeof entry.kind!=='string') return []
+    const {kind,value:v}=entry
+    const valid=(kind==='date' && typeof v==='string' && Number.isFinite(dateValue(v))) ||
+      (kind==='style' && typeof v==='string' && Object.hasOwn(formal,v)) ||
+      (kind==='season' && seasons.some(([s])=>s===v)) ||
+      (['hot','cold'].includes(kind) && Number.isInteger(v) && v>=-100 && v<=100) ||
+      (['rain','less','never'].includes(kind) && v===true) ||
+      (kind==='pair' && typeof v==='string' && /^[a-zA-Z0-9_:.-]{1,160}$/.test(v))
+    return valid ? [{kind,value:v,note:typeof entry.note==='string'?entry.note.trim().slice(0,250):''}] : []
+  })
+}
+
+export function contextForRule(input) {
+  const {style,season,known,wet,temp,low}=dayContext(input)
+  return {style,season,known,wet,temp,low}
+}
+function matchingRule(rule,c) {
+  switch(rule.kind) {
+    case 'date':return dateValue(rule.value)===c.day*86400000
+    case 'style':return rule.value===c.style
+    case 'season':return rule.value===c.season
+    case 'hot':return c.known && Math.round(c.temp)>=rule.value
+    case 'cold':return c.known && Math.round(c.low)<=rule.value
+    case 'rain':return c.wet
+    case 'never':return true
+    default:return false
+  }
+}
+
 function dayContext(ctx) {
   const now = new Date()
   const day = dateValue(ctx.date)
@@ -118,13 +181,9 @@ function dayContext(ctx) {
   const known = Number.isFinite(ctx.temp)
   const temp = known ? ctx.temp : {summer:23,spring:16,autumn:13,winter:6}[season]
   const wet = ctx.rain===true
-  const worn = new Map()
-  for (const row of Array.isArray(ctx.history) ? ctx.history : []) {
-    const age = (when - dateValue(row?.date)) / 86400000
-    if (!(age>=0 && age<=13) || !Array.isArray(row.ids)) continue
-    for (const id of new Set(row.ids)) worn.set(id,Math.min(2,(worn.get(id)||0)+(age<=1?1:age<5 ? 0.6 : 0.2)))
-  }
-  return {season,weekend,weekday,style,known,temp,wet,worn,wish,primaryEvent,moodStyle,day:when/86400000,
+  const low = Number.isFinite(ctx.min) ? Math.min(temp,ctx.min) : temp
+  const {weekly,worn}=usage(ctx.history,when,weekday)
+  return {season,weekend,weekday,style,known,temp,low,wet,worn,weekly,limit:trouserLimit(ctx.trouserLimit),wish,primaryEvent,moodStyle,day:when/86400000,
     wants:tagsIn(wish.yes), bans:tagsIn(wish.no),
     colors:colorTerms(wish.yes), noColors:colorTerms(wish.no)}
 }
@@ -135,6 +194,9 @@ function profile(item, ctx) {
   const words = name+' '+notes.yes
   const category = Object.hasOwn(labels,item.category) ? item.category : infer(name).category
   if (!category || item.available===false || item.archived===true) return
+  if ((ctx.weekly.get(item.id)||0)>=weeklyLimit(item,ctx.limit)) return
+  const constraints=readRules(item.wearRules)
+  if (constraints.some(rule=>matchingRule(rule,ctx))) return
   const prefs = all(seasons,notes.yes)
   const excluded = all(seasons,notes.no)
   const marked = match(styles,notes.yes)
@@ -192,9 +254,21 @@ function profile(item, ctx) {
     if (temp>=23 && sunGear.test(name) && style==='casual') score+=5
     if (sunGear.test(name) && formal[style]>=2 && !covers.length) return
   }
-  score-=(ctx.worn.get(item.id)||0)*({top:10,bottom:5,dress:9,outer:2,shoes:3,accessory:1}[category])
-  return {id:item.id, category, hue, name, level, score, covers, weight, shell, isSport, isSmart,
+  score-=(ctx.worn.get(item.id)||0)*({top:10,bottom:7,dress:9,outer:2,shoes:4,accessory:2}[category])
+  if (constraints.some(r=>r.kind==='less')) score-=5
+  const avoid=constraints.filter(r=>r.kind==='pair').map(r=>r.value)
+  return {id:item.id, category, hue, name, level, score, covers, weight, shell, isSport, isSmart, avoid,
     pattern:/\b(imprime|fleurs|raye|carreaux|motif|multicolore)\b/.test(words)}
+}
+
+function compatible(piece,others) {
+  return !others.some(other=>piece.avoid.includes(other.id)||other.avoid.includes(piece.id))
+}
+export function replacements(items,context,kept) {
+  const c=dayContext(context)
+  const others=items.filter(i=>kept.includes(i.id)).map(i=>({id:i.id,avoid:readRules(i.wearRules).filter(r=>r.kind==='pair').map(r=>r.value)}))
+  return items.map(i=>({item:i,piece:profile(i,c)})).filter(x=>x.piece && compatible(x.piece,others))
+    .sort((a,b)=>b.piece.score-a.piece.score || a.item.id.localeCompare(b.item.id)).map(x=>x.item)
 }
 
 function pair(a,b) {
@@ -273,6 +347,7 @@ export function suggest(items,context={}) {
     if (!piece) continue
     seen.add(piece.id)
     piece.score+=tie(piece.id,c.day)*0.35
+    if (Array.isArray(context.keep) && context.keep.includes(item.id)) piece.score+=5
     pools[piece.category].push(piece)
   }
   const rank=(a,b)=>(b.score+b.covers.length*18)-(a.score+a.covers.length*18) || a.id.localeCompare(b.id)
@@ -289,11 +364,11 @@ export function suggest(items,context={}) {
   function assemble(base) {
     let looks=[start]
     for (const key of [...base,...categories]) {
-      if (!pools[key].length) {
-        looks=looks.map(look=>({...look,missing:[...look.missing,labels[key]],score:look.score-1000}))
-        continue
-      }
-      looks=looks.flatMap(look=>pools[key].map(piece=>extend(look,piece)))
+      looks=looks.flatMap(look=>{
+        const choices=pools[key].filter(piece=>compatible(piece,look.pieces))
+        if (choices.length) return choices.map(piece=>extend(look,piece))
+        return key==='accessory' ? [look] : [{...look,missing:[...look.missing,labels[key]],score:look.score-1000}]
+      })
         .sort((a,b)=>b.score-a.score).slice(0,64)
     }
     return looks

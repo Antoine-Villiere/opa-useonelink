@@ -41,3 +41,18 @@
 .newVersion .link{margin:0;flex:none;width:auto;min-height:40px}
 #jr-form textarea{scroll-margin-bottom:85px}
 #jr-form:focus-within>.primary{position:static}
+
+.wearRules{display:flex;flex-direction:column;align-items:stretch;padding:10px 14px;gap:0;background:var(--card);border-radius:18px}
+.wearRules .check{width:100%;min-height:46px;text-align:left;justify-content:start}
+.wearRules .check span,#decline .pieceIntro b{overflow-wrap:anywhere;min-width:0}
+.wearRules .check small{display:block;color:var(--muted);font-size:14px;font-weight:400;margin-top:4px}
+#decline .pieceIntro{align-items:center;margin-bottom:16px}
+#decline select,#rotation select{
+  appearance:none;-webkit-appearance:none;display:block;max-width:100%;min-height:48px;
+  white-space:nowrap;text-overflow:ellipsis;padding:12px 40px 12px 14px;
+  border-radius:14px;background-color:var(--card);color:var(--ink);
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 52%,calc(100% - 14px) 52%;
+  background-size:6px 6px;background-repeat:no-repeat
+}
+#decline .primary{min-height:54px;height:auto;white-space:normal;text-align:center;padding:12px}
