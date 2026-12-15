@@ -105,7 +105,14 @@ if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
 }
 
 const mark=(id,label,content,extra='')=>`<button type="button" data-rt="${id}" aria-label="${label}" ${extra}>${content}</button>`;
-const direction='Recrée uniquement la pièce principale de cette photo en photo produit de studio photoréaliste. Redresse-la dans son orientation naturelle et déploie-la entièrement de face, sans la déformer. Pour un haut, place le col en haut et dégage les manches. Pour un pantalon, place la ceinture en haut et sépare légèrement les jambes. Pour des chaussures ou une casquette, privilégie une vue trois-quarts naturelle, semelle ou visière vers le bas. Respecte exactement la coupe, les proportions, la matière, la couleur, les motifs, coutures et logos visibles. Ne crée ni inscription ni détail supplémentaire. Retire la personne, le cintre, les objets et le décor. Centre la pièce entière dans un carré avec une petite marge, un éclairage diffus fidèle aux couleurs et un fond transparent, sinon blanc uni. Renvoie uniquement l’image.';
+const direction=[
+  'Crée une nouvelle photo de catalogue photoréaliste de la seule pièce principale. Utilise la photo comme référence pour identifier le vêtement et ses détails. Reconstruis-le en studio indépendamment de la pose, des plis de rangement, du cadrage et du décor.',
+  'Pars d’un fond vide. Exclus toute personne, main, mannequin, cintre, pince, lit, drap, sol, meuble, ombre portée du décor, autre vêtement, objet ou texte parasite. Inspecte aussi le col, les poignets, les espaces entre les manches et le buste, les jambes et les contours. Prolonge le tissu là où un objet le cachait.',
+  'Conserve fidèlement la coupe, les proportions, la matière, les couleurs, les motifs, les coutures, les logos et les inscriptions appartenant réellement à la pièce. Ne transforme jamais un dessin du drap ou du fond en motif ou en broderie. Un vêtement uni doit rester uni. N’invente aucun détail, motif ou texte.',
+  'Redresse la pièce dans son orientation naturelle et déploie-la en entier. De face, col ou ceinture en haut, manches dégagées ou jambes légèrement séparées. Pour une casquette ou des chaussures, vue de trois quarts, visière ou semelles en bas.',
+  'Centre le produit seul dans un carré avec une petite marge, lumière diffuse, fond transparent ou blanc uni. Vérifie qu’il ne reste aucun élément de la scène. Renvoie uniquement l’image.'
+].join('\n');
+const retryDirection='Repars de cette photo d’origine. Pour éliminer tous les objets parasites, redessine la silhouette de la pièce seule sur un fond vierge et vérifie ses bords et ses ouvertures avant de rendre l’image.\n'+direction;
 const rotateIcon=`<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 14-5l2 2m0-5v5h-5"/><rect x="6" y="13" width="12" height="8" rx="1.6"/></svg>`;
 const layout=`
  <div class="rt-top"><h2 id="rt-title" tabindex="-1" autofocus>Studio</h2>\n  <div class="rt-compare" role="group" aria-label="Comparer">
@@ -122,7 +129,7 @@ const layout=`
   <input type="file" accept="image/png,image/jpeg,image/webp" hidden>
   ${mark('back','Retour au studio',icon('prev')+'Retour au studio','disabled')}
  </section>
- ${mark('chatgpt','Recréer avec ChatGPT',icon('spark')+'Recréer avec ChatGPT'+icon('next'),'class="rt-launch" disabled')}
+ ${mark('chatgpt','Recréer avec ChatGPT',icon('spark')+'<span>Recréer avec ChatGPT</span>'+icon('next'),'class="rt-launch" disabled')}
  <div class="rt-tools">
   ${mark('ai','Détourer avec l’IA',icon('spark')+'<span>Détourer avec l’IA</span>','aria-pressed="false" disabled')}
   ${mark('rotate','Tourner de 90 degrés',rotateIcon,'disabled')}
@@ -231,7 +238,6 @@ export function retouch({notify=()=>{}}={}){
     const find=s=>root.querySelector(s),button=k=>find('[data-rt="'+k+'"]');
     const display=find('canvas'),hint=find('.rt-hint'),ai=button('ai');
     const provider=find('.rt-provider'),input=find('[type=file]'),prompt=find('.rt-provider textarea');
-    prompt.value=direction;
     const sliders=[...root.querySelectorAll('[type=range]')];
     let raw,start,source,masked,isolated=false,before=false,turn=0,dx=0,dy=0,zoom=1,light=0;
     let priorBefore=false,transferring=false;
@@ -295,6 +301,11 @@ export function retouch({notify=()=>{}}={}){
       if(raw!==start)free(raw);
       free(masked?.out);masked=null;isolated=false;
       raw=next;turn=light=0;center();
+      const retry=raw!==start;
+      const title=retry?'Réessayer avec ChatGPT':'Recréer avec ChatGPT';
+      button('chatgpt').querySelector('span').textContent=title;
+      button('chatgpt').setAttribute('aria-label',title);
+      prompt.value=retry?retryDirection:direction;
       display.width=display.height=Math.min(944,Math.max(480,raw.width,raw.height));
     }
     function sharePanel(open){
@@ -305,6 +316,7 @@ export function retouch({notify=()=>{}}={}){
         const possible=typeof navigator.share==='function';
         button('share').hidden=!possible;
         markStatus(possible?'Choisis ChatGPT dans le menu de partage. Importe ensuite l’image créée pour la comparer à l’original.':'Copie la consigne et joins la photo d’origine dans ChatGPT. Importe ensuite l’image créée.');
+        if(possible&&raw!==start)markStatus('Tu repars de la photo d’origine. Choisis ChatGPT dans le menu de partage, puis importe le nouveau résultat.');
       }else{
         before=priorBefore;prompt.hidden=true;
         markStatus('Glisse pour cadrer. Pince pour zoomer.');
@@ -315,7 +327,7 @@ export function retouch({notify=()=>{}}={}){
     async function share(){
       transferring=true;
       try{
-        const data={files:[shareFile(source,original)],text:direction};
+        const data={files:[shareFile(source,original)],text:prompt.value};
         if(navigator.canShare&&!navigator.canShare(data))throw Error();
         await navigator.share(data);
         if(!ended)markStatus('Enregistre l’image créée dans ChatGPT, puis importe-la ici. Si la consigne manque, copie-la ci-dessous.');
@@ -332,7 +344,7 @@ export function retouch({notify=()=>{}}={}){
     async function copyPrompt(){
       transferring=true;
       try{
-        await navigator.clipboard.writeText(direction);
+        await navigator.clipboard.writeText(prompt.value);
         if(!ended)markStatus('Consigne copiée. Colle-la dans ChatGPT avec la photo, puis importe l’image obtenue.');
       }catch{
         if(ended)return;
@@ -353,7 +365,7 @@ export function retouch({notify=()=>{}}={}){
         const next=await raster(url);
         if(ended){free(next);return}
         switchPhoto(next);priorBefore=false;sharePanel(false);
-        markStatus('Compare avec l’original. Vérifie la coupe, les couleurs et les logos avant de garder le résultat.');
+        markStatus('Vérifie la coupe et les motifs. Un objet en trop ? Réessaie depuis l’original.');
         button('before').focus({preventScroll:true});
       }catch{if(!ended)markStatus('Image illisible. Choisis une autre photo.')}
       finally{URL.revokeObjectURL(url);transferring=false}
