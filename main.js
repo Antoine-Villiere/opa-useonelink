@@ -70,7 +70,14 @@ function report(err){
 }
 function styleContext(){
  const c=ctx();
- return {date,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event||'',mood:c.mood||'',history:hist(),variant,trouserLimit:s.trouserLimit};
+ const history=hist(),today=day(),common={history,trouserLimit:s.trouserLimit};
+ // The unconfirmed suggestion is only a preference. Never write it to history.
+ if(date===shift(today,1)&&!fake()&&!history.some(h=>h.date===today)){
+  const now=s.contexts[today]||{};
+  const prior=suggest(active(),{...common,date:today,temp:now.temp,min:now.min,rain:!!now.rain,event:now.event||'',mood:now.mood||'',variant:0});
+  if(!prior.missing.length)common.preview=prior.ids;
+ }
+ return {...common,date,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event||'',mood:c.mood||'',variant};
 }
 function plan(keep=[]){
  const c=ctx();

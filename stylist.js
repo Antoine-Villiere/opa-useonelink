@@ -192,6 +192,7 @@ function dayContext(ctx) {
   const low = Number.isFinite(ctx.min) ? Math.min(temp,ctx.min) : temp
   const {weekly,worn}=usage(ctx.history,when,weekday)
   return {season,weekend,weekday,style,known,temp,low,wet,worn,weekly,limit:trouserLimit(ctx.trouserLimit),wish,primaryEvent,moodStyle,day:when/86400000,
+    preview:new Set(Array.isArray(ctx.preview)?ctx.preview:[]),
     wants:tagsIn(wish.yes), bans:tagsIn(wish.no),
     colors:colorTerms(wish.yes), noColors:colorTerms(wish.no)}
 }
@@ -283,6 +284,7 @@ function profile(item, ctx) {
     if (sunGear.test(name) && formal[style]>=2 && !covers.length) return
   }
   score-=(ctx.worn.get(item.id)||0)*({top:10,bottom:7,dress:9,outer:2,shoes:4,accessory:2}[category])
+  if(ctx.preview.has(item.id))score-=({top:8,bottom:5,dress:7,outer:2,shoes:2,accessory:1}[category]||0)
   if (constraints.some(r=>r.kind==='less')) score-=5
   const avoid=constraints.filter(r=>r.kind==='pair').map(r=>r.value)
   return {id:item.id, category, hue, role, knit, name, level, score, covers, weight, shell, isSport, isSmart, avoid,
