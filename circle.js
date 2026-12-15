@@ -16,7 +16,7 @@ const who=(p,when='')=>button('profile',face(p)+`<span class="cr-name"><strong>$
 const intro=(title,desc,cta='')=>`<div class="cr-empty"><div class="cr-duo" aria-hidden="true"><span>${icon('me')}</span><span>${icon('me')}</span></div><h2>${e(title)}</h2><p>${e(desc)}</p>${cta}</div>`
 const count=(p,key,label)=>{
   const value=`<strong>${qty(p[key])}</strong><small>${label}${p[key]===1?'':'s'}</small>`
-  return p.mine?button(key,value,'cr-stat'):`<div class="cr-stat">${value}</div>`
+  return p.mine?button(key,value+icon('next'),'cr-stat'):`<div class="cr-stat">${value}</div>`
 }
 const follow=p=>button(p.followed?'unfollow':'follow',p.followed?icon('check')+'Suivi':'Suivre','cr-follow',p.handle,p.followed?`Ne plus suivre @${p.handle}`:`Suivre @${p.handle}`,p.followed)
 const pieceList=items=>`<div class="cr-pieces">${items.map(i=>`<div class="cr-line"><span class="smallArt">${garment(i)}</span><span>${e(i.name)}<small>${e([i.brand,i.color].filter(Boolean).join(' · '))}</small></span></div>`).join('')}</div>`
@@ -38,8 +38,8 @@ function profileFields(p){
   return `<div class="cr-fields">
     <label>Pseudo<input id="cr-handle" autocomplete="off" maxlength="31" autocapitalize="none" autocorrect="off" spellcheck="false" value="${e(p?.handle||'')}" placeholder="Ton pseudo"></label>
     <label>Nom affiché <span class="muted">(facultatif)</span><input id="cr-name" maxlength="50" autocomplete="off" value="${e(p?.name||'')}" placeholder="Ton prénom"></label>
-    <p>Les membres peuvent trouver ton profil et s’abonner à tes tenues. Seules les tenues que tu publies sont visibles par tes abonnés.</p>
-    ${primary('join',p?'Enregistrer':'Activer mon profil') }${p?button('leave','Désactiver mon profil','danger'):''}
+    <p>Ton pseudo et ton nom seront visibles par les membres d’OPA!. Chacun pourra s’abonner. Seules les tenues que tu publies seront partagées.</p>
+    ${primary('join',p?'Enregistrer':'Activer mon profil public') }${p?button('leave','Désactiver mon profil','danger'):''}
   </div>`
 }
 function cleanDraft(look){
@@ -74,10 +74,15 @@ export function circle(deps){
   const reset=()=>{
     ++version;++lookup;clearTimeout(timer);displayed=10;offset=0;more=false;busy=false;state=null;people=[];posts=[];profile=null;page='feed';previous='feed';lastQuery='';draft=null;shareAfterJoin=false
   }
-  const head=(title,back=false)=>`<div class="heading cr-head">${back?round('back','prev','Retour'):''}<h1>${e(title)}</h1><div>${page!=='search'?round('search','search','Trouver un ami'):''}${round('refresh','repeat','Actualiser')}</div></div>`
+  const head=(title,back=false)=>`<div class="heading cr-head">${back?round('back','prev','Retour'):''}<h1>${e(title)}</h1><div>${page==='search'?'':back?round('search','search','Trouver un ami'):button('search',icon('search')+'Trouver un ami','cr-locate')}${round('refresh','repeat','Actualiser')}</div></div>`
   const plainHead='<div class="heading"><h1>Amis</h1></div>'
-  const disconnected=()=>intro('Les tenues de tes amis','Connecte-toi pour suivre tes amis et partager tes tenues avec eux.',primary('connect','Me connecter','me'))
-  const setup=()=>intro('Choisis ton pseudo','Crée ton profil pour trouver tes amis. Ton dressing reste privé.',primary('edit','Créer mon profil','plus'))
+  // Un profil sans pseudo n’a encore aucun lien. Sans session, le total est inconnu.
+  const unlinked=connected=>{
+    const n=connected?0:null, who={mine:true,followers:n,following:n}
+    return '<div class="cr-profile cr-start"><div class="cr-stats">'+count(who,'followers','Abonné')+count(who,'following','Abonnement')+'</div></div>'
+  }
+  const disconnected=()=>unlinked(false)+intro('Les tenues de tes amis','Connecte-toi pour voir tes abonnés et retrouver tes amis par leur pseudo.',primary('connect','Me connecter','me'))
+  const setup=()=>unlinked(true)+intro('Retrouve tes amis','Choisis ton pseudo pour suivre tes amis et leur montrer tes tenues. Ton dressing reste privé.',primary('edit','Choisir mon pseudo','me'))
   const stats=p=>`<section class="cr-profile"><div class="cr-line">${who(p)}${p.mine?round('edit','edit','Modifier mon profil'):follow(p)}</div><div class="cr-stats">${count(p,'followers','Abonné')}${count(p,'following','Abonnement')}</div></section>`
   const alert=msg=>`<div class="cr-empty" role="alert"><p>${e(msg)}</p>${primary('refresh','Réessayer','repeat')}</div>`
   const peoplePage=()=>['search','followers','following'].includes(page)
@@ -301,7 +306,9 @@ export function circle(deps){
   }
   async function handle(node){
     const {circle:a,key:k}=node.dataset
-    if(a==='connect'){hide();accountView();return}
+    const onboarding=['followers','following'].includes(a)&&!state?.me
+    if(a==='connect'||(onboarding&&!signedIn())){hide();accountView();return}
+    if(onboarding){shareAfterJoin=false;draft=null;return show('Choisir mon pseudo',profileFields(null))}
     if(a==='dismiss'){hide();return}
     if(a==='share'){await share();return}
     if(!signedIn()){hide();reset();draw();return}
@@ -318,7 +325,7 @@ export function circle(deps){
     if(a==='detail'&&post)return show('Tenue de @'+post.handle,`<p>${e(dateText(post.date))}</p>${pieceList(post.items)}`)
     if(a==='edit'){
       shareAfterJoin=false;draft=null
-      return show(state?.me?'Modifier mon profil':'Mon profil',profileFields(state?.me))
+      return show(state?.me?'Modifier mon profil':'Choisir mon pseudo',profileFields(state?.me))
     }
     if(a==='join'){
       const handle=text(document.getElementById('cr-handle')?.value).replace(/^@/,'')

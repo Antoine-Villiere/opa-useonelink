@@ -16,10 +16,16 @@
 .cr-name strong{font-size:16px;font-weight:620;letter-spacing:-.025em}
 .cr-name small{margin-top:2px}
 .cr-stats{justify-content:stretch;border-top:1px solid var(--line);margin:11px 0 -6px}
-.cr-stat{min-height:44px;display:flex;align-items:center;justify-content:center;flex:1;gap:5px;flex-wrap:wrap;line-height:1;position:relative}
-.cr-stat+.cr-stat:after{position:absolute;left:0;height:16px;top:14px;width:1px;background:var(--line);content:""}
+.cr-stat{display:grid;grid-template-columns:1fr;justify-items:center;align-content:center;flex:1;gap:4px;min-height:68px;line-height:1;position:relative}
+.cr-stat .ico{position:absolute;right:6%;height:14px;width:14px;color:var(--muted);top:calc(50% - 7px)}
+.cr-start{padding:6px 10px}
+.cr-start .cr-stats{margin:0;border:0}
+.cr-locate{min-height:42px;padding:0 13px;background:var(--card);font-size:14px;border-radius:24px;font-weight:550;gap:6px}
+.cr-locate .ico{width:18px;height:18px}
+@media (max-width:365px){.cr-locate{font-size:13px;padding:0 10px}.cr-stat .ico{right:1%}}
+.cr-stat+.cr-stat:after{position:absolute;left:0;height:32px;top:18px;width:1px;background:var(--line);content:""}
 .cr-stat small{font-size:13px}
-.cr-stat strong{font-weight:640;font-size:16px}
+.cr-stat strong{font-weight:650;font-size:22px;letter-spacing:-.04em}
 .cr-bar{justify-content:space-between;margin:19px 0 12px;gap:8px}
 .cr-bar>div{background:var(--card);border-radius:18px;padding:3px}
 .cr-bar button,.cr-follow{border-radius:15px;padding:0 16px;min-height:40px;font-size:14px;font-weight:560}

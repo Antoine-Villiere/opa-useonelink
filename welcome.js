@@ -4,15 +4,15 @@ import {garment} from './illustrations.js';
 const tour=[
  ['home','Tenue','Une idée pour ta journée','Choisis la date et la météo. Ajoute ton envie, puis touche une pièce pour la remplacer.'],
  ['dressing','Dressing','Tes pièces, à ta façon','Ajoute tes photos, tes tailles et tes marques. Les commentaires précisent quand tu portes chaque vêtement.'],
- ['journal','Journal','Le fil de tes tenues','Retrouve les tenues validées et tes favoris. Touche une journée pour corriger ce que tu as porté.'],
+ ['journal','Journal','Le fil de tes tenues','Retrouve les tenues validées et tes favoris. Touche Modifier pour corriger la date ou les pièces.'],
  ['circle','Amis','Ton cercle, tes choix','Choisis un pseudo, retrouve tes amis et consulte tes abonnés. Seules les tenues que tu décides de partager sont visibles.'],
- ['me','Moi','À toi de jouer','Retrouve ChatGPT, Claude et Gemini dans Assistants IA. Tu peux aussi sauvegarder ton dressing et changer le thème.']
+ ['me','Moi','À toi de jouer','Choisis l’heure de ton rappel, sauvegarde ton dressing et passe en mode sombre.']
 ];
 const deck=()=>`<div class="welcome-art" aria-hidden="true">${[4,0,2].map(i=>'<div>'+garment(demo[i])+'</div>').join('')}</div>`;
 export function welcome({state,step,account,tabs,pic,btn,primary,standalone}){
  const first=step==='signup',closet=step==='collection',index=state.tourPage||0;
  const lead=first?'01':closet?'02':'03';
- const top=`<div class="introTop"><span class="logo">OPA!</span>${!standalone&&first?btn('install','Installer OPA!',icon('down')+'Installer','install'):`<span class="countStep">${lead} / 03</span>`}</div>
+ const top=`<div class="introTop">${first?'<span class="logo">OPA!</span>':''}${!standalone&&first?btn('install','Installer OPA!',icon('down')+'Installer','install'):`<span class="countStep">${lead} / 03</span>`}</div>
  <div class="steps" aria-label="Étape ${Number(lead)} sur 3">${[1,2,3].map(n=>'<i class="'+(n<=Number(lead)?'full':'')+'"></i>').join('')}</div>`;
  let inner='';
  if(first){

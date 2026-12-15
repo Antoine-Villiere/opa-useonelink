@@ -1,0 +1,17 @@
+OPA! · Détourage local
+
+Modèle U²-Net-P de détection du premier plan.
+Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar R. Zaiane et Martin Jagersand.
+U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection, 2020.
+https://github.com/xuebinqin/U-2-Net
+Licence Apache 2.0 reproduite dans LICENSE-U2NET.txt.
+Poids au format ONNX distribués par rembg, inchangés.
+https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+SHA-256 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8
+
+ONNX Runtime Web 1.31.1 · Copyright (c) Microsoft Corporation.
+https://www.npmjs.com/package/onnxruntime-web/v/1.31.1
+Licence MIT reproduite dans LICENSE-ORT.txt. Avis de tiers dans NOTICES-ORT.txt.
+ort.wasm.bundle.min.mjs est renommé ort.js pour être servi comme module JavaScript.
+ort-wasm-simd-threaded.wasm est le binaire officiel correspondant.
+SHA-256 4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d

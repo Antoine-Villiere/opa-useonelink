@@ -31,8 +31,9 @@ export async function auth(type,value){
 export async function rpc(action,payload={}){
  if(!api||!account.email)throw Error('Connecte-toi pour accéder au cercle.');
  if(!navigator.onLine)throw Error('Reviens en ligne pour accéder au cercle.');
- const {data,error}=await api.rpc('opa_circle',{action,payload});
+ const {data,error}=await api.rpc(action.startsWith('push:')?'opa_push':'opa_circle',{action:action.replace(/^push:/,''),payload});
  if(error){
+  if(action.startsWith('push:'))throw Error('Les rappels sont indisponibles. Vérifie ta connexion et réessaie.');
   const text=error.code==='P0001'||error.code==='42501'?error.message:'Cercle indisponible. Réessaie plus tard.';
   throw Error(text);
  }

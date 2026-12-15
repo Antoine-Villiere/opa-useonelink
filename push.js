@@ -1,0 +1,103 @@
+import {esc} from './local.js';
+import {icon} from './icons.js';
+const tz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Zurich';
+const iOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const supported=()=>'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
+const apple=sub=>/^https:\/\/[a-z0-9-]+\.push\.apple\.com\//.test(sub?.endpoint||'');
+const statuses={pending:'Le test est en cours…',accepted:'Apple a accepté le test. Vérifie le centre de notifications.',gone:'Cet abonnement a expiré. Réactive les rappels.',invalid:'iOS a refusé cet abonnement.',refused:'Le relais a refusé la notification.',unknown:'La réception n’a pas pu être vérifiée.'};
+function keyBytes(v){
+ if(!/^B[-_a-zA-Z0-9]{86}$/.test(v))throw Error('Le service de rappels est en cours de préparation.');
+ return Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+}
+export function reminders({sheet,btn,row,primary,standalone,account,rpc,accountView,notify}){
+ const panel=()=>document.querySelector('dialog[open] .push-panel');
+ const display=html=>sheet('Notifications',`<section class="push-panel">${html}</section>`,'reminders');
+ const ask=(key,payload)=>rpc('push:'+key,payload);
+ let reg,sub,preferences;
+ function draw(){
+  const p=preferences;
+  const active=!!sub&&!!p.enabled&&Notification.permission==='granted';
+  const denied=Notification.permission==='denied';
+  const test=!!p.testStatus;
+  display(`<div class="pushClock">${icon('bell')}<span>${active?'Rappel activé':'Ma tenue de demain'}</span></div>
+   <p>${denied?'Les notifications sont bloquées. Autorise OPA! dans Réglages → Notifications.':'Un rappel la veille pour choisir ta tenue, même si l’app est fermée.'}</p>
+   ${denied?'':`<label>Chaque soir à<input id="push-time" type="time" value="${esc(p.time||'22:00')}" required></label>
+   <p class="fine">Heure locale · ${esc(tz())}</p>
+   ${primary('push-enable',active?'Enregistrer l’heure':'Activer les rappels','bell')}`}
+   ${active&&apple(sub)&&!test?row('push-test','Tester sur cet iPhone','bell','Une seule notification'):''}
+   ${test?`<p role="status" class="fine" data-test-status="${esc(p.testStatus)}">${esc(statuses[p.testStatus]||'Vérifie ton iPhone.')}</p>`:''}
+   ${p.enabled&&sub?btn('push-off','Désactiver les rappels','Désactiver les rappels','link'):''}`);
+ }
+ async function open(){
+  if(iOS()&&!standalone)return display('<p>Installe OPA! sur l’écran d’accueil, puis ouvre l’app depuis son icône pour activer les rappels.</p>'+primary('install','Comment installer OPA!','down'));
+  if(!supported())return display('<p>Ce navigateur ne permet pas les notifications. Sur iPhone, ouvre OPA! depuis l’écran d’accueil.</p>');
+  if(!account.email)return display('<p>Connecte-toi pour programmer ton rappel personnel.</p>'+primary('account','Me connecter','me'));
+  display('<p role="status">Vérification des rappels…</p>');
+  const view=panel();
+  try{
+   reg=await navigator.serviceWorker.getRegistration();
+   if(!reg?.active)throw Error();
+   sub=await reg.pushManager.getSubscription();
+   preferences=await ask('state',{endpoint:sub?.endpoint||''});
+   if(!preferences?.publicKey)throw Error();
+   if(view.isConnected){draw();if(preferences.testStatus==='pending')poll(panel())}
+  }catch{
+   if(view.isConnected)display('<p>Impossible de vérifier les rappels pour le moment.</p>'+primary('push','Réessayer'));
+  }
+ }
+ async function poll(view){
+  for(const ms of [3000,7000,15000]){
+   await new Promise(ok=>setTimeout(ok,ms));
+   if(!view?.isConnected||!sub)return;
+   try{
+    const p=await ask('state',{endpoint:sub.endpoint});
+    if(!view.isConnected)return;
+    if(p.testStatus!=='pending'){
+     const status=view.querySelector('[data-test-status]');
+     if(status){status.dataset.testStatus=p.testStatus;status.textContent=document.documentElement.dataset.opaTest==='displayed'?'Test reçu sur cet appareil.':statuses[p.testStatus]||'Vérifie ton iPhone.'}
+     return;
+    }
+   }catch{return}
+  }
+ }
+ async function turnOff(subscription){
+  const p=await ask('unsubscribe',{endpoint:subscription.endpoint});
+  if(p.enabled)throw Error('Les rappels sont encore actifs.');
+  await subscription.unsubscribe().catch(()=>false);
+  sub=null;preferences=p;
+ }
+ async function beforeLogout(){
+  if(!supported())return;
+  const subscription=await (await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription();
+  if(subscription)await turnOff(subscription);
+ }
+ async function action(a,node){
+  if(a==='push')return open();
+  const view=panel();if(!view||!preferences||!reg)return;
+  if(a==='push-off'&&sub){await turnOff(sub);if(view.isConnected)draw();return}
+  if(a==='push-test'&&apple(sub)&&preferences.enabled&&!preferences.testStatus){
+   node.disabled=true;
+   try{
+    preferences=await ask('test',{subscription:sub.toJSON()});
+    if(view.isConnected){draw();if(preferences.testStatus==='pending')poll(panel())}
+   }catch{throw Error('Test non confirmé. Rouvre Notifications pour vérifier son état.')}
+   return;
+  }
+  if(a!=='push-enable')return;
+  const time=view.querySelector('#push-time')?.value;
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error('Choisis une heure de rappel.');
+  const applicationServerKey=keyBytes(preferences.publicKey);
+  try{
+   const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+   if(permission!=='granted'){
+    if(view.isConnected)draw();if(permission==='default')throw Error('Autorise les notifications pour recevoir le rappel.');
+    return;
+   }
+   if(!sub)sub=await reg.pushManager.subscribe({applicationServerKey,userVisibleOnly:true});
+   preferences=await ask('subscribe',{subscription:sub.toJSON(),time,timezone:tz()});
+   if(!preferences.enabled||preferences.time!==time)throw Error('Vérifie ton horaire et réessaie.');
+   if(view.isConnected)draw();else notify('Rappel enregistré.');
+  }catch(err){throw Error(err.name==='Error'?err.message:'Impossible d’activer le rappel. Vérifie les autorisations et réessaie.')}
+ }
+ return {action,beforeLogout};
+}
