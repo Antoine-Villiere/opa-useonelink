@@ -27,3 +27,14 @@ export async function auth(type,value){
  if(!res||res.error)throw Error(res?.error?.status===429?'Patiente avant de réessayer.':type==='verify'?'Code invalide ou expiré.':'Connexion impossible. Réessaie dans un instant.');
  return true;
 }
+
+export async function rpc(action,payload={}){
+ if(!api||!account.email)throw Error('Connecte-toi pour accéder au cercle.');
+ if(!navigator.onLine)throw Error('Reviens en ligne pour accéder au cercle.');
+ const {data,error}=await api.rpc('opa_circle',{action,payload});
+ if(error){
+  const text=error.code==='P0001'||error.code==='42501'?error.message:'Cercle indisponible. Réessaie plus tard.';
+  throw Error(text);
+ }
+ return data;
+}

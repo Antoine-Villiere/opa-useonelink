@@ -2,9 +2,12 @@ import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist
 import {icon as ic} from './icons.js';
 import {garment} from './illustrations.js';
 import {suggest,infer} from './stylist.js';
-import {auth,account,connect} from './account.js';
+import {circle} from './circle.js';
+import {advisors} from './advisors.js';
+import {welcome} from './welcome.js';
+import {auth,account,connect,rpc} from './account.js';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
-const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],me:['me','Moi']};
+const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],circle:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
 let s,filter='',journal='history',date=day(),variant=0,look,editing='',toastTimer,tabFilter='',busy=false,deferred;
@@ -68,13 +71,38 @@ function changeDay(d){
  const rec=hist().find(h=>h.date===date);
  if(rec){editing=rec.id;look={ids:rec.ids.filter(id=>find(id)),reason:rec.mood||'Ta tenue enregistrée.',missing:[]}}
 }
+function stage(){
+ if(s.onboarded)return '';
+ if(!account.email)return 'signup';
+ return s.touring&&s.items.length>=3?'tour':'collection';
+}
+function readyView(){return !stage()}
+const social=circle({
+ rpc,signedIn:()=>!!account.email,accountView,sheet,close,notify,active:()=>tab==='circle'&&readyView(),
+ current:()=>({date,items:(look?.ids||[]).map(find).filter(Boolean).map(({name,category,color,brand})=>({name,category,color,brand})),demo:fake()})
+});
+const advice=advisors({
+ sheet,close,notify,
+ current:()=>({date,items:active(),ids:look?.ids?.slice()||[],temp:ctx().temp,rain:ctx().rain,mood:ctx().mood||'',demo:fake()}),
+ apply:result=>{
+  if(!Array.isArray(result.ids)||!result.ids.length||!result.ids.every(id=>active().some(v=>v.id===id)))return notify('Vérifie les pièces de cette sélection.');
+  look={ids:[...new Set(result.ids)],reason:String(result.reason||'Ta sélection avec un assistant.').slice(0,400),missing:[]};
+  navigate('home');
+ }
+});
 function render(){
  theme();
+ const step=stage();
+ if(step){
+  app.innerHTML=welcome({state:s,step,account,tabs,pic,btn,primary,standalone});
+  return;
+ }
  const head=`<header><button class="logo" aria-label="OPA! Accueil" data-a="today">OPA!</button><div class="headRight">${!standalone?btn('install','Installer OPA!',ic('down')+'Installer','install'):''}${tab==='dressing'?round('add','Ajouter une pièce','plus'):tab==='home'?btn('weather','Météo',ic(ctx().rain?'cloud':'sun')+(ctx().temp!=null?e(ctx().temp)+'°':'Météo'),'weather'):''}</div></header>`;
- const content=tab==='home'?home():tab==='dressing'?wardrobe():tab==='journal'?diary():profile();
+ const content=tab==='home'?home():tab==='dressing'?wardrobe():tab==='journal'?diary():tab==='circle'?social.html():profile();
  app.innerHTML=`<div class="shell">${head}<div class="view">${content}</div></div><nav aria-label="Navigation"><div>${Object.entries(tabs).map(([id,[icon,name]])=>btn('tab',name,ic(icon)+'<span>'+name+'</span>','navItem '+(id===tab?'active':''),id)).join('')}</div></nav>`;
+ if(tab==='circle')social.mount();
 }
-function navigate(to){close();status.classList.remove('show');tab=to;render();window.scrollTo(0,0)}
+function navigate(to){if(tab==='circle'&&to!=='circle')social.cleanup();close();status.classList.remove('show');tab=to;render();window.scrollTo(0,0)}
 function flat(ids,small=false){
  const list=ids.map(find).filter(Boolean);
  return `<div class="arrange count${Math.min(list.length,6)} ${small?'mini':''}">${list.map((item,i)=>{
@@ -91,7 +119,7 @@ function home(){
  if(!ids.length)return datebar+`<section class="empty hero">${ic('shirt')}<h2>Ta première pièce</h2><p>Photographie un vêtement ou importe ton dressing.</p>${primary('add','Ajouter une pièce','plus')}${row('import','Importer mon dressing','upload')}</section>`;
  return datebar+`<section class="board">
  <div class="boardTop">${fake()?btn('import','Importer mon dressing',ic('upload')+'Importer mon dressing','sample'):btn('details','Voir les pièces',ic('list')+ids.length+' pièces','sample')}
- ${btn('bookmark',liked?'Retirer des favoris':'Garder la tenue',ic('bookmark',liked),'circle')}</div>
+ ${btn('ai','Assistants IA',ic('spark')+'IA','aiEntry')}${btn('bookmark',liked?'Retirer des favoris':'Garder la tenue',ic('bookmark',liked),'circle')}</div>
  ${flat(ids)}
  <div class="boardBottom">${btn('context','Mon envie et mon programme',ic('spark')+'<span>'+e(c.mood||c.event||'Une envie ?')+'</span>','mood')}
  ${btn('details',fake()?'Voir la tenue exemple':'Modifier la tenue',fake()?'Exemple':ic('edit')+'Modifier','quiet')}</div>
@@ -120,15 +148,15 @@ function diary(){
 }
 function profile(){
  return `<h1>Moi</h1>
- <div class="group">${row('account',account.email||'Mon compte','me',account.email?'Connecté':'Connexion facultative')}${!standalone?row('install','Installer sur cet appareil','down'):''}${row('share','Partager OPA!','share')}</div>
+ <div class="group">${row('ai','Assistants IA','spark','ChatGPT, Claude, Gemini')}${row('goCircle','Amis et abonnés','circle')}${row('account',account.email||'Mon compte','me',account.email?'Connecté':'Se connecter')}${!standalone?row('install','Installer sur cet appareil','down'):''}${row('share','Partager OPA!','share')}${row('replay','Revoir la visite','info')}</div>
  <h3>Mon dressing</h3><div class="group">${row('import','Importer une sauvegarde','upload',fake()?'Mode découverte':s.items.length+' pièces sur cet appareil')}${row('export','Exporter mon dressing','down')}${row('bin','Corbeille','trash',s.trash.length+' pièces')}</div>
  <h3>Apparence</h3><div class="chips">${Object.entries({system:'Auto',light:'Clair',dark:'Sombre'}).map(([k,t])=>tag(k,t,s.theme,'theme')).join('')}</div>
  <p class="fine">Tes photos et ton journal restent dans ce navigateur, même avec un compte. Exporte une sauvegarde avant de changer d’appareil ou d’effacer tes données.</p>
- <p class="fine">Météo par <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a> · OPA! Web 1.0</p>`;
+ <p class="fine">Météo par <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a> · OPA! Web 1.1</p>`;
 }
 function showDetails(){
  const list=look.ids.map(find).filter(Boolean);
- sheet('Ma tenue',`<p>${e(look.reason)}</p>${list.map(i=>btn('piece',i.name,`<span class="smallArt">${pic(i)}</span><span>${e(i.name)}<small>${e([i.brand,i.size,i.color].filter(Boolean).join(' · '))}</small></span>`+ic('swap'),'row',i.id)).join('')}${row('more','Ajouter à la tenue','plus')}${primary('confirm',editing?'Enregistrer les changements':'Valider cette tenue','check')}`);
+ sheet('Ma tenue',`<p>${e(look.reason)}</p>${list.map(i=>btn('piece',i.name,`<span class="smallArt">${pic(i)}</span><span>${e(i.name)}<small>${e([i.brand,i.size,i.color].filter(Boolean).join(' · '))}</small></span>`+ic('swap'),'row',i.id)).join('')}${row('more','Ajouter à la tenue','plus')}${row('shareLook','Partager avec mes abonnés','circle')}${row('ai','Demander un avis','spark')}${primary('confirm',editing?'Enregistrer les changements':'Valider cette tenue','check')}`);
 }
 let replacing='';
 function choose(id){
@@ -147,12 +175,12 @@ function install(){
 function importView(){
  sheet('Mon dressing',`<p>Sélectionne ton fichier <b>Mon-dressing.opa.json</b> depuis Fichiers. Tes pièces et ton journal restent privés.</p>
  <label class="primary">${ic('upload')} Choisir le fichier<input class="visually" type="file" accept=".json,application/json" id="backup"></label>
- ${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
+ ${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()&&readyView()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
 }
 function accountView(){
  if(account.email)return sheet('Mon compte',`<p>${e(account.email)}</p><p class="fine">Le dressing reste sur cet appareil.</p>${primary('logout','Me déconnecter')}`,'account');
  sheet('Mon compte',account.pending?`<form id="verify"><p>Ouvre le message envoyé à <b>${e(account.pending)}</b> et recopie le code ici.</p><label>Code reçu<input name="value" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6,10}" maxlength="10"></label><button class="primary">Valider</button></form>${btn('email','Modifier l’adresse','Changer d’adresse','link')}`:
- `<p>Ton compte OPA! est facultatif. Ton dressing reste sur cet appareil.</p><form id="otp"><label>Adresse e-mail<input name="value" type="email" required autocomplete="email" placeholder="ton@adresse.ch"></label><button class="primary">Recevoir un code</button></form><small>Si tu débutes, cette action crée ton compte OPA!.</small>${account.google?primary('google','Continuer avec Google'):''}`,'account');
+ `<p>Reconnecte-toi pour accéder à tes amis. Ton dressing reste sur cet appareil.</p><form id="otp"><label>Adresse e-mail<input name="value" type="email" required autocomplete="email" placeholder="ton@adresse.ch"></label><button class="primary">Recevoir un code</button></form><small>Si tu débutes, cette action crée ton compte OPA!.</small>${account.google?primary('google','Continuer avec Google'):''}`,'account');
 }
 
 const field=(title,name,val='',hint='',size=100)=>`<label>${title}<input name="${name}" value="${e(val)}" placeholder="${e(hint)}" maxlength="${size}"></label>`;
@@ -221,6 +249,21 @@ let incoming=null;
 async function action(a,id,node){
  switch(a){
  case 'close':return close();
+ case 'ai':return advice.open();
+ case 'goCircle':return navigate('circle');
+ case 'shareLook':return social.share();
+ case 'visit':case 'replay':{
+   if(a==='visit'&&(!account.email||s.items.length<3))return;
+   if(a==='replay')return reviewTour(0);
+   s.touring=true;s.tourPage=0;await save();navigate('home');return;
+ }
+ case 'tourNext':case 'tourBack':{
+   if(s.onboarded)return reviewTour(replayIndex+(a==='tourNext'?1:-1));
+   if(stage()!=='tour')return;
+   s.tourPage=Math.max(0,(s.tourPage||0)+(a==='tourNext'?1:-1));
+   if(s.tourPage>=5){s.onboarded=true;s.touring=false;s.tourPage=0;changeDay(day())}
+   await save();navigate('home');return;
+ }
  case 'tab':return navigate(id);
  case 'today':changeDay(day());return navigate('home');
  case 'prev':case 'next':changeDay(shift(date,a==='prev'?-1:1));return render();
@@ -253,8 +296,8 @@ async function action(a,id,node){
  case 'install':return install();
  case 'prompt':if(deferred){await deferred.prompt();await deferred.userChoice;deferred=null;close()}return;
  case 'account':return accountView();
- case 'email':account.pending='';return accountView();
- case 'google':case 'logout':await auth(a);close();return render();
+ case 'email':account.pending='';return stage()?render():accountView();
+ case 'google':case 'logout':await auth(a);if(a==='logout')social.cleanup();close();return render();
  case 'theme':s.theme=id;await save();return render();
  case 'share':return sharing();
  case 'export':return backup();
@@ -316,7 +359,11 @@ document.addEventListener('submit',ev=>{
   }
   if(['otp','verify'].includes(form.id)){
    const submit=form.querySelector('button');submit.disabled=true;
-   try{await auth(form.id,f.value);if(form.id==='otp')accountView();else{close();render();notify('Bienvenue sur OPA!')}}finally{submit.disabled=false}
+   try{
+    await auth(form.id,f.value);
+    if(form.id==='otp'){if(stage())render();else accountView()}
+    else{close();render();window.scrollTo(0,0);if(readyView())notify('Bienvenue sur OPA!')}
+   }finally{submit.disabled=false}
   }
  });
 });
@@ -361,10 +408,32 @@ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();deferred=
 window.addEventListener('appinstalled',()=>{close();notify('OPA! est installée.')});
 sysDark.addEventListener('change',()=>{if(s)theme()});
 window.addEventListener('pageshow',()=>{if(s&&tab==='home'&&date===shift(day(),-1)&&!editing)render()});
+let replayIndex=0;
+function reviewTour(index){
+ if(index>=5){return navigate('home')}
+ replayIndex=Math.max(0,index);
+ const el=document.createElement('div');
+ el.innerHTML=welcome({state:{...s,tourPage:replayIndex},step:'tour',account,tabs,pic,btn,primary,standalone});
+ sheet('Visite d’OPA!',el.querySelector('.introBody').innerHTML,'tour');
+}
 async function start(){
- try{s=await load();changeDay(day());render()}
+ try{
+   s=await load();
+   if(s.onboarded===undefined){
+    s.onboarded=!!(s.started&&s.items.length>=3);
+    await save();
+   }
+   changeDay(day());render()
+ }
  catch(error){app.innerHTML='<section class="boot"><h2>Impossible d’ouvrir ton dressing</h2><p>Vérifie que le stockage est autorisé dans Safari.</p><a href="/">Réessayer</a></section>';throw error}
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
- connect(event=>{if(tab==='me'&&!dialog.open)render();if(event==='SIGNED_IN'&&currentSheet==='account'&&!busy){close();render()}}).catch(()=>{});
+ connect(event=>{
+  if(event==='SIGNED_OUT')social.cleanup();
+  if(event==='SIGNED_IN'&&currentSheet==='account'&&!busy){close();render();return}
+  if(dialog.open||busy)return;
+  if(!s.onboarded){
+    if($('.intro')?.dataset.stage!==stage()||(event==='SETTINGS'&&account.google&&!$('#otp input')?.value))render();
+  }else if(tab==='me'||tab==='circle'&&['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(event))render();
+ }).catch(()=>{});
 }
 start();
