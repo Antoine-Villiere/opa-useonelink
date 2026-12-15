@@ -71,20 +71,21 @@ function report(err){
 function styleContext(){
  const c=ctx();
  const history=hist(),today=day(),common={history,trouserLimit:s.trouserLimit};
+ const record=history.find(h=>h.date===date);
  // The unconfirmed suggestion is only a preference. Never write it to history.
  if(date===shift(today,1)&&!fake()&&!history.some(h=>h.date===today)){
   const now=s.contexts[today]||{};
   const prior=suggest(active(),{...common,date:today,temp:now.temp,min:now.min,rain:!!now.rain,event:now.event||'',mood:now.mood||'',variant:0});
   if(!prior.missing.length)common.preview=prior.ids;
  }
- return {...common,date,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event||'',mood:c.mood||'',variant};
+ return {...common,date,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event??record?.event??'',mood:c.mood??record?.mood??'',variant};
 }
 function plan(keep=[]){
  return suggest(active(),{...styleContext(),keep});
 }
-function withLayers(ids,reason,complete=true){
+function withLayers(ids,reason,complete=true,removed=''){
  const retained=ids.map(find).filter(i=>i&&!items().includes(i)).map(i=>({...i,archived:true}));
- const draft=layerDraft([...items(),...retained],styleContext(),ids,complete);
+ const draft=layerDraft([...items(),...retained].filter(i=>i.id!==removed),styleContext(),ids,complete);
  return {...draft,reason:draft.reason||reason};
 }
 function changeDay(d){
@@ -455,7 +456,7 @@ async function action(a,id,node){
  case 'rotation':return rotation();
  case 'remove':case 'swap':{
   const ids=a==='remove'?look.ids.filter(k=>k!==id):replacing?look.ids.map(k=>k===replacing?id:k):[...look.ids,id];
-  look=withLayers(ids,'Ta sélection personnelle.',a!=='remove');close();return render();
+  look=withLayers(ids,'Ta sélection personnelle.',a!=='remove',a==='remove'?id:'');close();return render();
  }
  case 'context':return sheet('Ton envie du jour',`<form id="wish"><label>Mon humeur<textarea name="mood" rows="3" maxlength="180" placeholder="Décontracté, plutôt en bleu, sans jean…">${e(ctx().mood)}</textarea></label>${field('Mon programme','event',ctx().event,'Réunion, dîner, balade…',150)}<button class="primary">${ic('spark')} Composer ma tenue</button></form>`);
  case 'weather':return formWeather();

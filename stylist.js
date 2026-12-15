@@ -20,7 +20,7 @@ const hues = rules({
   'noir': 'noire?s?|black|ebene|onyx', 'gris': 'grise?s?|anthracite|charbon|charcoal|graphite|marengo|gr[ea]y', 'beige': 'beiges?|sable|sand',
   'camel': 'camel', 'marron': 'marrons?|brune?s?|brown|chocolat|cognac', 'kaki': 'kaki|khaki|olive',
   'bordeaux': 'bordeaux|burgundy', 'bleu': 'bleue?s?|bleau|blue|indigo|denim|turquoise|cobalt|cyan|outremer|saphir|petrole',
-  'vert': 'vertes?|verts?|green', 'rouge': 'rouges?|red', 'rose': 'roses?|pink',
+  'vert': 'vertes?|verts?|green|foret|sapin', 'rouge': 'rouges?|red', 'rose': 'roses?|pink',
   'violet': 'violette?s?|violet|mauve|purple|lilas', 'jaune': 'jaunes?|yellow|moutarde', 'orange': 'oranges?'
 })
 const seasons = rules({
@@ -124,6 +124,7 @@ const buttonNeck=/\b((?:trois|3) boutons?|col boutonne|col a boutons?|patte de b
 const knitWords=/\b(pulls?|pull ?overs?|sweats?(?: ?shirts?)?|sweaters?|jumpers?|cardigans?|gilets?|hoodies?|polaires?|fleece|camionneurs?)\b/
 function garmentRole(item){
   const name=clean(item.name)
+  if(item.category==='outerwear')return {category:'outer'}
   const category=Object.hasOwn(labels,item.category)?item.category:infer(name).category
   if(!['top','outer','knit'].includes(category))return {category}
   const tee=/\b(t ?shirts?|tee ?shirts?|tees?)\b/.test(name)
@@ -248,10 +249,72 @@ function palette(item) {
   return {id:item.id,name,hue,role,...shape}
 }
 const veto=pieces=>pieces.reduce((bits,p)=>bits|p.role,0)===(blueShirt|blackBottom|whiteKnit)
+
+// Une même pièce peut convenir en week-end et être trop décontractée au
+// bureau. Les critères de tenue s'appliquent aussi aux couches peu visibles.
+const dressed=c=>c.style==='bureau'||c.style==='chic'
+const graphics=/\b(logos?|logotypes?|slogans?|impressions?|imprimee?s?|prints?|printed|lettrages?|lettres? imprimees?|inscriptions?|inscrite?s?|ecritures?|textes?|text|graphics?|graphiques?|graphismes?|dessins?|illustrations?|flocages?|floquee?s?|ecussons?|blasons?|serigraphies?|serigraphiee?s?|monogrammes?|patchs?|badges?|typographies?|messages?|marquages?|emblemes?|silhouettes? dessinees?|representee?s? en couleur)\b/
+const ornaments=/\b(motifs?|broderies?|brode[e]?s?|cavaliers?|ours|fleurs?|fleuri[e]?s?|floraux|floral|palmiers?|rayures?|raye[e]?s?|bandes?|multicolore)\b/
+const resort=/\b(vacances?|plage|beach|aloha|hawaienne?s?|tropic(?:al|aux|ale)|cubain[e]?|camp collar|resort|col bowling|col (?:ouvert |a )?revers|col ouvert .*revers|soleils?|ananas|palmes?|bain)\b/
+const sportGear=/\b(sport(?:ive?|if|ifs|ives)?|fitness|running|trail|joggings?|sportswear|training|survetement|musculation|football|basketball|athletic|tracksuit)\b/
+function officeCue(item,p){
+  const words=clean([item.name,item.color,item.modelName,item.material,item.details,signals(item.notes).yes].join(' '))
+    .replace(/\b(?:sans|aucun|pas de|ni|no) (?:logo|motif|texte|inscription|imprime|print|broderie|cordon)s?\b/g,' ')
+  const declared=clean(item.color)
+  const color=declared&&firstHue(p.name)!==p.hue?declared:declared+' '+p.name
+  const darkShade=dark.has(p.hue)||/\b(anthracite|charbon|charcoal|graphite|marengo|fonce|sombre|foret|sapin|forest|olive|nuit)\b/.test(color)
+  const lightShade=!darkShade&&(['blanc','écru','bleu ciel','beige','rose'].includes(p.hue)||/\b(clair|pastel|pale|light|gris naturel|perle)\b/.test(color))
+  const preferredKnit=p.hue==='bleu marine'||/\b(foret|forest|olive|sapin)\b/.test(color)
+  const leather=/\b(cuir|leather)\b/.test(words)
+  const dressShoe=/\b(derb(?:y|ies)|mocassins?|richelieus?|loafers?|oxfords?|chelsea|bottines?)\b/.test(p.name)
+  const subtle=/\b(petit[e]?|discret[e]?|micro|minuscule)\b/.test(words)&&/\b(ton sur ton|ourlet|tonal)\b/.test(words)
+  const decorated=ornaments.test(words)
+  if(graphics.test(words)||sportGear.test(words)||resort.test(words))return
+  if(p.base==='tee'){
+    if(decorated)return
+    // Un nom de modèle fantaisie ne suffit pas à établir qu'un tee est uni.
+    const rest=p.name.replace(/\b(?:t ?shirts?|tee ?shirts?|tees?|col|rond|v|manches?|courtes?|longues?|coton|bio|jersey|basique|basic|regular|fit|slim|classique|unis?|simple|de|en|a|du|et|le|la|l|coupe|droite?|ajuste|clair|fonce|marine|ciel|nuit|casse)\b/g,' ')
+    const unknown=rest.split(' ').filter(w=>w.length>1&&!match(hues,w))
+    if(!subtle&&!/\b(uni|plain|sans motif)\b/.test(words)&&unknown.length)return
+    if(p.hue&&!neutral.has(p.hue)&&p.hue!=='bleu ciel')return
+  }
+  if(p.base==='other'||p.knit&&p.neck==='sweat')return
+  if(p.base==='shirt'&&/\b(fleurs?|fleuri[e]?s?|motifs?|broderies?|brode[e]?s?|floral|floraux|multicolore|dessine[e]?s?)\b/.test(words)&&!subtle)return
+  if(p.category==='bottom'&&/\b(shorts?|bermudas?|cordons?|cordelettes?|coulisse|drawstrings?|joggings?|leggings?|cargo|dechire[e]?s?)\b/.test(words))return
+  if(p.category==='accessory'&&(item.style==='sport'||/\b(casquettes?|caps?|smart ?watch|montre (?:connectee|gps|numerique)|bracelet connecte|gps watch)\b/.test(words)))return
+  if(p.category==='shoes'&&/\b(tongs?|sandales?|espadrilles?|slides?)\b/.test(words))return
+  let bonus=0
+  if(p.base==='shirt')bonus+=6+(lightShade?6:0)+(decorated?-4:2)
+  if(p.base==='tee')bonus+=lightShade?3:-2
+  if(p.knit)bonus+=(preferredKnit?12:0)-(decorated?5:0)
+  if(p.category==='bottom')bonus+=/\b(chinos?|pantalons? de costume|laine|pinces?)\b/.test(words)?4:0
+  if(p.category==='bottom'&&lightShade&&p.hue!=='blanc')bonus+=3
+  if(p.category==='dress')bonus+=10
+  if(p.category==='shoes')bonus+=(dressShoe?7:0)+(leather?5:0)
+  return {darkShade,lightShade,preferredKnit,olive:/\bolive\b/.test(color),leather,bonus}
+}
+function officeMatch(pieces,complete=true){
+  const top=pieces.find(p=>p.base),layer=pieces.find(p=>p.knit),bottom=pieces.find(p=>p.category==='bottom')
+  if(top?.base==='tee'&&(layer?layer.neck!=='high':complete))return false
+  if(layer&&top&&layer.neck==='high'&&top.base!=='tee')return false
+  if(layer?.hue==='gris'&&(bottom?.hue==='noir'||top?.darkShade))return false
+  if(pieces.filter(p=>p.hue==='gris'&&['top','knit','bottom','outer'].includes(p.category)).length>1)return false
+  return true
+}
+function officeContrast(others,piece){
+  const bottom=piece.category==='bottom'?piece:others.find(p=>p.category==='bottom')
+  const upper=piece.knit||piece.base?piece:others.find(p=>p.knit)||others.find(p=>p.base)
+  if(!upper||!bottom||piece!==bottom&&piece!==upper)return 0
+  if(upper.darkShade&&bottom.lightShade||upper.lightShade&&bottom.darkShade)return 6
+  if(upper.hue&&family(upper.hue)===family(bottom.hue))return -7
+  if(upper.darkShade&&bottom.darkShade)return -4
+  return 0
+}
 function profile(item, ctx) {
   const notes = signals(item.notes)
   const name = clean(item.name)
   const words = name+' '+notes.yes
+  if(/\b(troue[e]?|dechire[e]?|abime[e]?)\b/.test(words)&&!/\b(repare[e]?|raccommode[e]?)\b/.test(words))return
   const shape=palette(item)
   const {category,hue,knit}=shape
   if (!category || item.available===false || item.archived===true) return
@@ -263,6 +326,8 @@ function profile(item, ctx) {
   const marked = match(styles,notes.yes)
   const disliked = all(styles,notes.no)
   const {season,wet,style,temp} = ctx
+  const office=dressed(ctx)?officeCue(item,shape):null
+  if(dressed(ctx)&&!office)return
   if (excluded.includes(season) || disliked.includes(style) || (wet && rainWords.test(notes.no))) return
   if (/\b(indisponible|au sale|a laver|a reparer|donne|vendu|renvoye|trop petit|trop grand)\b/.test(notes.yes) ||
       /\b(?:ne (?:le |la |les )?porte plus|ne (?:le |la |les )?mets plus|ne plus porter|a ne pas porter$)\b/.test(clean(item.notes))) return
@@ -318,13 +383,16 @@ function profile(item, ctx) {
   if(ctx.preview.has(item.id))score-=({top:8,knit:5,bottom:5,dress:7,outer:2,shoes:2,accessory:1}[category]||0)
   if (constraints.some(r=>r.kind==='less')) score-=5
   const avoid=constraints.filter(r=>r.kind==='pair').map(r=>r.value)
-  return {...shape, level, score, covers, weight, shell, isSport, isSmart, avoid,
+  return {...shape,...office,level,score:score+(office?.bonus||0),covers,weight,shell,isSport,isSmart,avoid,
     pattern:/\b(imprime|fleurs|raye|carreaux|motif|multicolore)\b/.test(words)}
 }
 
 const teeOnly=layer=>layer.neck==='sweat'||layer.neck==='high'
 const fitsUnder=(base,layer)=>base.base==='tee'||base.base==='shirt'&&!teeOnly(layer)
 function compatible(piece,others) {
+  const boots=p=>p.category==='shoes'&&/\b(bottes?|bottines?|boots?|chelsea)\b/.test(p.name)
+  const casualBottom=p=>p.category==='bottom'&&/\b(shorts?|bermudas?|cordon|joggings?)\b/.test(p.name)
+  if(boots(piece)&&others.some(casualBottom)||casualBottom(piece)&&others.some(boots))return false
   for(const other of others){
     if(piece.avoid.includes(other.id)||other.avoid.includes(piece.id))return false
     if(piece.category===other.category && (piece.knit||piece.base))return false
@@ -344,12 +412,15 @@ function canLayer(c){
 }
 export function replacements(items,context,kept) {
   const c=dayContext(context)
-  const others=items.filter(i=>kept.includes(i.id)).map(i=>({...palette(i),avoid:readRules(i.wearRules).filter(r=>r.kind==='pair').map(r=>r.value)}))
+  const others=items.filter(i=>kept.includes(i.id)).map(i=>dressed(c)?profile(i,c):
+    ({...palette(i),avoid:readRules(i.wearRules).filter(r=>r.kind==='pair').map(r=>r.value)}))
+  if(others.some(p=>!p))return []
   const top=others.find(p=>p.base),layer=others.find(p=>p.knit)
   return items.map(i=>({item:i,piece:profile(i,c)})).filter(({item,piece})=>piece && !kept.includes(item.id) &&
-      (!context.slot||piece.category===context.slot) && (!piece.knit||c.temp<24) && compatible(piece,others))
+      (!context.slot||piece.category===context.slot) && (!piece.knit||c.temp<24) && compatible(piece,others) &&
+      (!dressed(c)||officeMatch([...others,piece])))
     .map(({item,piece})=>({item,score:piece.score+harmony(others,piece)+piece.covers.length*18+
-      layerScore(piece.base?piece:top,piece.knit?piece:layer,c)}))
+      layerScore(piece.base?piece:top,piece.knit?piece:layer,c)+(dressed(c)?officeContrast(others,piece):0)}))
     .sort((a,b)=>b.score-a.score || a.item.id.localeCompare(b.item.id)).map(x=>x.item)
 }
 
@@ -369,6 +440,19 @@ function layerTip(pieces){
 // Les anciennes tenues prévues restent intactes dans le journal. Le complément
 // n'est qu'une proposition jusqu'à sa validation explicite dans la vue Tenue.
 export function layerDraft(items,context,ids,complete=true){
+  const draft=fitLayers(items,context,ids,complete)
+  const c=dayContext(context)
+  if(!dressed(c))return draft
+  const pieces=draft.ids.map(id=>items.find(i=>i.id===id)).map(item=>item&&profile(item,c))
+  // Si même la meilleure base ne sauve pas l'ensemble, reprendre la recherche
+  // sans imposer les autres pièces. Le brouillon ne modifie jamais le journal.
+  if(pieces.some(p=>!p)||!officeMatch(pieces)||pieces.some((p,i)=>!compatible(p,pieces.slice(0,i)))||
+    complete&&draft.missing.includes('Haut')||pieces.some(p=>p.knit&&c.temp>=24)){
+    return {...suggest(items,{...context,keep:[]}),adjusted:true}
+  }
+  return {...draft,reason:officeTip(pieces,c)||draft.reason}
+}
+function fitLayers(items,context,ids,complete){
   const selected=ids.map(id=>items.find(i=>i.id===id)).filter(Boolean)
   const shapes=selected.map(palette)
   const layers=shapes.filter(p=>p.knit)
@@ -403,15 +487,46 @@ function pair(a,b) {
   return score
 }
 
+function officeTip(pieces,c){
+  const shirt=pieces.find(p=>p.base==='shirt'),layer=pieces.find(p=>p.knit)
+  const top=pieces.find(p=>p.base),bottom=pieces.find(p=>p.category==='bottom')
+  const shoes=pieces.find(p=>p.category==='shoes')
+  if(!top||!bottom)return ''
+  const visible=layer||top
+  const shade=p=>p.olive?'vert olive':p.hue==='vert'&&p.preferredKnit?'vert forêt':
+    p.hue==='gris'&&p.lightShade?'gris clair':p.hue==='gris'&&p.darkShade?'gris foncé':p.hue
+  const article=h=>/^[aeioué]/.test(h)?'l’'+h:'le '+h
+  const label=p=>article(shade(p))
+  const upperFirst=p=>label(p).replace(/^l/,'L')
+  const contrast=visible.darkShade&&bottom.lightShade||visible.lightShade&&bottom.darkShade
+  let lead=''
+  if(visible.hue&&bottom.hue&&contrast)lead=upperFirst(visible)+' contraste avec '+label(bottom)+'.'
+  else if(shirt?.lightShade&&layer?.hue&&family(shirt.hue)!==family(layer.hue))lead='Le col clair se détache sur '+label(layer)+'.'
+  else if(visible.hue&&bottom.hue&&family(visible.hue)!==family(bottom.hue))lead=upperFirst(visible)+' s’accorde avec '+label(bottom)+'.'
+  else if(layer&&top.base==='tee')lead='Le T-shirt uni reste invisible sous ce col.'
+  if(!lead)return ''
+  const tail=c.wet?(pieces.some(p=>p.category==='outer'&&p.shell)?'La veste protège de la pluie.':'Garde un parapluie à portée de main.'):
+    shoes?.leather&&shoes.hue==='marron'?'Le cuir brun réchauffe l’ensemble.':
+    shirt?.lightShade&&layer&&contrast?'Le col clair encadre le visage.':
+    shoes?.leather?'Le cuir apporte une finition soignée.':layer?.neck==='zip'?'Laisse le zip entrouvert.':''
+  return tail&&lead.length+tail.length<95?lead+' '+tail:lead
+}
+
 // Conseil produit sur l'appareil à partir des pièces effectivement montrées.
 // Un journal ou une envie libre ne sont jamais repris comme conseil.
 export function outfitTip(items,context={}) {
-  const pieces=items.map(palette)
+  const c=dayContext(context)
+  const pieces=items.map(i=>{
+    const p=palette(i)
+    return dressed(c)?{...p,...officeCue(i,p),shell:waterproof.test(p.name+' '+signals(i.notes).yes)}:p
+  })
   const top=pieces.find(p=>p.category==='top')
   const bottom=pieces.find(p=>p.category==='bottom')
   const shoes=pieces.find(p=>p.category==='shoes')
   const outer=pieces.find(p=>p.category==='outer')
   if(veto(pieces))return 'Avec cette chemise et ce pull, je choisirais un pantalon beige.'
+  const formalAdvice=dressed(c)&&officeTip(pieces,c)
+  if(formalAdvice)return formalAdvice
   const advice=layerTip(pieces)
   if(advice)return advice
   if(!top&&!pieces.some(p=>p.category==='dress'))return 'Aucun haut compatible. Vérifie les pièces disponibles et la rotation.'
@@ -477,6 +592,8 @@ function explain(look,c) {
     {bureau:'Pour ton rendez-vous',chic:'Pour ton événement',casual:'Pour ta sortie',sport:'Pour ta séance'}[c.style] :
     'Pour ce '+day
   const intro=occasion+', '+goal+'.'
+  const formalAdvice=dressed(c)&&officeTip(pieces,c)
+  if(formalAdvice)return formalAdvice
   const advice=layerTip(pieces)
   if(look.missing.includes('Haut'))return advice||'Aucun haut compatible. Vérifie les pièces disponibles et la rotation.'
   if(advice&&(!top||!c.wet))return (c.known&&c.temp<=10&&top?'À '+Math.round(c.temp)+' °C, '+advice[0].toLowerCase()+advice.slice(1):advice)
@@ -526,6 +643,7 @@ export function suggest(items,context={}) {
   // Les sauvegardes Web classent les chemises et les pulls parmi les hauts.
   // Les séparer ici uniquement permet une superposition sans migrer le dressing.
   pools.base=pools.top.filter(p=>p.base==='tee'||p.base==='shirt')
+  if(dressed(c))pools.top=pools.top.filter(p=>p.base!=='tee')
   for (const key of Object.keys(pools)) {
     const ranked=pools[key].sort(rank)
     const shortlist=ranked.slice(0,12)
@@ -556,9 +674,11 @@ export function suggest(items,context={}) {
     let looks=[start]
     for (const key of [...base,...categories]) {
       looks=looks.flatMap(look=>{
-        const choices=pools[key].filter(piece=>compatible(piece,look.pieces))
+        const choices=pools[key].filter(piece=>compatible(piece,look.pieces) &&
+          (!dressed(c)||officeMatch([...look.pieces,piece],!base.includes('knit')||key==='knit')))
         if (choices.length) return choices.map(piece=>{
           const next=extend(look,piece)
+          if(dressed(c))next.score+=officeContrast(look.pieces,piece)
           if(piece.knit)next.score+=layerScore(look.pieces.find(p=>p.base),piece,c)
           return next
         })
@@ -582,7 +702,7 @@ export function suggest(items,context={}) {
   const options=[], bases=new Set(), alternates=[]
   for (const look of looks) {
     if (look.missing.length!==best.missing.length || look.coverage.size<best.coverage.size) continue
-    if (look.score<best.score-22) continue
+    if (look.score<best.score-(dressed(c)?16:22)) continue
     if (c.wet && best.pieces.some(p=>p.shell && p.category==='outer') &&
         !look.pieces.some(p=>p.shell && p.category==='outer')) continue
     const key=JSON.stringify(look.pieces.filter(p=>['top','bottom','knit','dress'].includes(p.category)).map(p=>p.id))
