@@ -1,0 +1,39 @@
+{
+  "name": "OPA!",
+  "identifier": "ch.aube.dressing.source",
+  "iconURL": "https://opa.useonelink.com/OPA.png",
+  "tintColor": "394DE8",
+  "subtitle": "Tout ce qui te va.",
+  "apps": [
+    {
+      "name": "OPA!",
+      "bundleIdentifier": "ch.aube.dressing",
+      "developerName": "OPA!",
+      "iconURL": "https://opa.useonelink.com/OPA.png",
+      "tintColor": "394DE8",
+      "localizedDescription": "Tout ce qui te va. Compose ta tenue avec les pièces de ton dressing. Adapte-la à la météo, à ton programme et à tes envies, puis partage tes looks avec tes amis si tu le souhaites.",
+      "versions": [
+        {
+          "version": "1.4.2",
+          "date": "2026-12-15",
+          "minOSVersion": "17.0",
+          "size": 26233834,
+          "downloadURL": "https://opa.useonelink.com/OPA-1.4.2-21.ipa",
+          "sha256": "e45dd23925f4d15ec48ea6e1eee071ed796b717a1a5c8d698bd3f24c9007b125",
+          "localizedDescription": "Commence sans compte ou utilise une méthode de connexion disponible. Retrouve ton dressing dès le premier écran."
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCalendarsFullAccessUsageDescription": "OPA! lit localement les rendez-vous à venir pour adapter ta tenue. Aucun événement ne sera modifié.",
+          "NSCameraUsageDescription": "OPA! lit une étiquette, un code ou un ticket et photographie tes vêtements à ta demande.",
+          "NSLocationWhenInUseUsageDescription": "La position approximative permet de prévoir ta tenue avec la météo locale, uniquement sur demande.",
+          "NSPhotoLibraryUsageDescription": "OPA! détecte les vêtements sur cet iPhone. Tu choisis les images à retoucher, à utiliser pour ton portrait ou à partager avec tes amis."
+        }
+      },
+      "subtitle": "Ton style au quotidien"
+    }
+  ],
+  "news": []
+}
