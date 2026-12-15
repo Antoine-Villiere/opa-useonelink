@@ -1,0 +1,5 @@
+{
+  "id":"/","scope":"/","name":"OPA! — Mon dressing","short_name":"OPA!","description":"Ton dressing, ta tenue du jour et ton journal.","lang":"fr","display":"standalone","start_url":"/?app=1","background_color":"#f6f5f2","theme_color":"#f6f5f2",
+  "icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}],
+  "shortcuts":[{"name":"Mon dressing","url":"/?view=dressing"},{"name":"Mon journal","url":"/?view=journal"}]
+}

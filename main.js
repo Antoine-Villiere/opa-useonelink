@@ -1,0 +1,370 @@
+import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture,weather} from './local.js';
+import {icon as ic} from './icons.js';
+import {garment} from './illustrations.js';
+import {suggest,infer} from './stylist.js';
+import {auth,account,connect} from './account.js';
+const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
+const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],me:['me','Moi']};
+const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
+let s,filter='',journal='history',date=day(),variant=0,look,editing='',toastTimer,tabFilter='',busy=false,deferred;
+let pendingPic='',saveQueue=Promise.resolve(),currentSheet='';
+const sysDark=matchMedia('(prefers-color-scheme: dark)');
+const fake=()=>!s.started&&!s.items.length;
+const items=()=>fake()?demo:s.items;
+const all=()=>fake()?demo:[...s.items,...s.trash];
+const hist=()=>fake()?s.demoHistory:s.history;
+const likes=()=>fake()?s.demoLikes:s.likes;
+const find=id=>all().find(i=>i.id===id);
+const active=()=>items().filter(i=>i.available!==false);
+const ctx=()=>s.contexts[date]||{};
+const label=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const when=d=>d===day()?'Aujourd’hui':d===shift(day(),1)?'Demain':label(d);
+const btn=(action,title,html,cl='circle',id='')=>`<button type="button" class="${cl}" data-a="${action}" data-id="${e(id)}" aria-label="${e(title)}">${html}</button>`;
+const round=(action,txt,icon,id)=>btn(action,txt,ic(icon),'circle',id);
+const primary=(a,t,icon='',id='')=>btn(a,t,(icon?ic(icon):'')+e(t),'primary',id);
+const row=(a,t,icon,hint='',id='')=>btn(a,t,ic(icon)+`<span>${e(t)}${hint?' <small>'+e(hint)+'</small>':''}</span>`+ic('next'),'row',id);
+const pic=i=>i.image?`<img src="${i.image}" loading="lazy" alt="" draggable="false">`:garment(i);
+const pieceName=i=>[i.name,i.color].filter(Boolean).join(' · ');
+const tag=(v,txt,sel,act='filter')=>btn(act,txt,e(txt),'chip '+(sel===v?'selected':''),v);
+function notify(msg,undo){
+ clearTimeout(toastTimer);status.innerHTML=e(msg)+(undo?btn('restore','Annuler','Annuler','text',undo):'');status.classList.add('show');
+ toastTimer=setTimeout(()=>status.classList.remove('show'),3600);
+}
+function save(changes=[]){
+ const snapshot=structuredClone(s);
+ const task=saveQueue.then(()=>persist(snapshot,changes));
+ saveQueue=task.catch(()=>{});
+ return task;
+}
+function theme(){
+ const dark=s.theme==='dark'||s.theme!=='light'&&sysDark.matches;
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ $('meta[name=theme-color]').content=dark?'#131316':'#f6f5f2';
+}
+function close(){pendingPic='';incoming=null;currentSheet='';dialog.close();dialog.innerHTML='';document.body.classList.remove('modal')}
+function sheet(title,content,kind=''){
+ currentSheet=kind;
+ dialog.innerHTML=`<div class="grip"></div><div class="sheetHead"><h2>${e(title)}</h2>${round('close','Fermer','x')}</div><div class="sheetBody">${content}</div><div role="status" class="msg"></div>`;
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;document.body.classList.add('modal');
+}
+dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()});
+dialog.addEventListener('click',ev=>{if(ev.target===dialog&&ev.clientY<dialog.getBoundingClientRect().top)close()});
+function report(err){
+ const message=err?.name==='QuotaExceededError'?'Espace insuffisant. Exporte ton dressing avant de continuer.':err?.name==='Error'&&err?.message?err.message:'Impossible de terminer. Réessaie dans un instant.';
+ if(dialog.open&&dialog.querySelector('.msg'))dialog.querySelector('.msg').textContent=message;
+ else notify(message);
+}
+function plan(){
+ const c=ctx();
+ const chosen=suggest(active(),{date,temp:c.temp,rain:!!c.rain,event:c.event||'',mood:c.mood||'',history:hist(),variant});
+ if(fake()&&!variant&&!c.event&&!c.mood&&c.temp==null)return {ids:['d0','d1','d2'],reason:'Le chino sable reprend le ton écru du pull. Les baskets blanches gardent la tenue décontractée.',missing:[]};
+ return chosen;
+}
+function changeDay(d){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||shift(d,0)!==d)return;
+ date=d;editing='';variant=0;look=null;
+ const rec=hist().find(h=>h.date===date);
+ if(rec){editing=rec.id;look={ids:rec.ids.filter(id=>find(id)),reason:rec.mood||'Ta tenue enregistrée.',missing:[]}}
+}
+function render(){
+ theme();
+ const head=`<header><button class="logo" aria-label="OPA! Accueil" data-a="today">OPA!</button><div class="headRight">${!standalone?btn('install','Installer OPA!',ic('down')+'Installer','install'):''}${tab==='dressing'?round('add','Ajouter une pièce','plus'):tab==='home'?btn('weather','Météo',ic(ctx().rain?'cloud':'sun')+(ctx().temp!=null?e(ctx().temp)+'°':'Météo'),'weather'):''}</div></header>`;
+ const content=tab==='home'?home():tab==='dressing'?wardrobe():tab==='journal'?diary():profile();
+ app.innerHTML=`<div class="shell">${head}<div class="view">${content}</div></div><nav aria-label="Navigation"><div>${Object.entries(tabs).map(([id,[icon,name]])=>btn('tab',name,ic(icon)+'<span>'+name+'</span>','navItem '+(id===tab?'active':''),id)).join('')}</div></nav>`;
+}
+function navigate(to){close();status.classList.remove('show');tab=to;render();window.scrollTo(0,0)}
+function flat(ids,small=false){
+ const list=ids.map(find).filter(Boolean);
+ return `<div class="arrange count${Math.min(list.length,6)} ${small?'mini':''}">${list.map((item,i)=>{
+  const art=`<span class="art" aria-hidden="true">${pic(item)}</span>`;
+  return small?`<span class="part">${art}</span>`:btn('piece',pieceName(item),art,'part piece-'+item.category,item.id);
+ }).join('')}</div>`;
+}
+function home(){
+ look??=plan();
+ const c=ctx(),ids=look.ids,liked=likes().some(l=>same(l.ids,ids));
+ const rec=hist().find(r=>r.id===editing);
+ const saved=rec&&same(rec.ids,ids);
+ const datebar=`<div class="datebar">${round('prev','Jour précédent','prev')}${btn('date','Choisir le jour',`<span class="kicker">${e(date===day()||date===shift(day(),1)?label(date):date.slice(0,4))}</span><h1>${e(when(date))}</h1>`,'date')}${round('next','Jour suivant','next')}</div>`;
+ if(!ids.length)return datebar+`<section class="empty hero">${ic('shirt')}<h2>Ta première pièce</h2><p>Photographie un vêtement ou importe ton dressing.</p>${primary('add','Ajouter une pièce','plus')}${row('import','Importer mon dressing','upload')}</section>`;
+ return datebar+`<section class="board">
+ <div class="boardTop">${fake()?btn('import','Importer mon dressing',ic('upload')+'Importer mon dressing','sample'):btn('details','Voir les pièces',ic('list')+ids.length+' pièces','sample')}
+ ${btn('bookmark',liked?'Retirer des favoris':'Garder la tenue',ic('bookmark',liked),'circle')}</div>
+ ${flat(ids)}
+ <div class="boardBottom">${btn('context','Mon envie et mon programme',ic('spark')+'<span>'+e(c.mood||c.event||'Une envie ?')+'</span>','mood')}
+ ${btn('details',fake()?'Voir la tenue exemple':'Modifier la tenue',fake()?'Exemple':ic('edit')+'Modifier','quiet')}</div>
+ </section>
+ <div class="decide">${btn('other','Autre tenue',ic('repeat'),'another')}${primary(saved?'details':'confirm',saved?'Tenue validée':editing?'Enregistrer les changements':date>day()?'Prévoir cette tenue':'Valider ma tenue','check')}</div>
+ <button class="explain" data-a="details"><span>${e(look.reason||'Une sélection à personnaliser.')}</span>${ic('next')}</button>
+ ${look.missing?.length?btn('add','Compléter la tenue','À compléter · '+e(look.missing.join(', ')),'link'):''}`;
+}
+function gallery(list,mode='edit'){
+ return `<div class="gallery">${list.map(i=>btn(mode,pieceName(i),`<span class="thumb">${pic(i)}${i.favorite?ic('bookmark',true):''}</span><strong>${e(i.name)}</strong><small>${e([i.brand,i.color].filter(Boolean).join(' · ')||categories[i.category])}</small>`,'tile '+(i.available===false?'off':''),i.id)).join('')}</div>`;
+}
+function subset(){
+ const cards=items().filter(i=>(!tabFilter||i.category===tabFilter||tabFilter==='star'&&i.favorite)&&clean([i.name,i.brand,i.color,i.size,i.notes,i.style].join(' ')).includes(clean(filter)));
+ return cards.length?gallery(cards):'<p class="muted center">Aucune pièce trouvée.</p>';
+}
+function wardrobe(){
+ return `<div class="heading"><h1>Dressing</h1><span>${items().length} pièces</span></div>${fake()?row('import','Importer mon dressing','upload','Tu explores la collection d’essai.'):''}
+ <div class="search">${ic('search')}<input type="search" id="search" placeholder="Nom, couleur, marque…" aria-label="Rechercher" value="${e(filter)}"></div>
+ <div class="chips">${[['','Tout'],['star','Favoris'],...Object.entries(categories)].map(([k,v])=>tag(k,v,tabFilter)).join('')}</div>
+ <div id="cards">${items().length?subset():primary('add','Ajouter ma première pièce','photo')}</div>`;
+}
+function diary(){
+ const list=(journal==='history'?hist():likes()).slice().sort((a,b)=>b.date.localeCompare(a.date));
+ return `<div class="heading"><h1>Journal</h1>${round('date','Choisir une date','journal')}</div><div class="chips">${tag('history','Mes tenues',journal,'journal')}${tag('likes','Enregistrées',journal,'journal')}</div>
+ ${list.length?list.map((x,i)=>btn('record',label(x.date),flat(x.ids,true)+`<span><small>${journal==='likes'?'Favori':x.date>day()?'Prévue':'Portée'}${fake()?' · Exemple':''}</small><strong>${e(label(x.date))}</strong>${e(x.event||x.mood||x.ids.length+' pièces')}</span>`+ic('next'),'record',x.id)).join(''):`<section class="empty">${ic(journal==='likes'?'bookmark':'journal')}<h2>${journal==='likes'?'Garde tes idées':'Ton journal commence ici'}</h2><p>${journal==='likes'?'Touche le marque-page sur une tenue pour la retrouver.':'Valide une tenue pour la retrouver et la modifier ici.'}</p>${primary('today','Voir ma tenue')}</section>`}`;
+}
+function profile(){
+ return `<h1>Moi</h1>
+ <div class="group">${row('account',account.email||'Mon compte','me',account.email?'Connecté':'Connexion facultative')}${!standalone?row('install','Installer sur cet appareil','down'):''}${row('share','Partager OPA!','share')}</div>
+ <h3>Mon dressing</h3><div class="group">${row('import','Importer une sauvegarde','upload',fake()?'Mode découverte':s.items.length+' pièces sur cet appareil')}${row('export','Exporter mon dressing','down')}${row('bin','Corbeille','trash',s.trash.length+' pièces')}</div>
+ <h3>Apparence</h3><div class="chips">${Object.entries({system:'Auto',light:'Clair',dark:'Sombre'}).map(([k,t])=>tag(k,t,s.theme,'theme')).join('')}</div>
+ <p class="fine">Tes photos et ton journal restent dans ce navigateur, même avec un compte. Exporte une sauvegarde avant de changer d’appareil ou d’effacer tes données.</p>
+ <p class="fine">Météo par <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a> · OPA! Web 1.0</p>`;
+}
+function showDetails(){
+ const list=look.ids.map(find).filter(Boolean);
+ sheet('Ma tenue',`<p>${e(look.reason)}</p>${list.map(i=>btn('piece',i.name,`<span class="smallArt">${pic(i)}</span><span>${e(i.name)}<small>${e([i.brand,i.size,i.color].filter(Boolean).join(' · '))}</small></span>`+ic('swap'),'row',i.id)).join('')}${row('more','Ajouter à la tenue','plus')}${primary('confirm',editing?'Enregistrer les changements':'Valider cette tenue','check')}`);
+}
+let replacing='';
+function choose(id){
+ replacing=id;const old=find(id);
+ let others=active().filter(i=>!look.ids.includes(i.id)&&(!old||i.category===old.category));
+ sheet(old?old.name:'Ajouter une pièce',`${old?`<div class="pieceIntro"><div>${pic(old)}</div><div><b>${e([old.brand,old.size].filter(Boolean).join(' · ')||old.color)}</b><p>${e(old.notes)}</p>${btn('edit','Voir la fiche','Voir la fiche','link',id)}</div></div>`:''}
+ ${old&&look.ids.length>1?row('remove','Retirer de cette tenue','x','',id):''}
+ <h3>${old?'Remplacer par':'Mes pièces'}</h3>${others.length?gallery(others,'swap'):row('add','Ajouter un vêtement','plus')}`);
+}
+function install(){
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ sheet('Installer OPA!',`<div class="iconLine"><img src="/touch.png" width="64" height="64" alt=""><p>Ton dressing à portée de main, directement sur ton écran d’accueil.</p></div>${deferred?primary('prompt','Installer OPA!','down'):`<ol><li>${ios?'Dans Safari, touche <b>Partager</b> '+ic('share')+' ou ouvre le menu <b>…</b>.':'Sur iPhone, ouvre cette page dans <b>Safari</b> et touche <b>Partager</b> '+ic('share')+'.'}</li><li>Choisis <b>Sur l’écran d’accueil</b>.</li><li>Active <b>Ouvrir comme app web</b>, puis <b>Ajouter</b>.</li></ol>`}
+ ${ios?'':'<p>Dans Chrome, utilise le menu ⋮ puis « Installer l’application » si cette option apparaît.</p>'}
+ <p class="fine">Ouvre ensuite l’icône OPA! pour importer ton dressing. L’app installée et Safari peuvent conserver leurs données séparément.</p>${primary('close','Compris')}`);
+}
+function importView(){
+ sheet('Mon dressing',`<p>Sélectionne ton fichier <b>Mon-dressing.opa.json</b> depuis Fichiers. Tes pièces et ton journal restent privés.</p>
+ <label class="primary">${ic('upload')} Choisir le fichier<input class="visually" type="file" accept=".json,application/json" id="backup"></label>
+ ${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
+}
+function accountView(){
+ if(account.email)return sheet('Mon compte',`<p>${e(account.email)}</p><p class="fine">Le dressing reste sur cet appareil.</p>${primary('logout','Me déconnecter')}`,'account');
+ sheet('Mon compte',account.pending?`<form id="verify"><p>Ouvre le message envoyé à <b>${e(account.pending)}</b> et recopie le code ici.</p><label>Code reçu<input name="value" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6,10}" maxlength="10"></label><button class="primary">Valider</button></form>${btn('email','Modifier l’adresse','Changer d’adresse','link')}`:
+ `<p>Ton compte OPA! est facultatif. Ton dressing reste sur cet appareil.</p><form id="otp"><label>Adresse e-mail<input name="value" type="email" required autocomplete="email" placeholder="ton@adresse.ch"></label><button class="primary">Recevoir un code</button></form><small>Si tu débutes, cette action crée ton compte OPA!.</small>${account.google?primary('google','Continuer avec Google'):''}`,'account');
+}
+
+const field=(title,name,val='',hint='',size=100)=>`<label>${title}<input name="${name}" value="${e(val)}" placeholder="${e(hint)}" maxlength="${size}"></label>`;
+const select=(title,name,values,current)=>`<label>${title}<select name="${name}">${Object.entries(values).map(([k,v])=>`<option value="${k}" ${k===current?'selected':''}>${e(v)}</option>`).join('')}</select></label>`;
+function edit(i={}){
+ const id=i.id||'';
+ pendingPic=i.image||'';
+ sheet(id?'Ma pièce':'Nouvelle pièce',`<form id="editor" data-id="${e(id)}">
+ <label class="take"><div id="preview">${id?pic(i):ic('photo')}</div><span>${id?'Changer la photo':'Photo ou appareil photo'}</span><input type="file" accept="image/*" id="pieceFile" class="visually"></label>
+ <label>Nom<input name="name" maxlength="130" placeholder="Chemise en lin…" value="${e(i.name)}" required></label>
+ <div class="pair">${select('Catégorie','category',categories,i.category)}${field('Couleur','color',i.color,'Écru',80)}</div>
+ <label>Mon commentaire<textarea name="notes" maxlength="4000" rows="2" placeholder="Je la porte en été, plutôt casual…">${e(i.notes)}</textarea></label>
+ <p class="fine" id="classify">Les commentaires guident les propositions.</p>
+ <details ${id?'open':''}><summary>Détails et préférences</summary>
+ <div class="pair">${field('Marque','brand',i.brand)}${field('Taille','size',i.size)}</div>
+ ${select('Style','style',{'':'À déduire',...styles},i.style)}
+ <fieldset><legend>Saisons</legend>${Object.entries(seasons).map(([k,v])=>`<label class="check"><input type="checkbox" value="${k}" name="season" ${i.seasons?.includes(k)?'checked':''}>${v}</label>`).join('')}</fieldset>
+ <label class="check"><input type="checkbox" name="favorite" ${i.favorite?'checked':''}>Favori</label>
+ <label class="check"><input type="checkbox" name="available" ${i.available===false?'':'checked'}>Disponible</label></details>
+ <button class="primary" type="submit">${id&&!fake()?'Enregistrer':'Ajouter au dressing'}</button>
+ ${id?btn('discard','Supprimer cette pièce',ic('trash')+'Supprimer cette pièce','danger',id):''}
+ </form>`,'editor');
+}
+function formWeather(){
+ const c=ctx();
+ sheet('Météo',`<p>${e(when(date))}${c.stamp?' · Prévisions Open-Meteo':''}</p>${primary('locate','Utiliser ma position','location')}
+ <p class="fine">Une position arrondie est transmise à Open-Meteo pour cette journée. Tu peux aussi saisir la météo.</p>
+ <form id="climate"><label>Température en °C<input type="number" name="temp" min="-60" max="60" placeholder="Ex. 18" value="${e(c.temp)}" required></label>
+ <label class="check"><input type="checkbox" name="rain" ${c.rain?'checked':''}>Pluie prévue</label><button class="primary">Adapter la tenue</button></form>
+ ${c.temp!=null?btn('noWeather','Oublier la météo','Oublier la météo','link'):''}`);
+}
+async function refresh(changes){
+ s.contexts[date]={...ctx(),...changes};
+ await save();close();editing='';variant=0;await shuffle(false);
+}
+async function shuffle(next=true){
+ const board=$('.board');if(board)board.classList.add('loading');
+ if(next)variant++;
+ const future=plan();
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)await new Promise(r=>setTimeout(r,550));
+ const repeat=next&&look&&same(future.ids,look.ids);
+ look=future;render();if(repeat)notify('Pas d’autre combinaison adaptée pour le moment.');
+}
+async function confirmOutfit(){
+ if(!look?.ids.length)return;
+ const previous=hist().find(r=>r.id===editing);const item={id:editing||uid(),ids:look.ids.slice(),date,mood:ctx().mood??previous?.mood??'',event:ctx().event??previous?.event??''};
+ const i=hist().findIndex(h=>h.id===editing);
+ if(i>=0)hist().splice(i,1,item);else hist().unshift(item);
+ editing=item.id;
+ await save();close();render();
+ $('.board')?.classList.add('validated');
+ notify(fake()?'Exemple enregistré dans le journal d’essai.':date>day()?'Tenue prévue !':'Tenue enregistrée !');
+}
+async function sharing(){
+ const url='https://opa.useonelink.com/';
+ if(navigator.share)await navigator.share({title:'OPA!',text:'Essaie OPA!, ton dressing du jour.',url});
+ else{await navigator.clipboard.writeText(url);notify('Lien copié.')}
+}
+async function backup(){
+ if(!s.items.length)return notify('Ajoute une pièce pour créer ta sauvegarde.');
+ const f=new File([JSON.stringify({format:'opa-1',items:s.items,history:s.history,likes:s.likes})],'Mon-dressing.opa.json',{type:'application/json'});
+ if(navigator.canShare?.({files:[f]})){await navigator.share({title:'Mon dressing privé',files:[f]});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+let incoming=null;
+async function action(a,id,node){
+ switch(a){
+ case 'close':return close();
+ case 'tab':return navigate(id);
+ case 'today':changeDay(day());return navigate('home');
+ case 'prev':case 'next':changeDay(shift(date,a==='prev'?-1:1));return render();
+ case 'date':return sheet('Choisir le jour',`<form id="chooseDay"><label>Jour<input type="date" name="date" required value="${date}"></label><button class="primary">Voir la tenue</button></form>${row('today','Aujourd’hui','sun')}${row('tomorrow','Demain','journal')}`);
+ case 'tomorrow':changeDay(shift(day(),1));return navigate('home');
+ case 'bookmark':{
+  const i=likes().findIndex(h=>same(h.ids,look.ids));
+  if(i>=0)likes().splice(i,1);else likes().unshift({id:uid(),date,ids:look.ids.slice(),mood:ctx().mood,event:ctx().event});
+  await save();render();notify(i<0?'Tenue gardée dans le journal.':'Retirée des favoris.');return;
+ }
+ case 'other':return shuffle();
+ case 'confirm':return confirmOutfit();
+ case 'details':return showDetails();
+ case 'more':return choose('');
+ case 'piece':return choose(id);
+ case 'remove':case 'swap':{
+  const ids=a==='remove'?look.ids.filter(k=>k!==id):replacing?look.ids.map(k=>k===replacing?id:k):[...look.ids,id];
+  look={ids,reason:'Ta sélection personnelle.',missing:[]};close();return render();
+ }
+ case 'context':return sheet('Ton envie du jour',`<form id="wish"><label>Mon humeur<textarea name="mood" rows="3" maxlength="180" placeholder="Décontracté, plutôt en bleu, sans jean…">${e(ctx().mood)}</textarea></label>${field('Mon programme','event',ctx().event,'Réunion, dîner, balade…',150)}<button class="primary">${ic('spark')} Composer ma tenue</button></form>`);
+ case 'weather':return formWeather();
+ case 'locate':node.textContent='Recherche de la météo…';try{const w=await weather(date);if(node.isConnected)await refresh(w)}finally{if(node.isConnected)node.textContent='Utiliser ma position'}return;
+ case 'noWeather':return refresh({temp:null,rain:false,stamp:0});
+ case 'journal':journal=id;return render();
+ case 'record':{
+  const r=(journal==='history'?hist():likes()).find(x=>x.id===id);if(!r)return;
+  date=journal==='history'?r.date:day();editing=journal==='history'?id:'';
+  look={ids:r.ids.filter(k=>find(k)),reason:r.mood||'Ta sélection enregistrée.',missing:[]};return navigate('home');
+ }
+ case 'install':return install();
+ case 'prompt':if(deferred){await deferred.prompt();await deferred.userChoice;deferred=null;close()}return;
+ case 'account':return accountView();
+ case 'email':account.pending='';return accountView();
+ case 'google':case 'logout':await auth(a);close();return render();
+ case 'theme':s.theme=id;await save();return render();
+ case 'share':return sharing();
+ case 'export':return backup();
+ case 'import':return importView();
+ case 'commitImport':{
+   if(!incoming)return;
+   const next={...s,started:true,items:[...incoming.items,...s.items],history:incoming.history,likes:incoming.likes};
+   const added=incoming.items.length;
+   await persist(next,incoming.items);s=next;incoming=null;
+   filter='';tabFilter='';look=null;editing='';variant=0;
+   navigate('dressing');notify(added?added+' pièces ajoutées !':'Dressing à jour.');return;
+ }
+ case 'empty':s.started=true;look=null;editing='';await save();return navigate('dressing');
+ case 'filter':tabFilter=id;render();$('.chips .selected')?.scrollIntoView({block:'nearest',inline:'center'});return;
+ case 'add':return edit();
+ case 'edit':return edit(find(id));
+ case 'discard':{
+  const i=find(id);if(!i)return;
+  if(fake()){demo.splice(demo.indexOf(i),1);look=null;close();render();notify('Pièce d’essai retirée.');return}
+  s.items=s.items.filter(p=>p.id!==id);s.trash.unshift(i);look=null;editing='';await save();close();render();notify('Pièce dans la corbeille.',id);return;
+ }
+ case 'bin':return sheet('Corbeille',s.trash.length?'<p>Touche une pièce pour la restaurer.</p>'+gallery(s.trash,'restore'):'<p>La corbeille est vide.</p>');
+ case 'restore':{
+  const i=s.trash.find(i=>i.id===id);if(!i)return;
+  s.trash=s.trash.filter(i=>i.id!==id);s.items.unshift(i);look=null;await save();close();render();notify('Pièce restaurée.');return;
+ }
+ }
+}
+async function guarded(fn){
+ if(busy)return;
+ busy=true;
+ try{await fn()}catch(err){if(err.name!=='AbortError')report(err)}
+ finally{busy=false}
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button[data-a]');if(!b)return;
+ ev.preventDefault();if(b.dataset.a==='close')return close();
+ guarded(()=>action(b.dataset.a,b.dataset.id,b));
+});
+document.addEventListener('submit',ev=>{
+ ev.preventDefault();const form=ev.target;
+ guarded(async()=>{
+  const data=new FormData(form),f=Object.fromEntries(data);
+  if(form.id==='climate')return refresh({temp:Number(f.temp),rain:!!f.rain,stamp:0});
+  if(form.id==='wish')return refresh({mood:f.mood.trim(),event:f.event.trim()});
+  if(form.id==='chooseDay'){changeDay(f.date);return navigate('home')}
+  if(form.id==='editor'){
+   const isTest=!!form.dataset.id&&fake(),id=isTest?uid():form.dataset.id||uid();
+   if(!f.name.trim())throw Error('Donne un nom à ta pièce.');
+   const i={id,name:f.name.trim(),category:f.category,color:f.color.trim(),notes:f.notes.trim(),image:pendingPic,brand:f.brand.trim(),size:f.size.trim(),style:f.style,favorite:!!f.favorite,available:!!f.available,seasons:data.getAll('season')};
+   if(!isTest&&pendingPic&&s.items.some(x=>x.image===pendingPic&&x.id!==id))throw Error('Cette photo est déjà dans ton dressing.');
+   {
+    const next={...s,started:true,items:form.dataset.id&&!isTest?s.items.map(g=>g.id===id?i:g):[i,...s.items]};
+    if(!next.items.some(x=>x.id===id))throw Error('Restaure cette pièce avant de la modifier.');
+    await persist(next,[i]);s=next;
+   }
+   pendingPic='';tabFilter='';filter='';editing='';look=null;variant=0;
+   navigate('dressing');notify(isTest?'Exemple ajouté à ton dressing !':form.dataset.id?'Pièce enregistrée.':'Nouvelle pièce ajoutée !');return;
+  }
+  if(['otp','verify'].includes(form.id)){
+   const submit=form.querySelector('button');submit.disabled=true;
+   try{await auth(form.id,f.value);if(form.id==='otp')accountView();else{close();render();notify('Bienvenue sur OPA!')}}finally{submit.disabled=false}
+  }
+ });
+});
+document.addEventListener('input',ev=>{
+ const t=ev.target;
+ if(t.id==='search'){filter=t.value;$('#cards').innerHTML=subset();return}
+ const form=t.form;if(form?.id!=='editor')return;
+ const el=form.elements;
+ if(['color','style','category','season'].includes(t.name))t.dataset.manual='1';
+ if(['notes','name'].includes(t.name)){
+  const info=infer(el.name.value+' '+el.notes.value);
+  const details=[];
+  for(const k of ['category','color','style']){
+   if(info[k]&&!el[k].dataset.manual&&(!form.dataset.id||!el[k].value)){
+     el[k].value=info[k];details.push(k==='category'?categories[info[k]]:k==='style'?styles[info[k]]:info[k]);
+   }
+  }
+  if(info.seasons?.length&&!form.dataset.id&&!form.querySelector('[name=season][data-manual]')){
+    form.querySelectorAll('[name=season]').forEach(box=>{box.checked=info.seasons.includes(box.value)});
+    details.push(...info.seasons.map(k=>seasons[k]));
+  }
+  $('#classify').textContent=details.length?'Suggestion · '+details.filter(Boolean).join(' · '):'Les commentaires guident les propositions.';
+ }
+});
+document.addEventListener('change',ev=>{
+ const input=ev.target,file=input.files?.[0];if(!file)return;
+ guarded(async()=>{
+  if(input.id==='pieceFile'){
+   const image=await picture(file);if(!input.isConnected)return;
+   pendingPic=image;$('#preview').innerHTML=`<img alt="Photo" src="${image}">`;
+  }
+  if(input.id==='backup'){
+   if(file.size>110000000)throw Error('Cette sauvegarde dépasse 110 Mo.');
+   const raw=await file.text();if(!input.isConnected)return;
+   try{incoming=readBackup(raw,s)}catch(err){input.value='';throw err instanceof SyntaxError?Error('Choisis le fichier JSON d’OPA!.'):err}
+   const n=incoming.items.length;
+   sheet('Importer mon dressing',`<p>${n} nouvelles pièces · ${incoming.history.length-s.history.length} tenues à ajouter.</p>${incoming.skipped?'<p>'+incoming.skipped+' pièces déjà présentes.</p>':''}<p>Les vêtements existants sont conservés. Les exemples restent à part.</p>${primary('commitImport','Importer','check')}`);
+  }
+ });
+});
+window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();deferred=ev});
+window.addEventListener('appinstalled',()=>{close();notify('OPA! est installée.')});
+sysDark.addEventListener('change',()=>{if(s)theme()});
+window.addEventListener('pageshow',()=>{if(s&&tab==='home'&&date===shift(day(),-1)&&!editing)render()});
+async function start(){
+ try{s=await load();changeDay(day());render()}
+ catch(error){app.innerHTML='<section class="boot"><h2>Impossible d’ouvrir ton dressing</h2><p>Vérifie que le stockage est autorisé dans Safari.</p><a href="/">Réessayer</a></section>';throw error}
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
+ connect(event=>{if(tab==='me'&&!dialog.open)render();if(event==='SIGNED_IN'&&currentSheet==='account'&&!busy){close();render()}}).catch(()=>{});
+}
+start();
