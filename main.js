@@ -1,7 +1,7 @@
 import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture,weather} from './local.js';
 import {icon as ic} from './icons.js';
 import {garment} from './illustrations.js';
-import {suggest,infer,readRules,trouserLimit,contextForRule,replacements,outfitTip} from './stylist.js';
+import {suggest,infer,readRules,trouserLimit,contextForRule,replacements,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js';
 import {advisors} from './advisors.js';
 import {journalEditor} from './journal.js';
 import {retouch} from './retouch.js';
@@ -30,7 +30,7 @@ const btn=(action,title,html,cl='circle',id='')=>`<button type="button" class="$
 const round=(action,txt,icon,id)=>btn(action,txt,ic(icon),'circle',id);
 const primary=(a,t,icon='',id='')=>btn(a,t,(icon?ic(icon):'')+e(t),'primary',id);
 const row=(a,t,icon,hint='',id='')=>btn(a,t,ic(icon)+`<span>${e(t)}${hint?' <small>'+e(hint)+'</small>':''}</span>`+ic('next'),'row',id);
-const pic=i=>i.image?`<img src="${i.image}" loading="lazy" alt="" draggable="false">`:garment(i);
+const pic=i=>i.image?`<img src="${i.image}" loading="lazy" alt="" draggable="false">`:garment(i,outfitSlot(i));
 const pieceName=i=>[i.name,i.color].filter(Boolean).join(' · ');
 const tag=(v,txt,sel,act='filter')=>btn(act,txt,e(txt),'chip '+(sel===v?'selected':''),v);
 function notify(msg,undo){
@@ -80,16 +80,22 @@ function styleContext(){
  return {...common,date,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event||'',mood:c.mood||'',variant};
 }
 function plan(keep=[]){
- const c=ctx();
- const chosen=suggest(active(),{...styleContext(),keep});
- if(fake()&&!variant&&!c.event&&!c.mood&&c.temp==null)return {ids:['d0','d1','d2'],reason:'Le chino sable reprend le ton écru du pull. Les baskets blanches gardent la tenue décontractée.',missing:[]};
- return chosen;
+ return suggest(active(),{...styleContext(),keep});
+}
+function withLayers(ids,reason,complete=true){
+ const retained=ids.map(find).filter(i=>i&&!items().includes(i)).map(i=>({...i,archived:true}));
+ const draft=layerDraft([...items(),...retained],styleContext(),ids,complete);
+ return {...draft,reason:draft.reason||reason};
 }
 function changeDay(d){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||shift(d,0)!==d)return;
  date=d;editing='';variant=0;look=null;
  const rec=hist().find(h=>h.date===date);
- if(rec){editing=rec.id;look={ids:rec.ids.filter(id=>find(id)),reason:rec.mood||'Ta tenue enregistrée.',missing:[]}}
+ if(rec){
+  editing=rec.id;
+  const ids=rec.ids.filter(id=>find(id)),reason=rec.mood||'Ta tenue enregistrée.';
+  look=date>day()?withLayers(ids,reason):{ids,reason,missing:[]};
+ }
 }
 function reminderDate(value){
  return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&shift(value,0)===value?value:shift(day(),1);
@@ -108,11 +114,13 @@ function openPendingEvening(){
 }
 function revealEvening(target){
  if(target!==date||!look)changeDay(target);
+ // Un rappel reçu la veille peut être ouvert après minuit.
+ if(target===day()&&editing&&hist().some(h=>h.id===editing&&same(h.ids,look.ids)))look=withLayers(look.ids,look.reason);
  navigate('home');
  const pieces=look.ids.map(find).filter(Boolean);
  if(!pieces.length)return;
  const title=date===day()?'Aujourd’hui':date===shift(day(),1)?'Demain':'Ta tenue';
- const caption=editing?'Tenue prévue':fake()?'Exemple':'Ta sélection';
+ const caption=look.missing.includes('Haut')?'À compléter':look.adjusted?'À valider':editing?'Tenue prévue':fake()?'Exemple':'Ta sélection';
  currentSheet='evening';
  dialog.setAttribute('aria-labelledby','evening-title');
  dialog.setAttribute('aria-describedby','evening-tip');
@@ -173,9 +181,12 @@ function render(){
 function navigate(to){if(!Object.hasOwn(tabs,to))to='home';close();status.classList.remove('show');tab=to;render();window.scrollTo(0,0)}
 function flat(ids,small=false){
  const list=ids.map(find).filter(Boolean);
+ const layered=!small&&list.some(i=>outfitSlot(i)==='knit');
  return `<div class="arrange count${Math.min(list.length,6)} ${small?'mini':''}">${list.map((item,i)=>{
   const art=`<span class="art" aria-hidden="true">${pic(item)}</span>`;
-  return small?`<span class="part">${art}</span>`:btn('piece',pieceName(item),art,'part piece-'+item.category,item.id);
+  const name=layered?underlayerName(item):'';
+  const badge=name?`<span class="baseName" aria-hidden="true">${name}</span>`:'';
+  return small?`<span class="part">${art}</span>`:btn('piece',pieceName(item),art+badge,'part piece-'+outfitSlot(item),item.id);
  }).join('')}</div>`;
 }
 function home(){
@@ -230,7 +241,7 @@ function showDetails(){
 let replacing='';
 function choose(id){
  replacing=id;const old=find(id);
- const others=replacements(active(),styleContext(),look.ids.filter(k=>k!==id)).filter(i=>!look.ids.includes(i.id)&&(!old||i.category===old.category));
+ const others=replacements(items(),{...styleContext(),slot:old&&outfitSlot(old)},look.ids.filter(k=>k!==id)).filter(i=>!look.ids.includes(i.id));
  sheet(old?old.name:'Ajouter une pièce',`${old?`<div class="pieceIntro"><div>${pic(old)}</div><div><b>${e([old.brand,old.size].filter(Boolean).join(' · ')||old.color)}</b><p>${e(old.notes)}</p>${btn('edit','Voir la fiche','Voir la fiche','link',id)}</div></div>`:''}
  ${old&&!fake()?row('dislike','Ça ne me plaît pas','dislike','Expliquer et changer cette pièce',id):''}
  ${old&&look.ids.length>1?row('remove','Retirer de cette tenue','x','',id):''}
@@ -376,7 +387,7 @@ async function confirmOutfit(){
  const entry={id:editing||uid(),ids:look.ids.slice(),date,mood:ctx().mood??previous?.mood??'',event:ctx().event??previous?.event??''};
  const records=previous?hist().map(r=>r.id===previous.id?entry:r):[entry,...hist()];
  const next={...s,[fake()?'demoHistory':'history']:records};
- await persist(next);s=next;editing=entry.id;
+ await persist(next);s=next;editing=entry.id;look.adjusted=false;
  close();render();
  $('.board')?.classList.add('validated');
  notify(fake()?'Exemple enregistré dans le journal d’essai.':date>day()?'Tenue prévue !':'Tenue enregistrée !');
@@ -444,7 +455,7 @@ async function action(a,id,node){
  case 'rotation':return rotation();
  case 'remove':case 'swap':{
   const ids=a==='remove'?look.ids.filter(k=>k!==id):replacing?look.ids.map(k=>k===replacing?id:k):[...look.ids,id];
-  look={ids,reason:'Ta sélection personnelle.',missing:[]};close();return render();
+  look=withLayers(ids,'Ta sélection personnelle.',a!=='remove');close();return render();
  }
  case 'context':return sheet('Ton envie du jour',`<form id="wish"><label>Mon humeur<textarea name="mood" rows="3" maxlength="180" placeholder="Décontracté, plutôt en bleu, sans jean…">${e(ctx().mood)}</textarea></label>${field('Mon programme','event',ctx().event,'Réunion, dîner, balade…',150)}<button class="primary">${ic('spark')} Composer ma tenue</button></form>`);
  case 'weather':return formWeather();
@@ -455,7 +466,7 @@ async function action(a,id,node){
   const r=(journal==='history'?hist():likes()).find(x=>x.id===id);if(!r)return;
   if(journal==='history')return entries.open(r);
   date=day();editing='';
-  look={ids:r.ids.filter(k=>find(k)),reason:r.mood||'Ta sélection enregistrée.',missing:[]};return navigate('home');
+  look=withLayers(r.ids.filter(k=>find(k)),r.mood||'Ta sélection enregistrée.');return navigate('home');
  }
  case 'install':return install();
  case 'prompt':if(deferred){await deferred.prompt();await deferred.userChoice;deferred=null;close()}return;
@@ -528,7 +539,8 @@ document.addEventListener('submit',ev=>{
     await persist(next,[i]);s=next;
    }
    if(returnToLook&&!isTest){
-    if(!form.dataset.id&&!look.ids.includes(i.id))look={...look,ids:[...look.ids,i.id]};
+    const ids=!form.dataset.id&&!look.ids.includes(i.id)?[...look.ids,i.id]:look.ids;
+    look=withLayers(ids,look.reason);
     navigate('home');showDetails();return;
    }
    pendingPic='';tabFilter='';filter='';if(!editing){look=null;variant=0}

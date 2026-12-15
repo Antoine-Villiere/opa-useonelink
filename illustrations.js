@@ -64,7 +64,7 @@ function fabrics() {
   return {cloth,weave,gradient,svg:(box,s)=>`<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${box}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs>${defs}</defs>${s}</svg>`}
 }
 
-function knit(f,c,dual,zip,striped){
+function knit(f,c,dual,zip,striped,name){
   const a=dual?ivory:c, b=dual?navy:c
   const rib=f.weave(2.1), knit=f.weave(1.4), slant=f.weave(2.1,8)
   const arms='M47 34Q36 36 32 47Q18 85 13 117L11 121L12 124Q4 156 8 171L5 177L34 183Q43 172 45 150L53 112L64 66Z'
@@ -84,7 +84,15 @@ function knit(f,c,dual,zip,striped){
     fill('M45 156L68 128Q58 147 45 156ZM47 170Q50 164 79 159L64 165Q58 166 47 170Z',ink,.14))+
     fill('M75 177Q131 171 149 156Q145 174 75 177Z',ink,.12)+part(hem,f.cloth(b))+fill(hem,rib)+
     line('M47 184Q100 191 153 184',ink,1,.25)
-  const neck=zip?
+  const high=/col (roule|montant|haut|cheminee)|turtle.?neck|mock.?neck/.test(name)
+  const buttoned=/trois boutons|3 boutons|col polo|col boutonne/.test(name)
+  const neck=high&&!zip?
+    part('M77 5Q100 1 123 5L125 30Q100 40 75 30Z',f.cloth(a,'collar'))+
+    fill('M77 5Q100 1 123 5L125 30Q100 40 75 30Z',rib)+line('M77 7Q100 13 123 7',ink,.85,.45):
+    buttoned?
+    part('M76 22Q100 12 124 22L100 45Z',tone(a,-.4))+
+    part('M95 29H105V71H95Z',f.cloth(a))+repeat(3,i=>button(100,37+i*13,2.5,tone(a,-.27)))+
+    both(part('M78 20L97 29L85 46L69 29Z',f.cloth(a,'collar'))):zip?
     part('M77 28L75 8Q100 0 125 8L123 28Q100 37 77 28Z',f.cloth(tone(a,-.44)))+
     fill('M78 11Q100 4 122 11L113 20H87Z',ink,.48)+
     both(part('M75 8Q82 17 98 16V37Q85 34 77 28Z',f.cloth(a,'collar'))+fill('M75 8Q82 17 98 16V37Q85 34 77 28Z',rib))+
@@ -93,7 +101,7 @@ function knit(f,c,dual,zip,striped){
     part('M97.7 16h4.6v6h-4.6Z','#cac6b8')+part('M99 20h2l1.4 9h-4.8Z','#dddcd4')+line('M100 24v3',ink,1.2,.72):
     part('M77 23Q98 12 123 23Q118 47 100 46Q82 46 77 23Z',tone(a,-.43))+
     line('M77 23Q82 45 100 44Q118 45 123 23',tone(a,-.18),7,1)+line('M77 23Q82 45 100 44Q118 45 123 23',a,5,.95,'1.2 .5')
-  return f.svg(zip?'0 1 200 206':'0 14 200 194',both(sleeve)+face+neck)
+  return f.svg(zip||high?'0 1 200 206':'0 14 200 194',both(sleeve)+face+neck)
 }
 
 function jacket(f,c,tailored,short,tee,lines){
@@ -245,7 +253,7 @@ function dress(f,c){
     line('M28 226Q100 245 172 226',ink,.84,.3)+stitch('M28 228Q100 247 172 228',white,.53))
 }
 
-export function garment(item={}){
+export function garment(item={},slot){
   const n=plain(item?.name), color=plain(item?.color), cat=item?.category
   const f=fabrics()
   const dye=def=>tint(color,tint(n,def))
@@ -263,12 +271,12 @@ export function garment(item={}){
     return bottoms(f,dye(denim?'#426284':'#cdba99'),denim,/short|bermuda/.test(n),/jupe/.test(n))
   }
   const striped=/raye|rayure|mariniere/.test(n)
-  if(cat!=='outer' && /pull|demi.?zip|half.?zip|quarter.?zip|maille|tricot|sweat|laine|merinos?|gilet|mariniere/.test(n)){
+  if(slot==='knit'||(!slot&&cat!=='outer' && /pull|demi.?zip|half.?zip|quarter.?zip|maille|tricot|sweat|laine|merinos?|gilet|mariniere/.test(n))){
     const dual=/bicolore/.test(n+' '+color)||(/marine|bleu/.test(n+' '+color)&&/ecru|ivoire|blanc|creme/.test(n+' '+color))
-    return knit(f,dye(striped?ivory:navy),dual,/zip|camionneur/.test(n),striped&&!dual)
+    return knit(f,dye(striped?ivory:navy),dual,/zip|camionneur/.test(n),striped&&!dual,n)
   }
   const tailored=cat==='outer'||/veste|blazer|costume|manteau|parka|blouson/.test(n)
-  const tee=!tailored&&!/chemise|polo|blouse|chemisier/.test(n)
+  const tee=!tailored&&(/\b(?:t|tee)[ -]?shirts?\b/.test(n)||!/chemise|polo|blouse|chemisier/.test(n))
   const short=tee||(!tailored&&/courte|polo/.test(n))
   return jacket(f,dye(tailored?navy:'#f1f0eb'),tailored,short,tee,striped)
 }
