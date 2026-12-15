@@ -7,12 +7,12 @@ const providers=[
 export function advisors({sheet,primary}){
  function open(){
   sheet('Assistants IA',`<div class="adv">
-   <div class="adv-local"><b>${icon('spark')} Retouche sur l’appareil</b>
-   <p>Choisis une pièce avec une photo, puis Retouche IA pour isoler le vêtement.</p>
+   <div class="adv-local"><b>${icon('spark')} Studio photo</b>
+   <p>Ouvre une pièce puis Retouche IA. Tu peux partager sa photo avec ChatGPT et importer le résultat, ou retirer le fond sur ton appareil.</p>
    ${primary('studioDressing','Ouvrir le dressing','closet')}</div>
-   <h3>Connexions externes</h3>
+   <h3>Connexions automatiques</h3>
    ${providers.map(([name,why,url])=>`<details><summary><b>${name}</b><span>Indisponible</span>${icon('next')}</summary><p>${why}</p><a href="${url}" rel="noopener noreferrer" target="_blank">Conditions d’accès</a></details>`).join('')}
-   <p class="fine">Tes propositions de tenues sont calculées sur cet appareil. Aucune photo ni information du dressing n’est envoyée à ces services.</p>
+   <p class="fine">Les tenues sont calculées sur ton appareil. Aucune photo n’est partagée automatiquement.</p>
   </div>`,'advisors');
  }
  return {open};

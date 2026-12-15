@@ -11,7 +11,7 @@ function keyBytes(v){
 }
 export function reminders({sheet,btn,row,primary,standalone,account,rpc,accountView,notify}){
  const panel=()=>document.querySelector('dialog[open] .push-panel');
- const display=html=>sheet('Notifications',`<section class="push-panel">${html}</section>`,'reminders');
+ const display=html=>sheet('Notifications',`<section class="push-panel">${html}${row('evening','Aperçu de demain','spark','Revoir la présentation du soir')}</section>`,'reminders');
  const ask=(key,payload)=>rpc('push:'+key,payload);
  let reg,sub,preferences;
  function draw(){
@@ -20,7 +20,7 @@ export function reminders({sheet,btn,row,primary,standalone,account,rpc,accountV
   const denied=Notification.permission==='denied';
   const test=!!p.testStatus;
   display(`<div class="pushClock">${icon('bell')}<span>${active?'Rappel activé':'Ma tenue de demain'}</span></div>
-   <p>${denied?'Les notifications sont bloquées. Autorise OPA! dans Réglages → Notifications.':'Un rappel la veille pour choisir ta tenue, même si l’app est fermée.'}</p>
+   <p>${denied?'Les notifications sont bloquées. Autorise OPA! dans Réglages → Notifications.':'Chaque soir, ouvre la notification pour découvrir ta tenue du lendemain et le conseil du styliste.'}</p>
    ${denied?'':`<label>Chaque soir à<input id="push-time" type="time" value="${esc(p.time||'22:00')}" required></label>
    <p class="fine">Heure locale · ${esc(tz())}</p>
    ${primary('push-enable',active?'Enregistrer l’heure':'Activer les rappels','bell')}`}

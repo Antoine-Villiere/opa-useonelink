@@ -1,8 +1,27 @@
-dialog.rt-studio{--rt-size:min(100%,clamp(208px,calc(89dvh - 352px - env(safe-area-inset-bottom)),390px));max-width:492px;max-height:96dvh;padding:0 var(--pad) calc(15px + env(safe-area-inset-bottom));overflow:auto}
+dialog.rt-studio{--rt-size:min(100%,clamp(148px,calc(92dvh - 437px - env(safe-area-inset-bottom)),390px));max-width:492px;max-height:96dvh;padding:0 var(--pad) calc(15px + env(safe-area-inset-bottom));overflow:auto}
 dialog.rt-studio[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
 .rt-top,.rt-tools,.rt-sliders label,.rt-compare{display:flex;align-items:center}
 .rt-top{justify-content:space-between;gap:10px;padding-top:14px}
 .rt-top h2{font-size:23px;margin-right:auto}
+.rt-top h2:focus{outline:none}
+.rt-studio [hidden],.rt-external :is(.rt-tools,.rt-sliders,.rt-compare,.rt-private,.rt-launch,[data-rt=save]){display:none!important}
+.rt-studio .rt-launch,.rt-provider .rt-import{
+ display:flex;align-items:center;gap:9px;min-height:48px;font-size:16px;font-weight:590;
+ color:var(--blue);background:var(--ice);padding:10px 15px;border-radius:17px;letter-spacing:-.02em
+}
+.rt-launch .ico:last-child{margin-left:auto;width:16px}
+.rt-external .rt-stage canvas{touch-action:auto;cursor:auto}
+.rt-provider{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.rt-provider button{min-height:44px}
+.rt-provider .primary{min-height:52px;border-radius:17px;font-size:15px;padding:10px}
+.rt-provider .rt-copy{display:flex;align-items:center;justify-content:space-evenly;gap:8px}
+.rt-provider .rt-copy button,.rt-provider [data-rt=back]{font-size:14px;color:var(--blue);font-weight:560;line-height:1.2}
+.rt-provider textarea{font-size:16px;background:var(--card);color:var(--ink)}
+.rt-provider [data-rt=back]{color:var(--ink)}
+.rt-provider [data-rt=back] .ico{height:15px}
+.rt-provider .rt-import{justify-content:center}
+.rt-provider:has([data-rt=share][hidden]) .rt-copy{flex-direction:column;gap:0}
+.rt-provider:has([data-rt=share][hidden]) [data-rt=copy]{width:100%;background:var(--ink);color:var(--bg);border-radius:16px;font-size:16px;min-height:48px}
 .rt-stage{display:grid;position:relative;width:var(--rt-size);justify-self:center;aspect-ratio:1;border-radius:23px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
 .rt-stage canvas{display:block;width:100%;height:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;outline-offset:-4px}
 .rt-stage canvas:active{cursor:grabbing}
@@ -13,7 +32,7 @@ dialog.rt-studio[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:11px
 .rt-studio p.rt-hint{font-size:14px;text-align:center;margin:0;line-height:1.36}
 .rt-tools{gap:8px}
 .rt-tools button{background:var(--card);height:48px;width:48px;border-radius:17px;font-weight:560}
-.rt-tools [data-rt=ai]{flex:1;width:auto;color:var(--blue);background:var(--ice);font-size:15px;padding:0 9px;letter-spacing:-.02em}
+.rt-tools [data-rt=ai]{flex:1;width:auto;color:var(--ink);background:var(--card);font-size:15px;padding:0 9px;letter-spacing:-.02em}
 .rt-tools [data-rt=ai][aria-pressed=true]{color:var(--ink);background:var(--card)}
 .rt-sliders{background:var(--card);padding:4px 15px;border-radius:19px}
 .rt-sliders label{display:grid;grid-template-columns:63px 1fr 50px;gap:9px}
@@ -24,5 +43,6 @@ dialog.rt-studio[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:11px
 .rt-waiting .rt-sliders,.rt-waiting [data-rt=rotate],.rt-waiting .rt-compare{opacity:.55;pointer-events:none}
 @keyframes rt-pass{0%{transform:translateX(-90%)}100%{transform:translateX(90%)}}
 @media (max-height:690px){dialog.rt-studio[open]{gap:7px}.rt-top{padding-top:9px}.rt-sliders input[type=range]{min-height:37px}.rt-tools button{height:44px;width:44px}}
+@media (max-height:610px){dialog.rt-studio[open]{gap:6px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.rt-studio .rt-launch{min-height:44px}.rt-studio .rt-hint{font-size:13px}.rt-studio .rt-private{font-size:11px}}
 @media (max-width:360px){.rt-tools [data-rt=ai]{font-size:14px;padding:0 6px}.rt-top h2{font-size:21px}}
 @media (prefers-reduced-motion:reduce){.rt-waiting .rt-stage:after{animation:none}.rt-studio[open]{animation:none}}

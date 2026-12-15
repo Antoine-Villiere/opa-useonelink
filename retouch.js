@@ -1,4 +1,4 @@
-// OPA! · L’image ne quitte pas l’appareil. Le worker reçoit seulement une miniature.
+// OPA! · Le détourage reste local. Seul un geste explicite ouvre le partage.
 // Les poids U²-Net-P et ONNX Runtime Web sont chargés au premier détourage.
 import {icon} from './icons.js';
 const SIDE=320, N=SIDE*SIDE, clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
@@ -105,11 +105,24 @@ if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
 }
 
 const mark=(id,label,content,extra='')=>`<button type="button" data-rt="${id}" aria-label="${label}" ${extra}>${content}</button>`;
+const direction='Recrée uniquement la pièce principale de cette photo en photo produit de studio photoréaliste. Redresse-la dans son orientation naturelle et déploie-la entièrement de face, sans la déformer. Pour un haut, place le col en haut et dégage les manches. Pour un pantalon, place la ceinture en haut et sépare légèrement les jambes. Pour des chaussures ou une casquette, privilégie une vue trois-quarts naturelle, semelle ou visière vers le bas. Respecte exactement la coupe, les proportions, la matière, la couleur, les motifs, coutures et logos visibles. Ne crée ni inscription ni détail supplémentaire. Retire la personne, le cintre, les objets et le décor. Centre la pièce entière dans un carré avec une petite marge, un éclairage diffus fidèle aux couleurs et un fond transparent, sinon blanc uni. Renvoie uniquement l’image.';
 const rotateIcon=`<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 14-5l2 2m0-5v5h-5"/><rect x="6" y="13" width="12" height="8" rx="1.6"/></svg>`;
 const layout=`
- <div class="rt-top"><h2 id="rt-title" aria-label="Retoucher la photo">Retouche</h2>\n  <div class="rt-compare" role="group" aria-label="Comparer">
+ <div class="rt-top"><h2 id="rt-title" tabindex="-1" autofocus>Studio</h2>\n  <div class="rt-compare" role="group" aria-label="Comparer">
    ${mark('before','Avant','Avant','aria-pressed="false"')}${mark('after','Après','Après','aria-pressed="true"')}
   </div>\n  ${mark('cancel','Annuler la retouche',icon('x'),'class="circle"')}</div>\n <div class="rt-stage"><canvas aria-label="Aperçu de la pièce. Glisse pour la déplacer ou pince pour zoomer." role="img" tabindex="0"></canvas></div>\n <p role="status" aria-live="polite" class="rt-hint">Ouverture de la photo…</p>
+ <section class="rt-provider" hidden>
+  ${mark('share','Partager la photo et la consigne',icon('share')+'Partager la photo et la consigne','class="primary" disabled')}
+  <div class="rt-copy">
+   ${mark('copy','Copier la consigne','Copier la consigne','disabled')}
+   ${mark('download','Enregistrer la photo','Enregistrer la photo','disabled')}
+  </div>
+  <textarea readonly rows="4" aria-label="Consigne pour ChatGPT" hidden></textarea>
+  ${mark('import','Importer le résultat',icon('photo')+'Importer le résultat','class="rt-import" disabled')}
+  <input type="file" accept="image/png,image/jpeg,image/webp" hidden>
+  ${mark('back','Retour au studio',icon('prev')+'Retour au studio','disabled')}
+ </section>
+ ${mark('chatgpt','Recréer avec ChatGPT',icon('spark')+'Recréer avec ChatGPT'+icon('next'),'class="rt-launch" disabled')}
  <div class="rt-tools">
   ${mark('ai','Détourer avec l’IA',icon('spark')+'<span>Détourer avec l’IA</span>','aria-pressed="false" disabled')}
   ${mark('rotate','Tourner de 90 degrés',rotateIcon,'disabled')}
@@ -120,7 +133,7 @@ const layout=`
   <label>Lumière<input type="range" min="-45" max="45" step="1" value="0" data-rt-range="light" disabled><output>0</output></label>
  </div>
  ${mark('save','Garder le résultat',icon('check')+'Garder le résultat','class="primary" disabled')}
- <small class="rt-private">Ta photo reste sur cet appareil. L’outil IA pèse 19,5 Mo au premier usage.</small>`;
+ <small class="rt-private">Le détourage reste sur ton appareil. Premier téléchargement de 19,5 Mo.</small>`;
 
 function canvas(w,h){
   const c=document.createElement('canvas');
@@ -135,6 +148,9 @@ function context(c){
 }
 async function decode(image){
   if(typeof image!=='string'||image.length>5_000_000||!/^data:image\/(?:jpeg|png|webp);base64,/i.test(image))throw Error();
+  return raster(image);
+}
+async function raster(image){
   const img=new Image();img.src=image;
   await img.decode();
   const w=img.naturalWidth,h=img.naturalHeight;
@@ -143,6 +159,16 @@ async function decode(image){
   const c=canvas(Math.max(1,Math.round(scale*w)),Math.max(1,Math.round(scale*h)));
   context(c).drawImage(img,0,0,c.width,c.height);
   return c;
+}
+// Une copie des pixels d'origine, sans nom de fichier personnel ni métadonnées.
+// Conversion synchrone pour conserver le geste d'activation du partage système.
+function shareFile(source,original){
+  const jpeg=original.startsWith('data:image/jpeg;');
+  const type=jpeg?'image/jpeg':'image/png';
+  const binary=atob(source.toDataURL(type,.96).split(',')[1]);
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
+  return new File([bytes],jpeg?'piece.jpg':'piece.png',{type});
 }
 function thumbnail(raw){
   const c=canvas(SIDE,SIDE),ctx=context(c);
@@ -194,7 +220,7 @@ function exportImage(preview,light){
 
 export function retouch({notify=()=>{}}={}){
   let busy=false;
-  function open({image,apply,cancel=()=>{}}){
+  function open({image,original=image,apply,cancel=()=>{}}){
     if(busy)return;
     if(!image||typeof apply!=='function'){notify('Choisis une photo à retoucher.');return}
     busy=true;
@@ -204,8 +230,11 @@ export function retouch({notify=()=>{}}={}){
     document.body.append(root);
     const find=s=>root.querySelector(s),button=k=>find('[data-rt="'+k+'"]');
     const display=find('canvas'),hint=find('.rt-hint'),ai=button('ai');
+    const provider=find('.rt-provider'),input=find('[type=file]'),prompt=find('.rt-provider textarea');
+    prompt.value=direction;
     const sliders=[...root.querySelectorAll('[type=range]')];
-    let raw,masked,isolated=false,before=false,turn=0,dx=0,dy=0,zoom=1,light=0;
+    let raw,start,source,masked,isolated=false,before=false,turn=0,dx=0,dy=0,zoom=1,light=0;
+    let priorBefore=false,transferring=false;
     let worker,timer,ended=false,saving=false,animation;
     const fingers=new Map();
     const markStatus=msg=>{hint.textContent=msg};
@@ -219,12 +248,13 @@ export function retouch({notify=()=>{}}={}){
     function finish(done=false){
       if(ended)return;
       ended=true;busy=false;stop();cancelAnimationFrame(animation);
-      free(raw);free(masked?.out);free(display);
+      for(const c of new Set([raw,start,source,masked?.out,display]))free(c);
       if(root.open)root.close();
       root.remove();
       if(!done)cancel();
     }
     function framing(){
+      if(before)return {pic:source,x:source.width/2,y:source.height/2,unit:1/Math.max(source.width,source.height)};
       const full=Math.max(raw.width,raw.height);
       if(!before&&isolated)return {pic:masked.out,x:masked.cx,y:masked.cy,unit:.86/Math.max(masked.span,full*.15)};
       return {pic:raw,x:raw.width/2,y:raw.height/2,unit:1/full};
@@ -248,7 +278,8 @@ export function retouch({notify=()=>{}}={}){
       ai.setAttribute('aria-pressed',String(isolated));
       const title=worker?'Arrêter l’analyse':isolated?'Rétablir le fond':masked?'Retirer le fond':'Détourer avec l’IA';
       ai.querySelector('span').textContent=title;ai.setAttribute('aria-label',title);
-      const changed=!!(isolated||turn||dx||dy||zoom!==1||light);
+      const changed=!!(raw!==start||isolated||turn||dx||dy||zoom!==1||light);
+      button('chatgpt').disabled=!!worker||saving;
       button('save').disabled=before||!changed||!!worker||saving;
       button('reset').disabled=!changed&&!worker;
       sliders.forEach((el,i)=>{
@@ -260,6 +291,73 @@ export function retouch({notify=()=>{}}={}){
       cancelAnimationFrame(animation);animation=requestAnimationFrame(draw);
     }
     function center(){before=false;dx=dy=0;zoom=1}
+    function switchPhoto(next){
+      if(raw!==start)free(raw);
+      free(masked?.out);masked=null;isolated=false;
+      raw=next;turn=light=0;center();
+      display.width=display.height=Math.min(944,Math.max(480,raw.width,raw.height));
+    }
+    function sharePanel(open){
+      provider.hidden=!open;root.classList.toggle('rt-external',open);
+      find('#rt-title').textContent=open?'ChatGPT':'Studio';
+      if(open){
+        priorBefore=before;before=true;fingers.clear();
+        const possible=typeof navigator.share==='function';
+        button('share').hidden=!possible;
+        markStatus(possible?'Choisis ChatGPT dans le menu de partage. Importe ensuite l’image créée pour la comparer à l’original.':'Copie la consigne et joins la photo d’origine dans ChatGPT. Importe ensuite l’image créée.');
+      }else{
+        before=priorBefore;prompt.hidden=true;
+        markStatus('Glisse pour cadrer. Pince pour zoomer.');
+      }
+      root.scrollTop=0;draw();
+      button(open?(button('share').hidden?'copy':'share'):'chatgpt').focus({preventScroll:true});
+    }
+    async function share(){
+      transferring=true;
+      try{
+        const data={files:[shareFile(source,original)],text:direction};
+        if(navigator.canShare&&!navigator.canShare(data))throw Error();
+        await navigator.share(data);
+        if(!ended)markStatus('Enregistre l’image créée dans ChatGPT, puis importe-la ici. Si la consigne manque, copie-la ci-dessous.');
+      }catch(error){
+        if(ended)return;
+        if(error.name==='AbortError')markStatus('Partage annulé. Tu peux réessayer quand tu veux.');
+        else{
+          button('share').hidden=true;
+          markStatus('Partage indisponible. Copie la consigne et joins la photo d’origine dans ChatGPT.');
+          button('copy').focus();
+        }
+      }finally{transferring=false}
+    }
+    async function copyPrompt(){
+      transferring=true;
+      try{
+        await navigator.clipboard.writeText(direction);
+        if(!ended)markStatus('Consigne copiée. Colle-la dans ChatGPT avec la photo, puis importe l’image obtenue.');
+      }catch{
+        if(ended)return;
+        prompt.hidden=false;prompt.focus();prompt.select();
+        markStatus('Sélectionne et copie la consigne ci-dessous.');
+      }finally{transferring=false}
+    }
+    input.addEventListener('change',async event=>{
+      event.stopPropagation();
+      const file=input.files?.[0];input.value='';
+      if(!file||ended||transferring||provider.hidden)return;
+      if(file.size>25_000_000||!/^image\/(png|jpeg|webp)$/i.test(file.type)){
+        markStatus('Choisis une image PNG, JPEG ou WebP de moins de 25 Mo.');return;
+      }
+      transferring=true;
+      const url=URL.createObjectURL(file);
+      try{
+        const next=await raster(url);
+        if(ended){free(next);return}
+        switchPhoto(next);priorBefore=false;sharePanel(false);
+        markStatus('Compare avec l’original. Vérifie la coupe, les couleurs et les logos avant de garder le résultat.');
+        button('before').focus({preventScroll:true});
+      }catch{if(!ended)markStatus('Image illisible. Choisis une autre photo.')}
+      finally{URL.revokeObjectURL(url);transferring=false}
+    });
     function fallback(){
       stop();draw();markStatus('IA indisponible. Tu peux toujours recadrer, tourner ou éclaircir la photo.');
     }
@@ -329,16 +427,36 @@ export function retouch({notify=()=>{}}={}){
       else light=Number(target.value);
       requestDraw();
     });
-    root.addEventListener('cancel',event=>{event.preventDefault();if(!saving)finish()});
+    root.addEventListener('cancel',event=>{
+      event.preventDefault();
+      if(!provider.hidden&&!transferring)return sharePanel(false);
+      if(!saving)finish();
+    });
     root.addEventListener('close',()=>finish());
     root.addEventListener('click',async event=>{
       const key=event.target.closest('button[data-rt]')?.dataset.rt;
       if(!key||ended||saving)return;
       if(key==='cancel')return finish();
-      if(!raw)return;
+      if(!raw||transferring)return;
+      if(key==='chatgpt'&&!worker)return sharePanel(true);
+      if(!provider.hidden){
+        if(key==='back')return sharePanel(false);
+        if(key==='share')return share();
+        if(key==='copy')return copyPrompt();
+        if(key==='import')return input.click();
+        if(key==='download'){
+          try{
+            const file=shareFile(source,original);
+            const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=file.name;
+            provider.append(link);link.click();link.remove();
+            setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+          }catch{markStatus('Impossible d’enregistrer la photo. Choisis l’original dans Photos.')}
+        }
+        return;
+      }
       if(key==='ai')return removeBackground();
       if(key==='reset'){
-        stop();isolated=false;center();turn=0;light=0;draw();markStatus('Réglages réinitialisés.');return;
+        stop();switchPhoto(start);draw();markStatus('Réglages réinitialisés.');return;
       }
       if(worker)return;
       if(key==='rotate'){
@@ -357,10 +475,10 @@ export function retouch({notify=()=>{}}={}){
       }
     });
     root.showModal();
-    decode(image).then(pic=>{
-      if(ended){free(pic);return}
-      raw=pic;
-      display.width=display.height=Math.min(944,Math.max(480,raw.width,raw.height));
+    decode(image).then(async pic=>{
+      const initial=original===image?pic:await decode(original);
+      if(ended){free(pic);if(initial!==pic)free(initial);return}
+      start=pic;source=initial;switchPhoto(start);
       for(const control of root.querySelectorAll('button,input'))control.disabled=false;
       markStatus('Glisse pour cadrer. Pince pour zoomer.');
       draw();

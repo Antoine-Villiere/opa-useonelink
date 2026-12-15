@@ -1,4 +1,4 @@
-const cacheName='opa-shell-136c8b73c9e57422';
+const cacheName='opa-shell-007d52968532f252';
 const paths=['/','/index.html','/manifest.webmanifest','/touch.png','/icon-192.png','/icon-512.png','/opa.css','/main.js','/stylist.js','/illustrations.js','/local.js','/account.js','/supabase.js','/public-config.js','/icons.js','/welcome.css','/welcome.js','/advisors.js','/advisors.css','/retouch.css','/retouch.js','/journal.js','/push.js','/updates.css'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
@@ -36,14 +36,30 @@ self.addEventListener('fetch',event=>{
   return response;
  })());
 });
+// La date du rappel survit à minuit, même si l'app était fermée.
+function localDay(offset){
+ const d=new Date();
+ d.setHours(12,0,0,0);d.setDate(d.getDate()+offset);
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function reminderDay(value){
+ if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)){
+  const date=new Date(value+'T12:00:00Z');
+  if(Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value)return value;
+ }
+ return localDay(1);
+}
 self.addEventListener('push',event=>{
- let test=false;
- try{test=event.data?.json()?.tag==='opa-test'}catch{}
+ let data;
+ try{data=event.data?.json()}catch{}
+ const test=data?.tag==='opa-test';
  event.waitUntil((async()=>{
   const tag=test?'opa-test':'opa-demain';
-  await self.registration.showNotification('OPA!',{
-   body:test?'Les rappels sont activés sur cet iPhone.':'Prépare ta tenue de demain.',
-   tag,icon:'/icon-192.png',data:{tomorrow:!test}
+  const targetDay=reminderDay(data?.targetDay);
+  const title=targetDay===localDay(1)?'Ta nouvelle tenue de demain':targetDay===localDay(0)?'Ta nouvelle tenue du jour':'Ta nouvelle tenue';
+  await self.registration.showNotification(test?'OPA!':title,{
+   body:test?'Les rappels sont activés sur cet iPhone.':'Découvre les pièces et le conseil du soir.',
+   tag,icon:'/icon-192.png',data:test?{tomorrow:false}:{tomorrow:true,targetDay}
   });
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   for(const win of windows)if(new URL(win.url).origin===self.location.origin)win.postMessage({action:'opa-displayed',tag});
@@ -51,11 +67,12 @@ self.addEventListener('push',event=>{
 });
 self.addEventListener('notificationclick',event=>{
  const tomorrow=event.notification.data?.tomorrow===true;
+ const targetDay=reminderDay(event.notification.data?.targetDay);
  event.notification.close();
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   const found=windows.find(c=>new URL(c.url).origin===self.location.origin&&['/','/index.html'].includes(new URL(c.url).pathname));
-  if(found){await found.focus();if(tomorrow)found.postMessage({action:'opa-tomorrow'});return}
-  return self.clients.openWindow(tomorrow?'/?view=home&day=tomorrow':'/?app=1');
+  if(found){await found.focus();if(tomorrow)found.postMessage({action:'opa-tomorrow',targetDay});return}
+  return self.clients.openWindow(tomorrow?'/?view=home&day=tomorrow&targetDay='+targetDay:'/?app=1');
  })());
 });

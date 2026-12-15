@@ -1,7 +1,7 @@
 import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture,weather} from './local.js';
 import {icon as ic} from './icons.js';
 import {garment} from './illustrations.js';
-import {suggest,infer,readRules,trouserLimit,contextForRule,replacements} from './stylist.js';
+import {suggest,infer,readRules,trouserLimit,contextForRule,replacements,outfitTip} from './stylist.js';
 import {advisors} from './advisors.js';
 import {journalEditor} from './journal.js';
 import {retouch} from './retouch.js';
@@ -14,6 +14,7 @@ const params=new URLSearchParams(location.search),standalone=matchMedia('(displa
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
 let s,filter='',journal='history',date=day(),variant=0,look,editing='',toastTimer,tabFilter='',busy=false,deferred;
 let returnToLook=false,originalPic='',pendingPic='',saveQueue=Promise.resolve(),currentSheet='';
+let pendingEvening=params.get('day')==='tomorrow'?reminderDate(params.get('targetDay')):'';
 const sysDark=matchMedia('(prefers-color-scheme: dark)');
 const fake=()=>!s.started&&!s.items.length;
 const items=()=>fake()?demo:s.items;
@@ -47,9 +48,15 @@ function theme(){
  document.documentElement.dataset.theme=dark?'dark':'light';
  $('meta[name=theme-color]').content=dark?'#131316':'#f6f5f2';
 }
-function close(){pendingPic='';incoming=null;currentSheet='';dialog.close();dialog.innerHTML='';document.body.classList.remove('modal')}
+function close(){
+ pendingPic='';incoming=null;currentSheet='';
+ dialog.close();dialog.innerHTML='';dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
+ document.body.classList.remove('modal');
+ if(pendingEvening)queueMicrotask(openPendingEvening);
+}
 function sheet(title,content,kind=''){
  currentSheet=kind;
+ dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
  dialog.innerHTML=`<div class="grip"></div><div class="sheetHead"><h2>${e(title)}</h2>${round('close','Fermer','x')}</div><div class="sheetBody">${content}</div><div role="status" class="msg"></div>`;
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;document.body.classList.add('modal');
@@ -76,6 +83,41 @@ function changeDay(d){
  date=d;editing='';variant=0;look=null;
  const rec=hist().find(h=>h.date===date);
  if(rec){editing=rec.id;look={ids:rec.ids.filter(id=>find(id)),reason:rec.mood||'Ta tenue enregistrée.',missing:[]}}
+}
+function reminderDate(value){
+ return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&shift(value,0)===value?value:shift(day(),1);
+}
+function openPendingEvening(){
+ // Un formulaire en cours et le premier démarrage ont priorité sur le rappel.
+ if(!pendingEvening||!s||!readyView()||busy||dialog.open)return;
+ const target=pendingEvening;
+ pendingEvening='';
+ const url=new URL(location.href);
+ if(url.searchParams.get('day')==='tomorrow'){
+  url.searchParams.delete('day');url.searchParams.delete('targetDay');
+  history.replaceState(history.state,'',url);
+ }
+ revealEvening(target);
+}
+function revealEvening(target){
+ if(target!==date||!look)changeDay(target);
+ navigate('home');
+ const pieces=look.ids.map(find).filter(Boolean);
+ if(!pieces.length)return;
+ const title=date===day()?'Aujourd’hui':date===shift(day(),1)?'Demain':'Ta tenue';
+ const caption=editing?'Tenue prévue':fake()?'Exemple':'Ta sélection';
+ currentSheet='evening';
+ dialog.setAttribute('aria-labelledby','evening-title');
+ dialog.setAttribute('aria-describedby','evening-tip');
+ dialog.innerHTML=`<section class="evening">
+  <div class="eveningHead"><span>${caption}</span>${round('close','Fermer','x')}</div>
+  <div class="eveningDate"><h2 id="evening-title" tabindex="-1" autofocus>${title}</h2><p>${e(label(date))}</p></div>
+  <div class="spotlight">${flat(look.ids)}</div>
+  <div class="eveningNote"><div>${ic('spark')}Le conseil du styliste</div>
+  <p id="evening-tip">${e(outfitTip(pieces,styleContext()))}</p></div>
+  ${primary('close','Voir ma tenue','next')}
+ </section>`;
+ dialog.showModal();dialog.scrollTop=0;document.body.classList.add('modal');
 }
 function stage(){
  if(s.onboarded)return '';
@@ -118,6 +160,7 @@ function render(){
   return;
  }
  const content=tab==='home'?home():tab==='dressing'?wardrobe():tab==='journal'?diary():profile();
+ if(pendingEvening)queueMicrotask(openPendingEvening);
  app.innerHTML=`<div class="shell page"><div class="view">${content}</div></div><nav aria-label="Navigation"><div>${Object.entries(tabs).map(([id,[icon,name]])=>btn('tab',name,ic(icon)+'<span>'+name+'</span>','navItem '+(id===tab?'active':''),id)).join('')}</div></nav>`;
 }
 function navigate(to){if(!Object.hasOwn(tabs,to))to='home';close();status.classList.remove('show');tab=to;render();window.scrollTo(0,0)}
@@ -349,7 +392,7 @@ async function action(a,id,node){
  if(a==='push'||a.startsWith('push-'))return reminder.action(a,node);
  if(a==='retouch'){
   const editor=$('#editor');if(!pendingPic||!editor)return;
-  return studio.open({image:pendingPic,apply:data=>{if(editor.isConnected)showPhoto(data)}});
+  return studio.open({image:pendingPic,original:originalPic||pendingPic,apply:data=>{if(editor.isConnected)showPhoto(data)}});
  }
  if(a==='undoPhoto')return showPhoto(originalPic);
 
@@ -379,6 +422,7 @@ async function action(a,id,node){
  case 'prev':case 'next':changeDay(shift(date,a==='prev'?-1:1));return render();
  case 'date':return sheet('Choisir le jour',`<form id="chooseDay"><label>Jour<input type="date" name="date" required value="${date}"></label><button class="primary">Voir la tenue</button></form>${row('today','Aujourd’hui','sun')}${row('tomorrow','Demain','journal')}`);
  case 'tomorrow':changeDay(shift(day(),1));return navigate('home');
+ case 'evening':return revealEvening(shift(day(),1));
  case 'bookmark':{
   const i=likes().findIndex(h=>same(h.ids,look.ids));
   if(i>=0)likes().splice(i,1);else likes().unshift({id:uid(),date,ids:look.ids.slice(),mood:ctx().mood,event:ctx().event});
@@ -443,7 +487,7 @@ async function guarded(fn){
  if(busy)return;
  busy=true;
  try{await fn()}catch(err){if(err.name!=='AbortError')report(err)}
- finally{busy=false}
+ finally{busy=false;if(pendingEvening)openPendingEvening()}
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button[data-a]');if(!b)return;
@@ -549,7 +593,7 @@ async function start(){
     s.onboarded=!!(s.started&&s.items.length>=3);
     await save();
    }
-   changeDay(params.get('day')==='tomorrow'?shift(day(),1):day());render()
+   changeDay(pendingEvening||day());render()
  }
  catch(error){app.innerHTML='<section class="boot"><h2>Impossible d’ouvrir ton dressing</h2><p>Vérifie que le stockage est autorisé dans Safari.</p><a href="/">Réessayer</a></section>';throw error}
  if('serviceWorker' in navigator){
@@ -584,8 +628,9 @@ navigator.serviceWorker?.addEventListener('message',ev=>{
   if(label)label.textContent='Test reçu sur cet appareil.';
   return;
  }
- if(ev.data?.action!=='opa-tomorrow'||!s||!readyView())return;
- if(dialog.open||busy){notify('Rappel reçu. Retrouve demain dans Tenue.');return}
- changeDay(shift(day(),1));navigate('home');
+ if(ev.data?.action!=='opa-tomorrow')return;
+ pendingEvening=reminderDate(ev.data.targetDay);
+ if(currentSheet==='evening')close();
+ openPendingEvening();
 });
 start();

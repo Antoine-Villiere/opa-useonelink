@@ -56,3 +56,72 @@
   background-size:6px 6px;background-repeat:no-repeat
 }
 #decline .primary{min-height:54px;height:auto;white-space:normal;text-align:center;padding:12px}
+
+/* La présentation du soir tient en une page et laisse les pièces interactives. */
+#sheet:has(>.evening){
+ inset:0;margin:auto;padding:0;border-radius:0;max-height:100dvh;height:100dvh;max-width:560px;
+ overflow:auto;overscroll-behavior:contain;background:var(--bg);animation:eveningIn .4s ease-out both
+}
+#sheet:has(>.evening)::backdrop{background:#090917b8}
+.evening{
+ --sun:#ffdba7a8;--sky:#b6c6ff9e;--light:#fffefaaa;--rim:#fffc;
+ isolation:isolate;position:relative;overflow:hidden;display:grid;
+ grid-template-rows:auto auto minmax(190px,1fr) auto auto;grid-template-columns:minmax(0,1fr);
+ gap:clamp(8px,1.8dvh,18px);min-height:100%;
+ padding:calc(env(safe-area-inset-top) + 10px) var(--pad) calc(env(safe-area-inset-bottom) + 20px);
+ background:radial-gradient(ellipse 95% 55% at 5% 35%,var(--sun),transparent),
+ radial-gradient(ellipse 85% 65% at 97% 47%,var(--sky),transparent),var(--bg)
+}
+[data-theme=dark] .evening{--sun:#ce7e425e;--sky:#5063ae9c;--light:#fff2e419;--rim:#fff4}
+.eveningHead,.eveningNote>div{display:flex;align-items:center;color:var(--muted);font-size:14px;font-weight:580}
+.eveningHead{justify-content:space-between}
+.eveningHead .circle{height:44px;width:44px;background:var(--card)}
+.eveningDate,.eveningNote{text-align:center}
+.eveningDate h2{font-size:clamp(36px,min(12vw,7dvh),62px);line-height:1.05;letter-spacing:-.055em;font-weight:660}
+.eveningDate h2:focus{outline:none}
+.eveningDate p{margin:5px 0 0;color:var(--ink);font-size:16px}
+.spotlight{position:relative;display:flex;align-items:stretch;justify-content:center;isolation:isolate}
+.spotlight::before,.spotlight::after{
+ content:"";position:absolute;z-index:-1;width:min(100%,46dvh);aspect-ratio:1;top:50%;left:50%;
+ border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)
+}
+.spotlight::before{background:radial-gradient(ellipse,var(--light),transparent 70%)}
+.spotlight::after{
+ border:1px solid var(--rim);mask-image:linear-gradient(145deg,#000 3%,transparent 45%,transparent 65%,#000);
+ -webkit-mask-image:linear-gradient(145deg,#000 3%,transparent 45%,transparent 65%,#000)
+}
+.evening .arrange{width:100%;padding:7px 0;gap:7px}
+.evening .count4:has(.part.piece-shoes:nth-child(4)){grid-template-rows:2.5fr 1fr;align-self:center;height:min(100%,85vw,470px)}
+.evening .count4:has(.part.piece-shoes:nth-child(4)) .part:nth-child(2){grid-row:1}
+.evening .count4 .part.piece-shoes:nth-child(4){grid-column:1/-1;grid-row:2}
+.evening .count4 .part.piece-shoes:nth-child(4) .art{padding:0 28%}
+.evening .art{animation:none;filter:drop-shadow(0 9px 7px #11132325)}
+.evening .part{--x:-15%;--tilt:-7deg;--delay:110ms}
+.evening .part:nth-child(2){--x:15%;--tilt:6deg;--delay:250ms}
+.evening .part:nth-child(3){--delay:390ms}
+.evening .part:nth-child(4){--x:12%;--tilt:3deg;--delay:530ms}
+.evening .part:nth-child(n+5){--delay:670ms}
+.evening .arrange:has(.part:nth-child(7)){grid-template-rows:none;grid-auto-rows:minmax(85px,1fr)}
+.eveningNote{display:grid;gap:8px;justify-items:center;padding:0 7px 6px}
+.eveningNote>div{gap:5px}
+.eveningNote .ico{color:var(--blue);width:16px;height:16px}
+.eveningNote p{font-size:clamp(17px,4.6vw,21px);letter-spacing:-.018em;line-height:1.33;color:var(--ink);margin:0;max-width:34ch;text-wrap:balance}
+.evening .primary{flex-direction:row-reverse}
+@media(min-width:600px){#sheet:has(>.evening){height:min(92dvh,920px);border-radius:30px}}
+@media(max-height:630px){.evening{gap:6px;padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}.eveningNote p{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){
+ .eveningDate{animation:eveningRise .62s ease-out both}
+ .spotlight::before{animation:eveningGlow 1.65s cubic-bezier(.12,.72,.26,1) backwards}
+ .spotlight::after{animation:eveningArc 1.9s cubic-bezier(.2,.72,.18,1) backwards}
+ .evening .part .art{animation:eveningPiece .78s cubic-bezier(.18,.77,.22,1) var(--delay) backwards}
+ .eveningNote{animation:eveningRise .62s ease-out .83s backwards}
+ .evening .primary{animation:eveningRise .5s ease-out 1s backwards}
+}
+@keyframes eveningIn{from{opacity:0;transform:scale(.98)}}
+@keyframes eveningRise{from{opacity:0;transform:translateY(13px)}}
+@keyframes eveningPiece{
+ from{opacity:0;transform:translate(var(--x),16%) scale(.75) rotate(var(--tilt))}
+ 68%{opacity:1;transform:translate(0,-1.2%) scale(1.025) rotate(.5deg)}
+}
+@keyframes eveningGlow{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}60%{transform:translate(-50%,-50%) scale(1.3)}}
+@keyframes eveningArc{from{opacity:0;transform:translate(-50%,-50%) rotate(-120deg) scale(.72)}}
