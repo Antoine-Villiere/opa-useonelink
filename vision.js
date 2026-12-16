@@ -1,4 +1,4 @@
-import {media,checkedImage,thumbnail,version,indexPhotos,visualIndex} from './vault.js?opa=8268af50cc5b6abe';
+import {media,checkedImage,thumbnail,version,indexPhotos,visualIndex} from './vault.js?opa=20d4b0887ccfb0c6';
 
 const errors={
  size:'Fichier incomplet. Relance la préparation avec une connexion stable.',
@@ -128,7 +128,7 @@ export function localWorker(){
    const timer=setTimeout(()=>fail('file'),150000);
    job=cancel;signal?.addEventListener('abort',cancel,{once:true});
    try{
-    worker??=new Worker(new URL('./vision-worker.js?opa=8268af50cc5b6abe',import.meta.url),{type:'module',name:'opa-vision'});
+    worker??=new Worker(new URL('./vision-worker.js?opa=20d4b0887ccfb0c6',import.meta.url),{type:'module',name:'opa-vision'});
     worker.onerror=e=>{e.preventDefault();fail('engine')};
     worker.onmessageerror=()=>fail('engine');
     worker.onmessage=({data})=>{
