@@ -1,10 +1,10 @@
-import {esc as e,categories,uid,clean} from './local.js?opa=d828f264fdaec41e';
-import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=d828f264fdaec41e';
-import {signature,similar,knownPrints} from './piece-tools.js?opa=d828f264fdaec41e';
-import {localWorker,affinity,retainObservation,rememberMatches,recallMatches,resemble,closestObservation} from './vision.js?opa=d828f264fdaec41e';
-import {matchesPiece} from './selection.js?opa=d828f264fdaec41e';
-import {infer} from './stylist.js?opa=d828f264fdaec41e';
-import {icon} from './icons.js?opa=d828f264fdaec41e';
+import {esc as e,categories,uid,clean} from './local.js?opa=9361087a0b27e2f8';
+import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=9361087a0b27e2f8';
+import {signature,similar,knownPrints} from './piece-tools.js?opa=9361087a0b27e2f8';
+import {localWorker,affinity,retainObservation,rememberMatches,recallMatches,resemble,closestObservation} from './vision.js?opa=9361087a0b27e2f8';
+import {matchesPiece} from './selection.js?opa=9361087a0b27e2f8';
+import {infer} from './stylist.js?opa=9361087a0b27e2f8';
+import {icon} from './icons.js?opa=9361087a0b27e2f8';
 
 export const multiButton=()=>`<label class="scan-qr manyPhotos">${icon('photo')} Plusieurs photos
  <input type="file" id="many-photos" accept="image/*" multiple class="visually" aria-label="Ajouter plusieurs photos"></label>`;

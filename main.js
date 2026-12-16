@@ -1,38 +1,39 @@
-import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=d828f264fdaec41e';
-import {analyse,composeLook} from './wardrobe-talk.js?opa=d828f264fdaec41e';
-import {forecast,due,followDate} from './weather.js?opa=d828f264fdaec41e';
-import {program,occasion} from './programme.js?opa=d828f264fdaec41e';
-import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=d828f264fdaec41e';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=d828f264fdaec41e';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=d828f264fdaec41e';
-import {icon as ic} from './icons.js?opa=d828f264fdaec41e';
-import {garment} from './illustrations.js?opa=d828f264fdaec41e';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=d828f264fdaec41e';
-import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=d828f264fdaec41e';
-import {community} from './circle.js?opa=d828f264fdaec41e';
-import {advisors} from './advisors.js?opa=d828f264fdaec41e';
-import {siteTools} from './site-tools.js?opa=d828f264fdaec41e';
-import {ticketImport,ticketButton} from './receipts.js?opa=d828f264fdaec41e';
-import {journalEditor} from './journal.js?opa=d828f264fdaec41e';
-import {fitting} from './fitting.js?opa=d828f264fdaec41e';
-import {composition,previewFor} from './arrangement.js?opa=d828f264fdaec41e';
-import {pieceTools} from './piece-tools.js?opa=d828f264fdaec41e';
-import {retouch} from './retouch.js?opa=d828f264fdaec41e';
-import {reminders} from './push.js?opa=d828f264fdaec41e';
-import {welcome,tourLength} from './welcome.js?opa=d828f264fdaec41e';
-import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=d828f264fdaec41e';
-import {availability} from './intelligence.js?opa=d828f264fdaec41e';
-import {auth,account,connect,rpc} from './account.js?opa=d828f264fdaec41e';
-import {privacyPanel} from './privacy.js?opa=d828f264fdaec41e';
-import {chatLink} from './chat-link.js?opa=d828f264fdaec41e';
-import {organize,relocate} from './organize.js?opa=d828f264fdaec41e';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=9361087a0b27e2f8';
+import {analyse,composeLook} from './wardrobe-talk.js?opa=9361087a0b27e2f8';
+import {forecast,due,followDate} from './weather.js?opa=9361087a0b27e2f8';
+import {program,occasion} from './programme.js?opa=9361087a0b27e2f8';
+import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=9361087a0b27e2f8';
+import {changesBlock,inspectChanges} from './import-check.js?opa=9361087a0b27e2f8';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=9361087a0b27e2f8';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=9361087a0b27e2f8';
+import {icon as ic} from './icons.js?opa=9361087a0b27e2f8';
+import {garment} from './illustrations.js?opa=9361087a0b27e2f8';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=9361087a0b27e2f8';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=9361087a0b27e2f8';
+import {community} from './circle.js?opa=9361087a0b27e2f8';
+import {advisors} from './advisors.js?opa=9361087a0b27e2f8';
+import {siteTools} from './site-tools.js?opa=9361087a0b27e2f8';
+import {ticketImport,ticketButton} from './receipts.js?opa=9361087a0b27e2f8';
+import {journalEditor} from './journal.js?opa=9361087a0b27e2f8';
+import {fitting} from './fitting.js?opa=9361087a0b27e2f8';
+import {composition,previewFor} from './arrangement.js?opa=9361087a0b27e2f8';
+import {pieceTools} from './piece-tools.js?opa=9361087a0b27e2f8';
+import {retouch} from './retouch.js?opa=9361087a0b27e2f8';
+import {reminders} from './push.js?opa=9361087a0b27e2f8';
+import {welcome,tourLength} from './welcome.js?opa=9361087a0b27e2f8';
+import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=9361087a0b27e2f8';
+import {availability} from './intelligence.js?opa=9361087a0b27e2f8';
+import {auth,account,connect,rpc} from './account.js?opa=9361087a0b27e2f8';
+import {privacyPanel} from './privacy.js?opa=9361087a0b27e2f8';
+import {chatLink} from './chat-link.js?opa=9361087a0b27e2f8';
+import {organize,relocate} from './organize.js?opa=9361087a0b27e2f8';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=d828f264fdaec41e';
-import {readCloset} from './relecture.js?opa=d828f264fdaec41e';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=d828f264fdaec41e';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=9361087a0b27e2f8';
+import {readCloset} from './relecture.js?opa=9361087a0b27e2f8';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=9361087a0b27e2f8';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 const awake=screenActivity({doc:document,screen:navigator.wakeLock,notify:paintAwake});
@@ -83,8 +84,8 @@ const pic=i=>i.imageHash?`<img data-asset="${e(i.imageHash)}" decoding="async" a
  typeof i.image==='string'&&i.image.startsWith('data:image/')?`<img src="${e(i.image)}" loading="lazy" alt="" draggable="false">`:demo.includes(i)?garment(i,outfitSlot(i)):`<span class="no-photo">${ic('photo')}<span>Sans photo</span></span>`;
 const pieceName=i=>[i.name,i.color].filter(Boolean).join(' · ');
 const tag=(v,txt,sel,act='filter')=>btn(act,txt,e(txt),'chip '+(sel===v?'selected':''),v);
-function notify(msg,undo,action='restore'){
- clearTimeout(toastTimer);status.innerHTML=e(msg)+(undo||action!=='restore'?btn(action,'Annuler','Annuler','text',undo||''):'');status.classList.add('show');
+function notify(msg,undo,action='restore',label='Annuler'){
+ clearTimeout(toastTimer);status.innerHTML=e(msg)+(undo||action!=='restore'?btn(action,label,e(label),'text',undo||''):'');status.classList.add('show');
  toastTimer=setTimeout(()=>status.classList.remove('show'),3600);
 }
 function save(changes=[]){
@@ -99,10 +100,11 @@ function theme(){
  document.documentElement.dataset.theme=dark?'dark':'light';
  $('meta[name=theme-color]').content=dark?'#131316':'#f6f5f2';
 }
+function stopInspection(){inspection?.stop();inspection=null}
 function close(){
  if((currentSheet==='private'&&privacy.busy()||currentSheet==='many'&&photos.writing()||currentSheet==='reread'&&reread.writing())&&scope!==null)return;
  preparing?.abort();preparing=null;
- afterSetup=null;
+ afterSetup=null;stopInspection();
  chat.resetView();multi.clear();reread.clear();photos.clear();tickets.clear();studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
  pendingSource=null;pendingPic='';originalPic='';incoming=null;importFile=null;download=null;currentSheet='';
  dialog.close();dialog.innerHTML='';dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
@@ -111,6 +113,7 @@ function close(){
  if(lastDay!==day())queueMicrotask(resumeDay);
 }
 function sheet(title,content,kind=''){
+ stopInspection();
  currentSheet=kind;delete dialog.dataset.error;
  dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
  dialog.setAttribute('aria-labelledby','sheetTitle');
@@ -563,7 +566,7 @@ function rotation(){
    <label class="check detailToggle"><input type="checkbox" name="details" ${s.detailPreference?.enabled===false?'':'checked'}><span>Compléter mes fiches<small>Une question facultative après la validation, au plus une par jour.</small></span></label>
    <button class="primary">Enregistrer</button></form>`);
 }
-function ruleText({kind,value}){
+function ruleText({kind,value},lookup=find){
  switch(kind){
   case 'date':return 'Écarter le '+label(value)+' '+value.slice(0,4);
   case 'less':return 'Proposer moins souvent';
@@ -573,7 +576,7 @@ function ruleText({kind,value}){
   case 'rain':return 'Éviter sous la pluie';
   case 'hot':return 'Trop chaud dès '+value+' °C';
   case 'cold':return 'Trop léger à '+value+' °C ou moins';
-  case 'pair':return 'Pas avec '+(find(value)?.name||'une ancienne pièce');
+  case 'pair':return 'Pas avec '+(lookup(value)?.name||'une ancienne pièce');
  }
 }
 function ruleEditor(item){
@@ -910,7 +913,7 @@ async function sharing(){
   </div>`,'share');
  const box=dialog.querySelector('.appShare .f-qr');
  try{
-  const {default:qrcode}=await import('./qrcode.js?opa=d828f264fdaec41e');
+  const {default:qrcode}=await import('./qrcode.js?opa=9361087a0b27e2f8');
   if(!box.isConnected)return;
   const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
   box.innerHTML=qr.createSvgTag(7,28);
@@ -931,7 +934,7 @@ async function publicShare(mode){
   status.textContent='Le lien est sélectionné. Utilise le menu Copier.';
  }
 }
-let incoming=null,importFile=null,download=null;
+let incoming=null,importFile=null,download=null,inspection=null;
 function backup(){
  if(!s.items.length&&!s.trash.length&&!s.avatar)return notify('Ajoute une pièce pour créer ta sauvegarde.');
  sheet('Sauvegarde privée',`<form id="backupForm">
@@ -982,24 +985,24 @@ async function prepareImport(input,file,pass){
  if(!input.isConnected)return;
  previewImport(result);
 }
-function previewImport(result,reopen=false){
+function previewImport(result,reopen=false,selected){
  incoming=result;
  incoming.owner=s;
  const n=incoming.items.length,count=incoming.history.length-s.history.length;
- sheet('Importer mon dressing',`<p>${n} nouvelle${n>1?'s':''} pièce${n>1?'s':''} · ${count} tenue${count>1?'s':''} à ajouter</p>
+ sheet(!n&&!count&&(incoming.updates.length||incoming.replacement)?'Mise à jour':'Importer mon dressing',`<p>${n} nouvelle${n>1?'s':''} pièce${n>1?'s':''} · ${count} tenue${count>1?'s':''} à ajouter</p>
   ${incoming.skipped?`<p>${incoming.skipped===1?'1 pièce déjà enregistrée':incoming.skipped+' pièces déjà enregistrées'}.</p>`:''}
   ${incoming.matches?.length?`<details class="samePhoto" ${reopen?'open':''}>
    <summary>Photos identiques · ${incoming.matches.length}</summary>
    <p class="fine">Conserver la fiche existante pour les pièces cochées. Décoche pour ajouter un autre exemplaire.</p>
    ${incoming.matches.map(({old,item})=>`<label class="check"><input type="checkbox" data-same="${e(item.id)}" ${incoming.excluded.has(item.id)?'':'checked'}><span>${e(old.name)}${item.name===old.name?'':`<small>Dans le fichier · ${e(item.name)}</small>`}</span></label>`).join('')}
   </details>`:''}
-  ${incoming.updates.length?`<label class="check"><input type="checkbox" id="updatePhotos">Mettre à jour ${incoming.updates.length} fiches existantes (photos, détails ou critères)</label>`:''}
+  ${changesBlock(incoming)}
   ${incoming.confirmed?.length?`<label class="check"><input type="checkbox" id="acceptWorn">Remplacer les prévisions par les tenues portées (${incoming.confirmed.length})</label><p class="fine">${incoming.confirmed.slice(0,3).map(r=>e(label(r.date))).join(' · ')}${incoming.confirmed.length>3?'…':''}. Les prévisions restent dans les versions du journal.</p>`:''}
-  ${incoming.replacement?`<label class="check"><input type="checkbox" id="restoreAvatar">Reprendre la silhouette et ses essayages</label>
-    <p class="fine">Ta silhouette actuelle restera dans les versions de « Ma silhouette ».</p>`:''}
+
   ${incoming.promotions?.size?`<label class="check"><input type="checkbox" id="preferRenders">Afficher les nouveaux essayages en premier (${incoming.promotions.size})</label>`:''}
   <p class="fine">Tes corrections et tes photos d’origine sont conservées. Aucune publication.</p>
   ${primary('commitImport','Importer','check')}`,'archive');
+ inspection=inspectChanges(dialog,incoming,s,selected,ruleText);
 }
 async function action(a,id,node){
  if(a.startsWith('chat-'))return chat.action(a,id);
@@ -1183,7 +1186,9 @@ async function action(a,id,node){
  case 'commitImport':{
    if(!incoming)return;
    if(incoming.owner!==s)throw Error('Ton dressing a changé. Rouvre la sauvegarde.');
-   const next=commitState(incoming,s,!!$('#updatePhotos')?.checked,{
+   const updated=inspection?.ids()||new Set();
+   const newPhoto=updated.size===1&&incoming.updates.find(i=>updated.has(i.id)&&i.proposal&&i.proposal!==find(i.id)?.proposal);
+   const next=commitState(incoming,s,updated,{
     acceptWorn:!!$('#acceptWorn')?.checked,preferRenders:!!$('#preferRenders')?.checked,restoreAvatar:!!$('#restoreAvatar')?.checked
    });
    const needed=references(next);
@@ -1198,7 +1203,22 @@ async function action(a,id,node){
    browserTools.stop();s=next;incoming=null;
    filter='';tabFilter='';variant=0;changeDay(date);
    retainStorage().catch(()=>{});
-   navigate('dressing');if(readyView())notify(added?added+' pièces ajoutées !':'Dressing à jour.');return;
+   navigate('dressing');
+   if(readyView()){
+    if(added)notify(added===1?'Une pièce ajoutée.':added+' pièces ajoutées.');
+    else if(newPhoto)notify('Nouvelle photo à vérifier.',newPhoto.id,'reviewImport','Comparer');
+    else if(updated.size)notify(updated.size===1?'Fiche mise à jour.':updated.size+' fiches mises à jour.');
+    else notify('Dressing à jour.');
+   }
+   return;
+ }
+ case 'reviewImport':{
+   const item=s.items.find(x=>x.id===id&&x.proposal);
+   if(!item||tab!=='dressing')return;
+   status.classList.remove('show');
+   await edit(item,false);
+   if($('#editor')?.dataset.id===id&&s.items.includes(item))return tools.action('pt-review','',pendingPic,originalPic);
+   return;
  }
  case 'empty':s.started=true;look=null;editing='';await save();return navigate('dressing');
  case 'filter':tabFilter=id;render();$('.chips .selected')?.scrollIntoView({block:'nearest',inline:'center'});return;
@@ -1348,11 +1368,11 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{
  const input=ev.target,file=input.files?.[0];
  if(input.matches('[data-same]')&&incoming?.choose&&currentSheet==='archive'&&!busy&&incoming.owner===s){
-  const choices=[...dialog.querySelectorAll('input[id]:checked')].map(x=>x.id),scroll=dialog.scrollTop;
+  const choices=[...dialog.querySelectorAll('input[id]:checked')].map(x=>x.id).filter(id=>id!=='updatePhotos'),scroll=dialog.scrollTop;
   const excluded=new Set(incoming.excluded);
   if(input.checked)excluded.delete(input.dataset.same);else excluded.add(input.dataset.same);
   const id=input.dataset.same;
-  previewImport(incoming.choose(excluded),true);
+  previewImport(incoming.choose(excluded),true,inspection?.ids());
   for(const choice of choices){const entry=document.getElementById(choice);if(entry&&dialog.contains(entry))entry.checked=true}
   [...dialog.querySelectorAll('[data-same]')].find(x=>x.dataset.same===id)?.focus({preventScroll:true});
   dialog.scrollTop=scroll;return;

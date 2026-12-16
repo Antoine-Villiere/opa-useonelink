@@ -1,10 +1,10 @@
-import {esc as e,styles,categories,clean} from './local.js?opa=d828f264fdaec41e';
-import {thumbnail,media,asDataURL,version} from './vault.js?opa=d828f264fdaec41e';
-import {readCode,productCode,sameCode} from './read-code.js?opa=d828f264fdaec41e';
-import {turntable} from './turntable.js?opa=d828f264fdaec41e';
-import {parseLabel} from './receipt-lines.js?opa=d828f264fdaec41e';
-import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=d828f264fdaec41e';
-import {accessText,availability,identify} from './intelligence.js?opa=d828f264fdaec41e';
+import {esc as e,styles,categories,clean} from './local.js?opa=9361087a0b27e2f8';
+import {thumbnail,media,asDataURL,version} from './vault.js?opa=9361087a0b27e2f8';
+import {readCode,productCode,sameCode} from './read-code.js?opa=9361087a0b27e2f8';
+import {turntable} from './turntable.js?opa=9361087a0b27e2f8';
+import {parseLabel} from './receipt-lines.js?opa=9361087a0b27e2f8';
+import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=9361087a0b27e2f8';
+import {accessText,availability,identify} from './intelligence.js?opa=9361087a0b27e2f8';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
 export async function signature(file){
@@ -162,7 +162,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
    if(!valid())return;
    if(!code){
     progress('Recherche des indications imprimées…');
-    const {readReceipt}=await import('./receipt-reader.js?opa=d828f264fdaec41e');
+    const {readReceipt}=await import('./receipt-reader.js?opa=9361087a0b27e2f8');
     if(!valid())return;
     const result=await readReceipt(file,signal,progress,true);
     if(!valid())return;

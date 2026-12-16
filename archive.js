@@ -1,7 +1,7 @@
-import {clean,categories,styles,seasons,day,shift,detailPreference,validId,stringField as str,readBackup,uid} from './local.js?opa=d828f264fdaec41e';
-import {readRules,trouserLimit} from './stylist.js?opa=d828f264fdaec41e';
-import {captures,switchAvatar} from './silhouettes.js?opa=d828f264fdaec41e';
-import {media,digest,digestPattern,checkedImage} from './vault.js?opa=d828f264fdaec41e';
+import {clean,categories,styles,seasons,day,shift,detailPreference,validId,stringField as str,readBackup,uid} from './local.js?opa=9361087a0b27e2f8';
+import {readRules,trouserLimit} from './stylist.js?opa=9361087a0b27e2f8';
+import {captures,switchAvatar} from './silhouettes.js?opa=9361087a0b27e2f8';
+import {media,digest,digestPattern,checkedImage} from './vault.js?opa=9361087a0b27e2f8';
 
 // OPA2: header, manifest checksum, manifest size, UTF-8 JSON and original blobs
 // in order. No base64 or object URLs. Every file is verified before a single
@@ -338,7 +338,9 @@ function merge(data,state,assets){
   trouserLimit:trouserLimit(inventory.length?state.trouserLimit??data.trouserLimit:data.trouserLimit)};
 }
 export function commitState(result,state,includeUpdates=false,{acceptWorn=false,preferRenders=false,restoreAvatar=false}={}){
- const changed=includeUpdates?new Map(result.updates.map(i=>[i.id,i])):new Map();
+ // A partial consent applies to those exact existing identifiers only.
+ const changed=new Map(result.updates.filter(i=>includeUpdates===true||
+   (includeUpdates instanceof Set&&includeUpdates.has(i.id))).map(i=>[i.id,i]));
  const next={...state,...result.incoming,started:true,items:[...result.items,...state.items.map(g=>changed.get(g.id)||g)],
   history:result.history,likes:result.likes,trouserLimit:result.trouserLimit};
  if(acceptWorn&&result.confirmed?.length){
