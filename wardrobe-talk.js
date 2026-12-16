@@ -1,5 +1,5 @@
-import {clean,day,shift} from './local.js?opa=83676b0406969305';
-import {suggest,outfitSlot} from './stylist.js?opa=83676b0406969305';
+import {clean,day,shift} from './local.js?opa=36708141f90f0e85';
+import {suggest,outfitSlot} from './stylist.js?opa=36708141f90f0e85';
 
 export function counts(state){
  const uses=new Map(),dates=new Set();

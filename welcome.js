@@ -1,7 +1,7 @@
-import {esc as e,demo} from './local.js?opa=83676b0406969305';
-import {icon} from './icons.js?opa=83676b0406969305';
-import {assistantFrame} from './assistant.js?opa=83676b0406969305';
-import {garment} from './illustrations.js?opa=83676b0406969305';
+import {esc as e,demo} from './local.js?opa=36708141f90f0e85';
+import {icon} from './icons.js?opa=36708141f90f0e85';
+import {assistantFrame} from './assistant.js?opa=36708141f90f0e85';
+import {garment} from './illustrations.js?opa=36708141f90f0e85';
 const tour=[
  ['home','Tenue','Une idée pour ta journée','Choisis la date, la météo et ton envie. Touche une pièce pour la remplacer ou dire pourquoi elle ne te convient pas.'],
  ['dressing','Dressing','Tes pièces, à ta façon','Ajoute tes photos, tes tailles et tes marques. Les commentaires précisent quand tu portes chaque vêtement.'],
@@ -37,7 +37,7 @@ export function welcome({state,step,account,tabs,pic,btn,primary,standalone}){
    <div class="starterGrid">${slots.join('')}</div>
    <div class="stepStat">${ok?icon('check')+' Dressing prêt':total+' / 3 pièces'}</div>
    <div class="introActions">${ok?primary('visit','Découvrir OPA!','next'):primary('import','Importer mon dressing','upload')}
-   ${btn('add','Ajouter une pièce',icon('plus')+'Ajouter une pièce','secondary')}
+   ${ok&&state.assistantMode==='vision'?btn('read-start','Relire mes fiches',icon('spark')+'Relire mes fiches','secondary'):btn('add','Ajouter une pièce',icon('plus')+'Ajouter une pièce','secondary')}
    ${ok?btn('import','Importer mon dressing','Importer une sauvegarde','link'):''}
    <div class="assistantLinks">${btn('assistant','Mon IA','Mon IA','link')}${btn('account','Mon compte',account.id?'Mon compte':'Me connecter','link')}</div></div>`;
  }else{

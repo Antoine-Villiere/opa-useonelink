@@ -1,15 +1,15 @@
-import {esc as e,styles,categories,clean} from './local.js?opa=83676b0406969305';
-import {thumbnail,media,asDataURL} from './vault.js?opa=83676b0406969305';
-import {readCode,productCode,sameCode} from './read-code.js?opa=83676b0406969305';
-import {turntable} from './turntable.js?opa=83676b0406969305';
-import {startVision} from './vision.js?opa=83676b0406969305';
-import {accessText,availability,identify} from './intelligence.js?opa=83676b0406969305';
+import {esc as e,styles,categories,clean} from './local.js?opa=36708141f90f0e85';
+import {thumbnail,media,asDataURL,version} from './vault.js?opa=36708141f90f0e85';
+import {readCode,productCode,sameCode} from './read-code.js?opa=36708141f90f0e85';
+import {turntable} from './turntable.js?opa=36708141f90f0e85';
+import {startVision} from './vision.js?opa=36708141f90f0e85';
+import {accessText,availability,identify} from './intelligence.js?opa=36708141f90f0e85';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
 export async function signature(file){
- const url=URL.createObjectURL(file);
+ const url=URL.createObjectURL(file),img=new Image();
  try{
-  const img=new Image();img.src=url;await img.decode();
+  img.src=url;await img.decode();
   const canvas=document.createElement('canvas');canvas.width=9;canvas.height=8;
   const ctx=canvas.getContext('2d');ctx.fillStyle='#f5f5f5';ctx.fillRect(0,0,9,8);
   ctx.drawImage(img,0,0,9,8);
@@ -21,13 +21,36 @@ export async function signature(file){
    for(let c=0;c<3;c++)avg[c]+=px[i+c]/72;
   }
   return [bits,...avg.map(Math.round)].join('.');
- }catch{return ''}finally{URL.revokeObjectURL(url)}
+ }catch{return ''}finally{img.removeAttribute('src');URL.revokeObjectURL(url)}
 }
 export function similar(a,b){
- if(!a||!b)return false;
+ if(typeof a!=='string'||typeof b!=='string'||!a||!b)return false;
  const [first,...ca]=a.split('.'),[other,...cb]=b.split('.');
  if(first.length!==64||other.length!==64||ca.length!==3||cb.length!==3||!first.includes('0')||!first.includes('1'))return false;
  return [...first].reduce((d,c,i)=>d+Number(c!==other[i]),0)<=6&&ca.every((c,i)=>Math.abs(c-cb[i])<=12);
+}
+// Older native backups contain media keys but no perceptual fingerprint.
+// Memorise only the tiny signatures, scoped to the live item and version.
+const signatures=new WeakMap();
+export async function knownPrints(items,valid=()=>true,onprogress=()=>{}){
+ const owner=version(),out=[];
+ for(const [n,item] of items.entries()){
+  if(!valid()||owner!==version())return [];
+  const hash=item.sourceHash||item.imageHash;
+  let key=item.fingerprint,prior=signatures.get(item);
+  if(!key&&hash&&prior?.owner===owner&&prior.hash===hash)key=prior.key;
+  if(!key&&hash){
+   onprogress(n+1,items.length);
+   try{
+    const file=await media(hash);
+    if(!valid()||owner!==version())return [];
+    key=await signature(file);
+    if(key&&owner===version())signatures.set(item,{key,owner,hash});
+   }catch{/* An unavailable original must not block unrelated additions. */}
+  }
+  if(key)out.push({name:item.name,id:item.id,key});
+ }
+ return owner===version()&&valid()?out:[];
 }
 export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}){
  let previousValues,alternates,controller,lastStudio=false,pendingKey='',scan,view,choice='',proposal='',note='';
@@ -95,9 +118,15 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
   const f=form();
   scan=null;lastStudio=false;setPrompt();pendingKey='';choice='';endReview();
   const fingerprint=await signature(file);
-  if(!f?.isConnected)return;
+  const valid=()=>f?.isConnected&&file===source();
+  if(!valid())return;
   pendingKey=fingerprint;
-  const other=items().find(i=>i.id!==f.dataset.id&&similar(i.fingerprint,pendingKey));
+  const prints=await knownPrints(items().filter(i=>i.id!==f.dataset.id),valid,(n,total)=>{
+   if(n===1||n%8===0)setPrompt('<span>Comparaison avec ton dressing · '+n+' / '+total+'</span>');
+  });
+  if(!valid())return;
+  setPrompt();
+  const other=prints.find(i=>similar(i.key,pendingKey));
   if(other)setPrompt(`<b>Photo proche de ${e(other.name)}</b><p>Vérifie si c’est la même pièce avant de l’ajouter.</p>${btn('pt-existing','Ouvrir la fiche existante','Ouvrir la fiche','quiet',other.id)}${btn('pt-skip','Ce sont deux pièces différentes','Pièces distinctes','quiet')}`);
   else if(auto&&file===source())void recognise(f,true,mode()==='vision');
  }
@@ -127,7 +156,8 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
   }
   setPrompt(`<b>Identifier avec OpenAI</b><p>Seule la photo source sera transmise. Vérifie ensuite les champs proposés.</p>${btn('pt-read','Analyser la photo','Analyser la photo','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
  }
- function proposals(f,info,device){
+ function proposals(f,info,device,refresh=false){
+   const prior=new Map(refresh?[...f.querySelectorAll('[data-proposed]')].map(x=>[x.value,x.checked]):[]);
    scan={};previousValues={};let rows='';
    alternates=device?info:null;
    for(const [key,label] of Object.entries(fields)){
@@ -135,7 +165,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
     if(!field||!v||field.value===v||key==='category'&&!Object.hasOwn(categories,v)||key==='style'&&!Object.hasOwn(styles,v))continue;
     const title=key==='category'?categories[v]:key==='style'?styles[v]:v;
     scan[key]=v;previousValues[key]=field.value;
-    const tick=!field.dataset.touched&&!field.dataset.manual&&(!field.value||key==='category'&&!f.dataset.id);
+    const tick=prior.has(key)?prior.get(key):!field.dataset.touched&&!field.dataset.manual&&(!field.value||key==='category'&&!f.dataset.id);
     rows+=`<label class="check"><input type="checkbox" value="${key}" data-proposed ${tick?'checked':''}><span><small>${label}</small> ${e(title)}</span></label>`;
    }
    const choices=device?[
@@ -182,11 +212,11 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
     const next=alternates?.alternate?.[Number(id)];
     if(next){
      const {name,category,alternate}=alternates;
-     proposals(f,{...alternates,name:next[0],category:next[1],alternate:[[name,category],...alternate.filter(a=>a!==next)]},true);
+     proposals(f,{...alternates,name:next[0],category:next[1],alternate:[[name,category],...alternate.filter(a=>a!==next)]},true,true);
     }
     return;
    }
-   case 'pt-shade':if(alternates?.otherColor)proposals(f,{...alternates,color:alternates.otherColor,otherColor:alternates.color},true);return;
+   case 'pt-shade':if(alternates?.otherColor)proposals(f,{...alternates,color:alternates.otherColor,otherColor:alternates.color},true,true);return;
    case 'pt-apply':
     if(!scan)return;
     for(const box of f.querySelectorAll('[data-proposed]:checked')){

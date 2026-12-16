@@ -1,5 +1,5 @@
-import {esc as e} from './local.js?opa=83676b0406969305';
-import {icon} from './icons.js?opa=83676b0406969305';
+import {esc as e} from './local.js?opa=36708141f90f0e85';
+import {icon} from './icons.js?opa=36708141f90f0e85';
 
 // A preference is never an authorization. Recheck live access when choosing
 // the provider. Only the edge function can authorize an actual request.
@@ -28,7 +28,7 @@ export function assistantFrame(inline){
  <div class="introCopy"><span class="overline">Mon IA</span><h1>Avant tes photos</h1><p>Choisis comment identifier tes vêtements.</p></div>`:''}
  <div class="aiBody" aria-live="polite"><p class="aiWaiting" role="status">Vérification des accès…</p></div></section>`;
 }
-export function assistantPanel({status,btn,primary,ios,mode,inline,automatic=false}){
+export function assistantPanel({status,btn,primary,ios,mode,inline,automatic=false,count=0}){
  const {code,summary,analysis,creation,text,image}=status;
  const chip=(pic,name,ok,label)=>`<div class="aiLine">${icon(pic)}<span>${name}</span><small class="${ok?'yes':''}">${e(label)}</small></div>`;
  const ready=code==='ready',guest=code==='guest';
@@ -42,6 +42,7 @@ export function assistantPanel({status,btn,primary,ios,mode,inline,automatic=fal
  <h2>${icon('photo')} Sur cet appareil ${selected?'<small>Activé</small>':''}</h2>
  <p>À chaque ajout, vérifie le type, la couleur et les détails proposés. Tes photos restent ici.</p>
  ${selected?btn('assistantVision','Vérifier le moteur local','Vérifier le moteur local','secondary'):primary('assistantVision','Activer l’IA locale','spark')}
+ ${mode==='vision'&&count?btn('read-start','Relire mes fiches','Relire mes fiches','secondary'):''}
  <small>${selected?'Identification automatique · Sans envoi':'83 Mo à installer · Fonctionne hors ligne'}</small></div>`;
  const capabilities=`<div class="aiState" data-access="${code}">${ready?chip('photo','Conseils et analyse',text,analysis)+chip('spark','Images et essayage',image,creation):
    `<div class="aiLine">${icon('spark')}<span>Studio OpenAI</span><small>${e(analysis)}</small></div>`}</div>`;

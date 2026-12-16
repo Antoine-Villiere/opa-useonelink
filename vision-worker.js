@@ -117,7 +117,7 @@ function tones(info,pixels){
  if(!info.isPiece)return info;
  // Verify strong changes in brightness on the middle of a textile.
  // A single highlight or a pale background is not evidence of stripes.
- let dark=0,light=0,lines=0,bright=false,count=0,red=0,blue=0,green=0;
+ let dark=0,light=0,lines=0,bright=false,count=0,red=0,blue=0,green=0,white=0,warm=0;
  for(let j=49;j<171;j++){
   let high=0,low=0;
   for(let i=91;i<133;i++){
@@ -126,6 +126,8 @@ function tones(info,pixels){
    const l=(r+g+b)/3;
    if(l<.39){low++;dark++;red+=r;green+=g;blue+=b}
    if(l>.77){light++;high++}
+   if(l>.84&&Math.max(r,g,b)-Math.min(r,g,b)<.045)white++;
+   if(l>.78&&r>b+.028)warm++;
    count++;
   }
   if(high>=38){if(!bright)lines++;bright=true}
@@ -137,6 +139,17 @@ function tones(info,pixels){
  }
  if(info.color==='Marron'&&dark>.7*count&&green<dark*.158){
   info.otherColor=info.color;info.color='Noir';
+ }
+ // Use the colour of the surface to disambiguate close label scores.
+ // Burgundy has a purple or red cast; low-chroma dark leather may read brown.
+ if(info.color==='Bordeaux'&&info.otherColor==='Marron'&&dark>.38*count&&red>blue+.021*dark&&green>blue-.002*dark){
+  info.otherColor=info.color;info.color='Marron';
+ }
+ if(info.color==='Écru'&&white>.58*count&&warm<.07*count){
+  info.otherColor=info.color;info.color='Blanc';
+ }
+ if(info.color==='Bleu foncé'&&info.otherColor==='Bleu marine'&&dark>.85*count&&red<.26*dark&&blue>red+.045*dark){
+  info.otherColor=info.color;info.color='Bleu marine';
  }
  if(lines>=3&&dark>.40*count&&light>.12*count&&['top','dress'].includes(info.category)&&!['Blanc','Écru'].includes(info.color)){
   if(!info.features.includes('Rayures'))info.features=[info.features,'Rayures horizontales'].filter(Boolean).join(' · ');
