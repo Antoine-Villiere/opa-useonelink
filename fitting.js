@@ -123,10 +123,14 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(source.length)checkOnline();
  }
  async function change(input){
-  const files=[...input.files];input.value='';
+  const files=[...input.files];
   const current=page;
   if(!files.length||!ready())return;
-  if(input.id==='fit-film')return scanMovie(files[0]);
+  if(input.id==='fit-film'){
+   // Retain the file input until the native picker has released the asset.
+   try{return await scanMovie(files[0])}finally{input.value=''}
+  }
+  input.value='';
   if(input.id==='fit-input'){
    if(files.length+source.length>4)throw Error('Sélectionne jusqu’à quatre photos.');
    const keys=new Set(await Promise.all(source.map(f=>typeof f==='string'?f:digest(f))));
@@ -224,7 +228,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    if(now!==page)return;
    const photos=await captureTurn(file,signal,n=>{
     const status=ready()?.querySelector('.fit-working small');
-    if(status&&now===page)status.textContent='Vue '+n+' sur 24 · sur cet appareil';
+    if(status&&now===page)status.textContent=n?'Vue '+n+' sur 24 · sur cet appareil':'Ouverture du lecteur MP4 local…';
    });
    if(now!==page)return;
    const assets=new Map(photos.map(i=>[i.hash,i.image]));

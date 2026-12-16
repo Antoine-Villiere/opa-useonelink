@@ -340,7 +340,7 @@ function profile(){
  <h3>Mon dressing</h3><div class="group">${row('import','Importer une sauvegarde','upload',fake()?'Mode découverte':s.items.length+' pièces sur cet appareil')}${row('export','Exporter mon dressing','down')}${row('storageInfo','Stockage local','info')}${row('bin','Corbeille','trash',s.trash.length+' pièces')}</div>
  <h3>Apparence</h3><div class="chips">${Object.entries({system:'Auto',light:'Clair',dark:'Sombre'}).map(([k,t])=>tag(k,t,s.theme,'theme')).join('')}</div>
  <p class="fine">Garde une sauvegarde avant de changer d’appareil.</p>
- <p class="fine">Météo par <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a> · OPA! 2.0</p>`;
+ <p class="fine">Météo par <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a> · OPA! 2.0<br><a href="/reader/film-components.txt" target="_blank" rel="noopener">Lecteur FFmpeg · LGPL 2.1+</a></p>`;
 }
 function showDetails(){
  const list=look.ids.map(find).filter(Boolean);
