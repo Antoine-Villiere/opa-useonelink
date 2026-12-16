@@ -1,4 +1,4 @@
-import {checkedImage} from './vault.js?opa=9361087a0b27e2f8';
+import {checkedImage} from './vault.js?opa=ad771c259506796e';
 const asset=str=>new URL('./reader/'+str,import.meta.url).href;
 let loading;
 const failure=()=>Error(navigator.onLine?'La lecture du ticket n’a pas abouti. Essaie une photo plus nette.':'Connecte-toi une fois pour préparer le lecteur de tickets.');

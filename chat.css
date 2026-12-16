@@ -110,3 +110,13 @@ body.modal #chat-arrival{display:none}
 .chatRoom .catalogForm :is(button,input,summary){scroll-margin:94px 0 106px}
 @media(max-height:470px){.chatRoom .catalogForm .chatSubmit{position:static}}
 
+
+.chatAnchorOptions:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:11px 0}
+.chatAnchorOptions[hidden]{display:none!important}
+.chatRoom .chatAnchorOptions label{display:grid;grid-template-columns:1fr;justify-items:center;cursor:pointer;position:relative;gap:5px;background:var(--bg);border-radius:15px;border:2px solid transparent;margin:0;padding:5px 4px 8px;min-width:0;color:var(--ink);font-size:13px;font-weight:600;line-height:1.25;text-align:center}
+.chatRoom .chatAnchorOptions img{height:99px;width:100%;border-radius:10px;object-fit:contain}
+.chatRoom .chatAnchorOptions label:has(:checked){border-color:var(--blue)}
+.chatRoom .chatAnchorOptions label:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+.chatRoom .chatAnchorOptions input[type=radio]{appearance:auto;width:19px;height:19px;position:absolute;top:7px;right:7px;accent-color:var(--blue);margin:0;padding:0}
+.chatRoom .chatAnchorOptions small{grid-column:1/-1;line-height:1.35;padding:0 3px}
+

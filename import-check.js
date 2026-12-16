@@ -1,7 +1,8 @@
-import {esc as e,clean} from './local.js?opa=9361087a0b27e2f8';
-import {media} from './vault.js?opa=9361087a0b27e2f8';
-import {turntable} from './turntable.js?opa=9361087a0b27e2f8';
-import {chosenFace} from './silhouettes.js?opa=9361087a0b27e2f8';
+import {esc as e,clean} from './local.js?opa=ad771c259506796e';
+import {media} from './vault.js?opa=ad771c259506796e';
+import {turntable} from './turntable.js?opa=ad771c259506796e';
+import {installAlignment} from './align.js?opa=ad771c259506796e';
+import {chosenFace} from './silhouettes.js?opa=ad771c259506796e';
 
 const fields=[
  ['brand','Marque'],['model','Modèle'],['color','Couleur'],['size','Taille'],
@@ -199,6 +200,7 @@ export function inspectChanges(dialog,result,state,remembered,ruleText){
     const photos=front?[{title:'Portrait choisi',hash:face},{title:'Proposition',hash:replacement.hash,head:true}]
      :[{title:'Actuelle',hash:state.avatar.hash,local:true},{title:'Proposition',hash:replacement.hash}];
     show(panel.querySelector('[data-comparison]'),photos);
+    if(front)release.unshift(installAlignment(panel.querySelector('.fit-together')));
     control.textContent=front?'Voir en pied':'Comparer les visages';
     front=!front;
    };

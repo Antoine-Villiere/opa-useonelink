@@ -1,4 +1,4 @@
-import {media} from './vault.js?opa=9361087a0b27e2f8';
+import {media} from './vault.js?opa=ad771c259506796e';
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 const modulo=a=>(a%360+360)%360;
 export function nearest(frames,angle){
@@ -31,6 +31,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
  const index=()=>ordered.indexOf(aim);
  const bindScale=()=>{
   const w=stage.clientWidth,h=stage.clientHeight;
+  if(!w||!h)return;
   x=limit(x,-(zoom-1)*w/2,(zoom-1)*w/2);y=limit(y,-(zoom-1)*h/2,(zoom-1)*h/2);
   if(framing&&shown&&w>0&&h>0){
    const iw=shownImage?.naturalWidth,ih=shownImage?.naturalHeight;
@@ -275,7 +276,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
   box.className='fit-volume';canvas.setAttribute('aria-label','Volume 3D estimé de la tenue');
   box.append(canvas);
   try{
-   const {buildVolume}=await import('./volume.js?opa=9361087a0b27e2f8');
+   const {buildVolume}=await import('./volume.js?opa=ad771c259506796e');
    const model=await buildVolume(ordered,canvas,signal,n=>{
     if(!signal.aborted&&caption)caption.textContent='Création du volume · '+n+'/4';
    },read);
@@ -296,7 +297,20 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
   }
  }
  if(toggle)handle(toggle,'click',volumeMode);
- handle(window,'resize',bindScale);
+ // Preserve the selected image point across rotation and hidden panels.
+ // Never clamp a panned photo to the zero width of a hidden comparison.
+ const resize=()=>{
+  if(!active||!stage.clientWidth||!stage.clientHeight)return;
+  if(framing?.zoom&&shownImage){
+   const iw=shownImage.naturalWidth,ih=shownImage.naturalHeight;
+   const k=Math.min(stage.clientWidth/iw,stage.clientHeight/ih);
+   if(Number.isFinite(k)){x=framing.x*iw*k*zoom;y=framing.y*ih*k*zoom}
+  }
+  bindScale();
+ };
+ const observer=framing&&typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+ if(observer){observer.observe(stage);bindings.push(()=>observer.disconnect())}
+ else handle(window,'resize',resize);
  stage.setAttribute('aria-busy','true');display(aim);
  if(volume&&toggle){view=modulo(initial);volumeMode()}
  return ()=>{active=false;shownImage=null;job++;clearTimeout(timer);stop();releaseGeometry();for(const unbind of bindings)unbind();stage.replaceChildren();for(const key of cache.keys())dispose(key)};

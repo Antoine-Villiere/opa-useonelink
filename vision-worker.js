@@ -1,48 +1,16 @@
 // One isolated inference at a time. The model sees only an in-memory crop.
 // No labels, photos, preferences or features are transmitted or stored.
 import {labels,palette,details,dictionary} from './retouch/vocabulary.js';
-import * as ort from './retouch/ort.js';
+import {ort,initialise} from './inference.js?opa=ad771c259506796e';
 const side=224,size=side*side,dim=512;
-const wasm=['ort-wasm-simd-threaded.wasm',14848852,'4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d'];
 const vision=['tinyclip-5b2301fc.onnx',68317237,'5b2301fc2f57addc5a69d15762ec9e5e7cf204a868419d32176c737cb1984932'];
 const raw=Uint8Array.from(atob(dictionary),s=>s.charCodeAt(0)),bank=new DataView(raw.buffer);
 const vectors=Float32Array.from({length:raw.length/2},(_,n)=>bank.getInt16(n*2,true)/32767);
 const mean=[.48145466,.4578275,.40821073],sigma=[.26862954,.26130258,.27577711];
-let session,received=0;
-async function load([path,count,sha]){
- const req=await fetch(new URL('./retouch/'+path,import.meta.url),{
-    mode:'same-origin',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'
- });
- if(!req.ok||!req.body)throw Error('file');
- const bytes=new Uint8Array(count),reader=req.body.getReader();
- let offset=0,last=0;
- try{
-  for(;;){
-   const {value,done}=await reader.read();
-   if(done)break;
-   if(offset+value.length>count)throw Error('size');
-   bytes.set(value,offset);offset+=value.length;received+=value.length;
-   if(offset-last>1048576||offset===count){
-    last=offset;postMessage({progress:Math.round(94*received/(wasm[1]+vision[1]))});
-   }
-  }
- }finally{reader.releaseLock()}
- if(offset!==count)throw Error('size');
- const sum=await crypto.subtle.digest('SHA-256',bytes);
- if([...new Uint8Array(sum)].map(a=>a.toString(16).padStart(2,'0')).join('')!==sha)throw Error('size');
- return bytes;
-}
+let session;
 async function open(){
  if(vectors.length!==(labels.length+palette.length+details.flat().length)*dim)throw Error('size');
- ort.env.logLevel='error';
- ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
- const [engine,bytes]=await Promise.all([load(wasm),load(vision)]);
- ort.env.wasm.wasmBinary=engine;
- postMessage({progress:96});
- session=await ort.InferenceSession.create(bytes,{
-   executionProviders:['wasm'],executionMode:'sequential',graphOptimizationLevel:'all',
-   enableCpuMemArena:false,enableMemPattern:true
- });
+ session=await initialise(vision,progress=>postMessage({progress}));
 }
 function normalise(pixels){
  if(!(pixels instanceof Uint8ClampedArray)||pixels.length!==size*4)throw Error('image');

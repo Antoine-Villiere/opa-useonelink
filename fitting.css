@@ -68,3 +68,37 @@
 .fit-full .fit-together img{width:100%;will-change:auto;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--zoom,1))}
 @media(max-height:525px) and (orientation:landscape){.fit-full .fit-together .fit-stage{height:46dvh;aspect-ratio:auto}}
 
+
+/* The two source images stay separate. Only the viewer moves. */
+.faceTools{display:grid;gap:4px;justify-items:center;min-width:0}
+.faceStart{display:flex;align-items:center;gap:9px;justify-content:center;width:100%;border-radius:18px;min-height:46px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:620;letter-spacing:-.018em}
+.faceTools.working .faceStart:before{content:"";width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:100%;animation:fit-spin .9s linear infinite}
+.faceTools small,.faceTools+p.fine{font-size:13px;line-height:1.4;text-align:center;margin:4px 0}
+.faceSplit{display:grid;gap:6px;width:min(100%,max(208px,calc(70dvh - 189px)),396px);justify-self:center;align-self:start;scroll-margin-top:64px}
+.faceZone,.faceTabs{display:flex;align-items:center;gap:2px}
+.faceZone{background:var(--card);padding:3px;border-radius:30px}
+.faceZone button,.faceTabs button{flex:1;min-width:0;min-height:44px;padding:6px 1px;letter-spacing:-.02em;border-radius:25px;font-size:14px;font-weight:600;text-align:center}
+.faceZone button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.faceTabs button{color:var(--blue)}
+.faceTabs button[aria-pressed=true]{color:var(--ink);background:var(--card)}
+.facePane{--cut:50%;position:relative;isolation:isolate;overflow:hidden;border-radius:21px;width:100%;aspect-ratio:4/5;background:var(--art);user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.facePhoto{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.facePhoto[data-first]{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.fit .facePhoto img{position:absolute;top:var(--level);left:50%;width:var(--size);height:auto;max-height:none;max-width:none;transform-origin:var(--px) var(--py);transform:translate(calc(-1 * var(--px)),calc(-1 * var(--py))) rotate(var(--angle));object-fit:contain}
+.faceEdge{position:absolute;width:1.5px;top:0;bottom:0;left:var(--cut);transform:translateX(-50%);background:#fffd;box-shadow:0 0 3px #0004;pointer-events:none}
+.faceEdge i{position:absolute;bottom:5.5%;width:36px;height:28px;display:grid;place-items:center;left:50%;transform:translateX(-50%);background:#fff;color:#19191c;border-radius:20px;box-shadow:0 1px 6px #0003}
+.faceEdge svg{width:20px}
+.facePane input[type=range]{position:absolute;inset:0;border:0;border-radius:21px;margin:0;padding:0;width:100%;height:100%;background:transparent;cursor:ew-resize;appearance:none;-webkit-appearance:none;touch-action:pan-y}
+.facePane input:focus-visible{outline-offset:-5px}
+.facePane input::-webkit-slider-thumb{width:1px;height:44px;background:transparent;appearance:none;-webkit-appearance:none}
+.facePane input::-moz-range-thumb{width:1px;height:44px;background:transparent;border:0}
+.facePane input::-moz-range-track{background:transparent}
+.faceSplit>button.link{margin:0;min-height:44px}
+.importSet .faceZone,.importSet .faceTabs button[aria-pressed=true]{background:var(--bg)}
+.importSet .faceTools small{padding:0;margin:3px 0}
+@media(max-height:650px),(max-width:365px){
+ .faceTabs button{font-size:12px}.faceTabs button:last-child{flex:1.2}.faceSplit{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){.faceTools.working .faceStart:before{animation:none}}
+
+#fit:has(>.faceSplit)>button:is([data-a=fit-avatar],[data-a=fit-resume]){display:none}

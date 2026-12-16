@@ -1,8 +1,8 @@
-import {icon} from './icons.js?opa=9361087a0b27e2f8';
-import {esc as e,day} from './local.js?opa=9361087a0b27e2f8';
-import {account} from './account.js?opa=9361087a0b27e2f8';
-import {analyse,recordDate} from './wardrobe-talk.js?opa=9361087a0b27e2f8';
-import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=9361087a0b27e2f8';
+import {icon} from './icons.js?opa=ad771c259506796e';
+import {esc as e,day} from './local.js?opa=ad771c259506796e';
+import {account} from './account.js?opa=ad771c259506796e';
+import {analyse,recordDate} from './wardrobe-talk.js?opa=ad771c259506796e';
+import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=ad771c259506796e';
 const modes={
  compose:['Composer','Que porter avec mon chino au bureau ?','Chercher une tenue'],
  record:['J’ai porté','Chino beige, pull gris et bottines…','Retrouver mes pièces'],

@@ -27,3 +27,11 @@ Les vecteurs du vocabulaire prédéfini proviennent de l’encodeur de texte.
 Le traitement n’entraîne aucun modèle sur les images du dressing.
 SHA-256 du modèle 5b2301fc2f57addc5a69d15762ec9e5e7cf204a868419d32176c737cb1984932
 Licence reproduite dans LICENSE-TINYCLIP.txt.
+
+OPA! · Alignement de deux photos
+YuNet, Shiqi Yu. Détecteur local de points de repère. Aucun calcul d’identité.
+OpenCV Zoo, révision 26cc381e4d2594bb9f47a26eb8fd96c94a13660d.
+https://github.com/opencv/opencv_zoo/tree/26cc381e4d2594bb9f47a26eb8fd96c94a13660d/models/face_detection_yunet
+Poids inchangés de face_detection_yunet_2026may.onnx, dimensions dynamiques.
+SHA-256 ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0
+Licence MIT reproduite dans LICENSE-YUNET.txt.
