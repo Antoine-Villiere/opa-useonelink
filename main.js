@@ -392,15 +392,32 @@ async function saveDislike(form,f){
  look=plan(keep);close();render();
  notify('Critère ajouté à la fiche. Ton journal reste inchangé.');
 }
+const isAndroid=/Android/i.test(navigator.userAgent);
 function install(){
- const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
- sheet('Installer OPA!',`<div class="iconLine"><img src="/touch.png" width="64" height="64" alt=""><p>Ton dressing à portée de main, directement sur ton écran d’accueil.</p></div>${deferred?primary('prompt','Installer OPA!','down'):`<ol><li>${ios?'Dans Safari, touche <b>Partager</b> '+ic('share')+' ou ouvre le menu <b>…</b>.':'Sur iPhone, ouvre cette page dans <b>Safari</b> et touche <b>Partager</b> '+ic('share')+'.'}</li><li>Choisis <b>Sur l’écran d’accueil</b>.</li><li>Active <b>Ouvrir comme app web</b>, puis <b>Ajouter</b>.</li></ol>`}
- ${ios?'':'<p>Dans Chrome, utilise le menu ⋮ puis « Installer l’application » si cette option apparaît.</p>'}
- <p class="fine">Ouvre ensuite l’icône OPA! pour importer ton dressing. L’app installée et Safari peuvent conserver leurs données séparément.</p>${primary('close','Compris')}`);
+ const ua=navigator.userAgent;
+ const ios=/iPhone|iPad|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ const firefox=/Firefox\//.test(ua);
+ const safari=/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/(Chrome|Chromium|Edg|OPR)\//.test(ua);
+ const steps=ios?
+   ['Dans Safari, touche <b>Partager</b> '+ic('share')+' dans le menu <b>…</b>.',
+    'Choisis <b>Sur l’écran d’accueil</b>. Si besoin, touche <b>Plus</b> pour le trouver.',
+    'Vérifie que <b>Ouvrir comme app web</b> est activé, puis touche <b>Ajouter</b>.']:
+  isAndroid&&firefox?
+   ['Ouvre le menu <b>⋮</b> de Firefox.','Sous <b>Plus</b>, choisis <b>Ajouter l’application à l’écran d’accueil</b>.','Confirme avec <b>Ajouter</b>.']:
+  isAndroid?
+   ['Ouvre le menu <b>⋮</b> de ton navigateur.','Touche <b>Ajouter à l’écran d’accueil</b>, puis <b>Installer</b>.']:
+  safari?['Ouvre le menu <b>Fichier</b> dans Safari.','Choisis <b>Ajouter au Dock</b> et confirme.']:
+  firefox?['Tu peux utiliser OPA! dans cet onglet.','Si le bouton d’installation apparaît dans la barre d’adresse, sélectionne-le et confirme.']:
+   ['Clique sur l’icône d’installation dans la barre d’adresse.','Choisis <b>Installer</b>.'];
+ const more=deferred?primary('prompt','Installer OPA!','down'):'<ol>'+steps.map(v=>'<li>'+v+'</li>').join('')+'</ol>';
+ const tip=s.items.length?'Sauvegarde ton dressing avant de changer de navigateur ou d’appareil.':'Ouvre OPA! depuis son icône avant d’importer ton dressing.';
+ sheet('Installer OPA!',`<div class="iconLine"><img src="/touch.png" width="64" height="64" alt=""><p>Ton dressing à portée de main.</p></div>${more}
+ <p class="fine">${tip} ${ios?'Les données de Safari et de l’app peuvent être séparées.':''}</p>
+ ${s.items.length?row('export','Sauvegarder mon dressing','down'):''}${!deferred?primary('close','Compris'):''}`);
 }
 function importView(){
  sheet('Mon dressing',`<p>Choisis ta sauvegarde <b>.opa</b> ou ton ancien fichier JSON. Tes photos restent sur cet appareil.</p>
- <label class="primary local-file">${ic('upload')} Choisir le fichier<input type="file" aria-label="Choisir le fichier" id="backup"></label>
+ <label class="primary local-file">${ic('upload')} Choisir le fichier<input type="file" aria-label="Choisir le fichier" id="backup" ${isAndroid?'accept="application/octet-stream,application/json"':''}></label>
  ${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()&&readyView()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
 }
 function accountView(){
@@ -908,7 +925,7 @@ document.addEventListener('change',ev=>{
  });
 });
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();deferred=ev});
-window.addEventListener('appinstalled',()=>{close();notify('OPA! est installée.')});
+window.addEventListener('appinstalled',()=>{deferred=null;if(dialog.open&&$('#sheet [data-a="prompt"]'))close();notify('Installation demandée. Ouvre OPA! depuis son icône.')});
 sysDark.addEventListener('change',()=>{if(s)theme()});
 window.addEventListener('pageshow',resumeDay);
 window.addEventListener('online',()=>{lastWeatherTry=0;resumeDay()});
