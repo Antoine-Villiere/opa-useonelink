@@ -1,4 +1,4 @@
-import {media,checkedImage,thumbnail} from './vault.js?opa=36708141f90f0e85';
+import {media,checkedImage,thumbnail} from './vault.js?opa=085e6de25e52405c';
 
 const errors={
  size:'Fichier incomplet. Relance la préparation avec une connexion stable.',
@@ -71,7 +71,7 @@ export function localWorker(){
    const timer=setTimeout(()=>fail('file'),150000);
    job=cancel;signal?.addEventListener('abort',cancel,{once:true});
    try{
-    worker??=new Worker(new URL('./vision-worker.js?opa=36708141f90f0e85',import.meta.url),{type:'module',name:'opa-vision'});
+    worker??=new Worker(new URL('./vision-worker.js?opa=085e6de25e52405c',import.meta.url),{type:'module',name:'opa-vision'});
     worker.onerror=e=>{e.preventDefault();fail('engine')};
     worker.onmessageerror=()=>fail('engine');
     worker.onmessage=({data})=>{
@@ -92,3 +92,38 @@ export async function startVision(photo,signal,progress){
  try{return photo?await task.identify(photo,signal,progress):await task.prepare(signal,progress)}
  finally{task.close()}
 }
+
+// An activation preference survives a cache eviction. Query the actual
+// resources before advertising offline recognition or opening a first import.
+const files=['/retouch/tinyclip-5b2301fc.onnx','/retouch/vocabulary.js','/retouch/ort.js','/retouch/ort-wasm-simd-threaded.wasm'];
+export async function recognitionInstalled(){
+ if(!navigator.serviceWorker?.controller||!globalThis.caches)return false;
+ try{
+  const names=(await caches.keys()).filter(k=>k.startsWith('opa-recognition-')||k.startsWith('opa-cutout-'));
+  const stored=new Set();
+  for(const name of names){
+   for(const request of await (await caches.open(name)).keys()){
+    const url=new URL(request.url);
+    if(url.origin===location.origin)stored.add(url.pathname);
+   }
+  }
+  return files.every(path=>stored.has(path));
+ }catch{return false}
+}
+export async function waitForInstallation(signal){
+ const service=navigator.serviceWorker;
+ if(!service)throw Error('Le stockage hors ligne est indisponible. Ouvre OPA! dans ton navigateur habituel.');
+ if(service.controller)return;
+ await new Promise((resolve,reject)=>{
+  const release=()=>{
+   clearTimeout(timer);service.removeEventListener('controllerchange',ready);signal.removeEventListener('abort',cancel);
+  };
+  const ready=()=>{if(service.controller){release();resolve()}};
+  const cancel=()=>{release();reject(new DOMException('Annulé','AbortError'))};
+  const timer=setTimeout(()=>{release();reject(Error('L’installation sur cet appareil est incomplète. Vérifie ta connexion puis réessaie.'))},30000);
+  service.addEventListener('controllerchange',ready);
+  signal.addEventListener('abort',cancel,{once:true});
+  if(signal.aborted)cancel();else ready();
+ });
+}
+

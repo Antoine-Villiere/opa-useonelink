@@ -1,5 +1,5 @@
-import {esc as e} from './local.js?opa=36708141f90f0e85';
-import {icon} from './icons.js?opa=36708141f90f0e85';
+import {esc as e} from './local.js?opa=085e6de25e52405c';
+import {icon} from './icons.js?opa=085e6de25e52405c';
 
 // A preference is never an authorization. Recheck live access when choosing
 // the provider. Only the edge function can authorize an actual request.
@@ -28,11 +28,11 @@ export function assistantFrame(inline){
  <div class="introCopy"><span class="overline">Mon IA</span><h1>Avant tes photos</h1><p>Choisis comment identifier tes vêtements.</p></div>`:''}
  <div class="aiBody" aria-live="polite"><p class="aiWaiting" role="status">Vérification des accès…</p></div></section>`;
 }
-export function assistantPanel({status,btn,primary,ios,mode,inline,automatic=false,count=0}){
+export function assistantPanel({status,btn,primary,ios,mode,inline,automatic=false,count=0,installed=false}){
  const {code,summary,analysis,creation,text,image}=status;
  const chip=(pic,name,ok,label)=>`<div class="aiLine">${icon(pic)}<span>${name}</span><small class="${ok?'yes':''}">${e(label)}</small></div>`;
  const ready=code==='ready',guest=code==='guest';
- const selected=mode==='vision'&&automatic;
+ const restore=mode==='vision'&&!installed,selected=mode==='vision'&&automatic&&installed;
  const enter=guest?btn('account','Me connecter à OPA!','Me connecter à OPA!','link'):ready?primary('assistantUse','Utiliser OpenAI','check'):code!=='offline'?btn('assistantRefresh','Vérifier à nouveau',icon('repeat')+'Vérifier à nouveau','link'):'';
  const iphone=ios?`<details class="aiNative" ${mode==='iphone'?'open':''}><summary>Connecter ChatGPT sur iPhone</summary>
  <p>L’app OPA! pour iPhone vérifie ton accès et complète tes fiches avec ChatGPT. La connexion reste dans cette app.</p>
@@ -40,10 +40,10 @@ export function assistantPanel({status,btn,primary,ios,mode,inline,automatic=fal
  <p>Reviens ici avec le fichier préparé dans la version 37 ou ultérieure.</p>${btn('assistantIphone','Importer le fichier préparé','Importer le fichier préparé','secondary')}</details>`:'';
  const local=`<div class="localChoice">
  <h2>${icon('photo')} Sur cet appareil ${selected?'<small>Activé</small>':''}</h2>
- <p>À chaque ajout, vérifie le type, la couleur et les détails proposés. Tes photos restent ici.</p>
- ${selected?btn('assistantVision','Vérifier le moteur local','Vérifier le moteur local','secondary'):primary('assistantVision','Activer l’IA locale','spark')}
- ${mode==='vision'&&count?btn('read-start','Relire mes fiches','Relire mes fiches','secondary'):''}
- <small>${selected?'Identification automatique · Sans envoi':'83 Mo à installer · Fonctionne hors ligne'}</small></div>`;
+ <p>${restore?'Les fichiers de reconnaissance ne sont plus disponibles hors ligne. Tes fiches sont intactes.':selected?'Le type, la couleur et les détails sont proposés à chaque ajout.':'Identifie le type, la couleur et les détails des vêtements. Tes photos restent ici.'}</p>
+ ${mode==='vision'&&installed&&count?primary('read-start','Relire mes fiches','spark'):''}
+ ${selected?btn('assistantVision','Vérifier le moteur local','Vérifier le moteur local','link'):primary('assistantVision',restore?'Réinstaller l’IA locale':'Activer l’IA locale','spark')}
+ <small>${selected?'Disponible hors ligne · Sans envoi':installed?'Déjà installé · Sans envoi':'83 Mo à installer · Fonctionne hors ligne'}</small></div>`;
  const capabilities=`<div class="aiState" data-access="${code}">${ready?chip('photo','Conseils et analyse',text,analysis)+chip('spark','Images et essayage',image,creation):
    `<div class="aiLine">${icon('spark')}<span>Studio OpenAI</span><small>${e(analysis)}</small></div>`}</div>`;
  const remote=`<div class="aiOnline">${capabilities}

@@ -1,9 +1,9 @@
-import {esc as e,categories,uid} from './local.js?opa=36708141f90f0e85';
-import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=36708141f90f0e85';
-import {signature,similar,knownPrints} from './piece-tools.js?opa=36708141f90f0e85';
-import {localWorker} from './vision.js?opa=36708141f90f0e85';
-import {infer} from './stylist.js?opa=36708141f90f0e85';
-import {icon} from './icons.js?opa=36708141f90f0e85';
+import {esc as e,categories,uid} from './local.js?opa=085e6de25e52405c';
+import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=085e6de25e52405c';
+import {signature,similar,knownPrints} from './piece-tools.js?opa=085e6de25e52405c';
+import {localWorker} from './vision.js?opa=085e6de25e52405c';
+import {infer} from './stylist.js?opa=085e6de25e52405c';
+import {icon} from './icons.js?opa=085e6de25e52405c';
 
 export const multiButton=()=>`<label class="scan-qr manyPhotos">${icon('photo')} Plusieurs photos
  <input type="file" id="many-photos" accept="image/*" multiple class="visually" aria-label="Ajouter plusieurs photos"></label>`;

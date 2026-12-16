@@ -256,15 +256,23 @@ export async function thumbnail(file,size=512,opaque=false){
   return result;
  }finally{URL.revokeObjectURL(url)}
 }
-const active=new Map(),work=new Set(),pending=new Map();
+const active=new Map(),work=new Set(),pending=new Map(),visible=new WeakSet();
 let running=0,observer,mutations;
-function release(el){
- work.delete(el);
+function release(el,immediate=false){
+ work.delete(el);visible.delete(el);
  const url=active.get(el);
- if(url){active.delete(el);URL.revokeObjectURL(url);el.removeAttribute('src')}
+ if(!url)return;
+ active.delete(el);
+ const finished=el.complete;
+ el.onerror=null;
+ el.removeAttribute('src');
+ // WebKit can still be dispatching a load when a sheet closes. Detach the
+ // image first, then retire only its previous URL after the current paint.
+ if(finished||immediate)URL.revokeObjectURL(url);
+ else setTimeout(()=>URL.revokeObjectURL(url),180);
 }
 function releasePictures(){
- for(const el of active.keys())release(el);
+ for(const el of active.keys())release(el,true);
  work.clear();pending.clear();observer?.disconnect();mutations?.disconnect();
  observer=mutations=null;
 }
@@ -293,10 +301,14 @@ async function pump(){
  const hash=el.dataset.asset,now=generation;
  try{
   const file=el.dataset.original?await media(hash):await preview(hash);
-  if(now!==generation||!el.isConnected||hash!==el.dataset.asset||active.has(el))return;
+  if(now!==generation||!el.isConnected||!visible.has(el)||hash!==el.dataset.asset||active.has(el))return;
   const url=URL.createObjectURL(file);
-  el.classList.remove('failed-image');active.set(el,url);el.src=url;
-  el.onerror=()=>{release(el);el.alt='Photo illisible';el.classList.add('failed-image')};
+  el.classList.remove('failed-image');active.set(el,url);
+  el.onerror=()=>{
+   if(active.get(el)!==url)return;
+   release(el);el.alt='Photo illisible';el.classList.add('failed-image');
+  };
+  el.src=url;
  }catch{if(el.isConnected){el.alt='Photo indisponible';el.classList.add('failed-image')}}
  finally{running--;pump()}
 }
@@ -313,7 +325,7 @@ export function watchPictures(){
  observer=new IntersectionObserver(changes=>{
   for(const {target,isIntersecting} of changes){
    if(!isIntersecting){release(target);continue}
-   work.add(target);pump();
+   visible.add(target);work.add(target);pump();
   }
  },{rootMargin:'360px 60px'});
  mutations=new MutationObserver(changes=>{

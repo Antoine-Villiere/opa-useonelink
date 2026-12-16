@@ -1,35 +1,35 @@
-import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=36708141f90f0e85';
-import {forecast,due,followDate} from './weather.js?opa=36708141f90f0e85';
-import {program,occasion} from './programme.js?opa=36708141f90f0e85';
-import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=36708141f90f0e85';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=36708141f90f0e85';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=36708141f90f0e85';
-import {icon as ic} from './icons.js?opa=36708141f90f0e85';
-import {garment} from './illustrations.js?opa=36708141f90f0e85';
-import {suggest,infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=36708141f90f0e85';
-import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js?opa=36708141f90f0e85';
-import {community} from './circle.js?opa=36708141f90f0e85';
-import {advisors} from './advisors.js?opa=36708141f90f0e85';
-import {siteTools} from './site-tools.js?opa=36708141f90f0e85';
-import {ticketImport,ticketButton} from './receipts.js?opa=36708141f90f0e85';
-import {journalEditor} from './journal.js?opa=36708141f90f0e85';
-import {fitting} from './fitting.js?opa=36708141f90f0e85';
-import {composition,previewFor} from './arrangement.js?opa=36708141f90f0e85';
-import {pieceTools} from './piece-tools.js?opa=36708141f90f0e85';
-import {retouch} from './retouch.js?opa=36708141f90f0e85';
-import {reminders} from './push.js?opa=36708141f90f0e85';
-import {welcome,tourLength} from './welcome.js?opa=36708141f90f0e85';
-import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=36708141f90f0e85';
-import {availability} from './intelligence.js?opa=36708141f90f0e85';
-import {auth,account,connect,rpc} from './account.js?opa=36708141f90f0e85';
-import {privacyPanel} from './privacy.js?opa=36708141f90f0e85';
+import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=085e6de25e52405c';
+import {forecast,due,followDate} from './weather.js?opa=085e6de25e52405c';
+import {program,occasion} from './programme.js?opa=085e6de25e52405c';
+import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=085e6de25e52405c';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=085e6de25e52405c';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=085e6de25e52405c';
+import {icon as ic} from './icons.js?opa=085e6de25e52405c';
+import {garment} from './illustrations.js?opa=085e6de25e52405c';
+import {suggest,infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=085e6de25e52405c';
+import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js?opa=085e6de25e52405c';
+import {community} from './circle.js?opa=085e6de25e52405c';
+import {advisors} from './advisors.js?opa=085e6de25e52405c';
+import {siteTools} from './site-tools.js?opa=085e6de25e52405c';
+import {ticketImport,ticketButton} from './receipts.js?opa=085e6de25e52405c';
+import {journalEditor} from './journal.js?opa=085e6de25e52405c';
+import {fitting} from './fitting.js?opa=085e6de25e52405c';
+import {composition,previewFor} from './arrangement.js?opa=085e6de25e52405c';
+import {pieceTools} from './piece-tools.js?opa=085e6de25e52405c';
+import {retouch} from './retouch.js?opa=085e6de25e52405c';
+import {reminders} from './push.js?opa=085e6de25e52405c';
+import {welcome,tourLength} from './welcome.js?opa=085e6de25e52405c';
+import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=085e6de25e52405c';
+import {availability} from './intelligence.js?opa=085e6de25e52405c';
+import {auth,account,connect,rpc} from './account.js?opa=085e6de25e52405c';
+import {privacyPanel} from './privacy.js?opa=085e6de25e52405c';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=36708141f90f0e85';
-import {readCloset} from './relecture.js?opa=36708141f90f0e85';
-import {startVision} from './vision.js?opa=36708141f90f0e85';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=085e6de25e52405c';
+import {readCloset} from './relecture.js?opa=085e6de25e52405c';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=085e6de25e52405c';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 let preparing=null;
@@ -184,10 +184,10 @@ async function checkAssistant(box,force=true){
  if(!box?.isConnected||user===null||preparing)return;
  const body=box.querySelector('.aiBody');
  body.setAttribute('aria-busy','true');
- const info=await availability(force);
+ const [info,installed]=await Promise.all([availability(force),s?.assistantMode==='vision'?recognitionInstalled():false]);
  if(!box.isConnected||user!==scope||user!==(account.id||'')||preparing)return;
  const status=assistantStatus({signed:!!user,online:navigator.onLine,info});
- body.innerHTML=assistantPanel({status,btn,primary,ios:appleMobile(navigator),mode:s.assistantMode,automatic:s.autoIdentify===true,inline:app.contains(box),count:s.items.length});
+ body.innerHTML=assistantPanel({status,btn,primary,ios:appleMobile(navigator),mode:s.assistantMode,automatic:s.autoIdentify===true,inline:app.contains(box),count:s.items.length,installed});
  body.removeAttribute('aria-busy');
  return status;
 }
@@ -208,12 +208,16 @@ async function prepareLocal(){
  <p role="status">Chargement sur ton appareil…</p><progress value="0" max="100" aria-label="Préparation du moteur"></progress>
  ${btn('assistantCancel','Annuler la préparation','Annuler','link')}</div>`;
  try{
+  await waitForInstallation(job.signal);
+  if(!valid()||job.signal.aborted)return;
   await startVision(null,job.signal,percent=>{
    if(valid()){
     body.querySelector('progress').value=percent;
     body.querySelector('p').textContent=percent>=95?'Essai du moteur sur cet appareil…':'Chargement · '+percent+' %';
    }
   });
+  if(!valid()||job.signal.aborted)return;
+  if(!await recognitionInstalled())throw Error('Le moteur fonctionne, mais son installation hors ligne est incomplète. Vérifie ton espace de stockage puis réessaie.');
   if(!valid()||job.signal.aborted)return;
   body.querySelector('progress').value=100;
   await chooseAssistant('vision');
@@ -1130,6 +1134,11 @@ async function start(){
    if(scope)accountPreference('account');
    needsChoice=!scope&&accountPreference()==='account';
    const expectedScope=scope,initial=await load(expectedScope);
+   if(expectedScope!==scope||scope!==(account.id||''))return;
+   if(initial.assistantMode==='vision'&&!initial.onboarded&&!initial.touring&&!await recognitionInstalled()){
+    // Let a first-time user recover an evicted installation before any picker.
+    initial.assistantMode='';initial.autoIdentify=false;
+   }
    if(expectedScope!==scope||scope!==(account.id||''))return;
    s=initial;
    watchPictures();
