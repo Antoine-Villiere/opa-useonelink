@@ -1,7 +1,7 @@
 // The relay only sees short-lived authenticated ciphertext. Every selection
 // has a new AES key. Its local counterpart is a non-exportable CryptoKey.
-import {suggest,assessLook,weeklyLimit,outfitSlot,underlayerName} from './stylist.js?opa=1613c7d426b80b87';
-import {requestContext} from './wardrobe-talk.js?opa=1613c7d426b80b87';
+import {suggest,assessLook,weeklyLimit,outfitSlot,underlayerName} from './stylist.js?opa=2b748f661ed4248b';
+import {requestContext} from './wardrobe-talk.js?opa=2b748f661ed4248b';
 const utf=new TextEncoder();
 const string=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
 const b64=b=>{
@@ -80,14 +80,18 @@ export function selectionData({items,look,date,history,ctx,question,photos=[],re
   }
   return row;
  });
- const asRef=r=>inverse.get(r)||(['portrait','nouvelle','essayage'].includes(r)?r:null);
+ const asRef=r=>inverse.get(r)||(['portrait','visage','nouvelle','essayage'].includes(r)?r:null);
  const included=photos.map(x=>({ref:asRef(x.id),data:x.data})).filter(x=>!!x.ref);
  const shown=look.map(k=>inverse.get(k)).filter(Boolean);
- const allow=retour.map(asRef).filter(k=>k&&(['essayage','portrait'].includes(k)||included.some(p=>p.ref===k)));
+ const allow=retour.map(asRef).filter(k=>k&&k!=='visage'&&(['essayage','portrait'].includes(k)||included.some(p=>p.ref===k)));
  const weather={};
  for(const f of ['temp','min'])if(Number.isFinite(ctx[f]))weather[f]=Math.round(ctx[f]);
  if(typeof ctx.rain==='boolean')weather.rain=ctx.rain;
  const selection={v:1,jour:date,meteo:weather,question:clean(question,360),pieces,tenue:shown,photos:included,retour:allow,journal:!!journal};
+ if(included.some(p=>p.ref==='visage')){
+  expect(included.some(p=>p.ref==='portrait'));
+  selection.referenceVisage='Utilise visage comme seule référence des traits, de la peau, des cheveux et de l’expression. Utilise portrait pour les proportions du corps, la posture et la tenue. Le visage ne doit pas être renvoyé seul.';
+ }
  if(items.length>=2){
   // Share compatible groupings of already permitted refs only. No raw
   // calendar labels, reasons for a dislike, personal notes or daily log.

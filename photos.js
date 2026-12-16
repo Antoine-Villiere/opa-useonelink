@@ -1,10 +1,10 @@
-import {esc as e,categories,uid,clean} from './local.js?opa=1613c7d426b80b87';
-import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=1613c7d426b80b87';
-import {signature,similar,knownPrints} from './piece-tools.js?opa=1613c7d426b80b87';
-import {localWorker,affinity,retainObservation,rememberMatches,recallMatches,resemble} from './vision.js?opa=1613c7d426b80b87';
-import {matchesPiece} from './selection.js?opa=1613c7d426b80b87';
-import {infer} from './stylist.js?opa=1613c7d426b80b87';
-import {icon} from './icons.js?opa=1613c7d426b80b87';
+import {esc as e,categories,uid,clean} from './local.js?opa=2b748f661ed4248b';
+import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=2b748f661ed4248b';
+import {signature,similar,knownPrints} from './piece-tools.js?opa=2b748f661ed4248b';
+import {localWorker,affinity,retainObservation,rememberMatches,recallMatches,resemble,closestObservation} from './vision.js?opa=2b748f661ed4248b';
+import {matchesPiece} from './selection.js?opa=2b748f661ed4248b';
+import {infer} from './stylist.js?opa=2b748f661ed4248b';
+import {icon} from './icons.js?opa=2b748f661ed4248b';
 
 export const multiButton=()=>`<label class="scan-qr manyPhotos">${icon('photo')} Plusieurs photos
  <input type="file" id="many-photos" accept="image/*" multiple class="visually" aria-label="Ajouter plusieurs photos"></label>`;
@@ -39,16 +39,34 @@ export function photoMatches(items,info,query='',suggested=''){
   return {item,rank};
  }).sort((a,b)=>b.rank-a.rank).map(x=>x.item);
 }
-function closest(source,items,prints,key){
- const near=prints.find(v=>similar(key,v.key));
- return near||resemble(source,items);
+// Group only after a deliberate choice. A link always points back to an
+// earlier photo in this review, never to an identifier from a filename.
+export function groupedSlots(rows,selected){
+ const roots=new Map();
+ for(const n of selected){
+  if(!Number.isInteger(n)||n<0||n>=rows.length||roots.has(n))throw Error('Sélection à vérifier.');
+  const {parent,linked}=rows[n];
+  if(parent==null){roots.set(n,n);continue}
+  if(linked||!Number.isInteger(parent)||parent>=n||!roots.has(parent))throw Error('Coche d’abord la photo à laquelle associer cette vue.');
+  roots.set(n,roots.get(parent));
+ }
+ return roots;
 }
-function folder(enabled){
+const attached=row=>!!row.linked||Number.isInteger(row.parent);
+function closest(source,items,prints,key,rows){
+ const near=prints.find(v=>similar(key,v.key));
+ if(near)return near;
+ const current=resemble(source,items);
+ if(current||!rows.length)return current;
+ const match=closestObservation(source,rows.map(r=>r.info));
+ if(match)return {slot:rows.findIndex(r=>r.info===match.item),ambiguous:match.ambiguous};
+}
+function folder(enabled,hasItems,multi){
  return enabled?`<div class="photoAssignment">
-    <button type="button" class="link" data-pick="find" aria-expanded="false">Fiche existante</button>
+    <button type="button" class="link" data-pick="find" aria-expanded="false">${multi?'Associer':'Fiche existante'}</button>
     <button type="button" class="link" data-pick="new" hidden>Nouvelle pièce</button>
     <div class="photoFolder" hidden>
-     <input type="search" maxlength="100" autocomplete="off" data-match placeholder="Nom, marque, taille…" aria-label="Rechercher une fiche">
+     <input type="search" maxlength="100" autocomplete="off" data-match placeholder="Nom, marque, taille…" aria-label="Rechercher une fiche" ${hasItems?'':'hidden'}>
      <div class="folderResults"></div>
     </div>
     <div data-attached hidden></div>
@@ -67,6 +85,20 @@ function attachments(form,job,{get,pic,update}){
  function results(card,limit=6){
   const container=folderOf(card),row=rowOf(card),term=container.querySelector('[data-match]').value;
   const list=photoMatches(get().items,row.info,term,row.suggested);
+  const parents=[],matches=matchesPiece(term);
+  const here=Number(card.dataset.slot);
+  for(const other of form.querySelectorAll('article')){
+   const slot=Number(other.dataset.slot);
+   if(slot>=here)break;
+   const photo=job.rows[slot];
+   if(!other.querySelector('[data-choose]').checked||attached(photo))continue;
+   const data=fields(other);
+   if(term&&!matches(data))continue;
+   parents.push({slot,name:data.name||'À identifier',preview:photo.preview});
+  }
+  parents.sort((a,b)=>Number(b.slot===row.nearSlot)-Number(a.slot===row.nearSlot));
+  const pending=({slot,name,preview})=>`<button type="button" data-pick="group" data-photo="${slot}">
+    <span class="smallArt"><img src="${preview}" alt=""></span><span>${e(name)}<small>Photo ${slot+1} de ce lot</small></span></button>`;
   const each=item=>{
    const summary=[item.brand,item.color,item.size].filter(Boolean).join(' · ');
    return `<button type="button" data-pick="link" data-target-id="${e(item.id)}"><span class="smallArt">${item.imageHash?pic(item):icon('photo')}</span>
@@ -74,28 +106,37 @@ function attachments(form,job,{get,pic,update}){
   };
   const results=container.querySelector('.folderResults');
   if(limit===6)results.scrollTop=0;
-  results.innerHTML=(list.length?list.slice(0,limit).map(each).join(''):'<p class="fine">Aucune fiche trouvée. Essaie un autre nom.</p>')+
-   (list.length>limit?`<button type="button" class="link" data-pick="more" data-limit="${limit+15}">Voir plus</button>`:'');
+  const options=list.map(item=>({item}));
+  const batch=parents.map(photo=>({photo}));
+  const all=Number.isInteger(row.nearSlot)||!row.suggested?[...batch,...options]:[...options,...batch];
+  const empty=get().items.length?'Aucune fiche trouvée. Essaie un autre nom.':'Coche d’abord la première photo de cette pièce.';
+  results.innerHTML=(all.length?all.slice(0,limit).map(x=>x.photo?pending(x.photo):each(x.item)).join(''):'<p class="fine">'+empty+'</p>')+
+   (all.length>limit?`<button type="button" class="link" data-pick="more" data-limit="${limit+15}">Voir plus</button>`:'');
  }
  function expand(card,open){
    const container=folderOf(card),find=card.querySelector('[data-pick=find]');
    find.setAttribute('aria-expanded',String(open));
-   find.textContent=open?'Fermer la liste':rowOf(card).linked?'Changer de fiche':'Fiche existante';
+   find.textContent=open?'Fermer la liste':attached(rowOf(card))?'Changer de fiche':job.rows.length>1?'Associer':'Fiche existante';
    container.hidden=!open;
    if(open){results(card);container.scrollIntoView({block:'nearest'})}
    else container.querySelector('.folderResults').replaceChildren();
  }
- function assign(card,linked){
+ function assign(card,linked,parent){
   const row=rowOf(card),box=card.querySelector('[data-attached]'),desc=card.querySelector('details');
-  if(!!linked&&!row.linked)row.beforeLink=card.querySelector('[data-choose]').checked;
-  row.linked=linked;
-  desc.hidden=!!linked;
-  if(linked)desc.open=false;
-  card.querySelector('[data-pick=new]').hidden=!linked;
-  card.querySelector('[data-choose]').checked=linked?true:!!row.beforeLink;
-  box.hidden=!linked;
-  box.innerHTML=linked?`<span class="smallArt">${linked.imageHash?pic(linked):icon('check')}</span>
-   <span><strong>${e(linked.name)}</strong><small data-purpose></small></span>`:'';
+  const check=card.querySelector('[data-choose]');
+  if(!attached(row))row.beforeLink=check.checked;
+  row.linked=linked;row.parent=parent;
+  const on=attached(row);
+  desc.hidden=on;
+  if(on)desc.open=false;
+  card.querySelector('[data-pick=new]').hidden=!on;
+  check.checked=on||!!row.beforeLink;
+  box.hidden=!on;
+  if(linked)box.innerHTML=`<span class="smallArt">${linked.imageHash?pic(linked):icon('check')}</span>
+   <span><strong>${e(linked.name)}</strong><small data-purpose></small></span>`;
+  else if(on)box.innerHTML=`<span class="smallArt"><img src="${job.rows[parent].preview}" alt=""></span>
+   <span><strong>Même pièce que la photo ${parent+1}</strong><small data-purpose></small></span>`;
+  else box.replaceChildren();
   expand(card,false);resetQuery(card);status();update(form);
  }
  form.addEventListener('input',ev=>{
@@ -111,6 +152,14 @@ function attachments(form,job,{get,pic,update}){
    case 'find':return expand(card,folderOf(card).hidden);
    case 'more':return results(card,Number(el.dataset.limit));
    case 'new':return assign(card,null);
+   case 'group':{
+    const parent=Number(el.dataset.photo);
+    const other=form.querySelector('article[data-slot="'+parent+'"]');
+    if(!other||parent>=Number(card.dataset.slot)||!other.querySelector('[data-choose]').checked||attached(rowOf(other))){
+     results(card);form.querySelector('.msg').textContent='La sélection a changé. Vérifie la première photo.';return;
+    }
+    return assign(card,null,parent);
+   }
    case 'link':{
     const item=get().items.find(i=>i.id===el.dataset.targetId);
     if(item)assign(card,item);
@@ -121,16 +170,16 @@ function attachments(form,job,{get,pic,update}){
  return card=>expand(card,true);
 }
 
-function tile(i,n,canLink){
+function tile(i,n,canLink,multi){
  const {info,preview,warning,keep}=i;
  const details=info.isPiece?[info.color,info.features].filter(Boolean).join(' · '):'Précise le nom et la catégorie';
  return `<article class="photoPick" data-slot="${n}">
  <label class="photoHead">
   <input type="checkbox" data-choose ${keep?'checked':''} aria-label="Ajouter la photo ${n+1}">
-  <img src="${preview}" alt="" loading="lazy">
+  <span class="photoNumber"><img src="${preview}" alt="" loading="lazy">${multi?'<i aria-hidden="true">'+(n+1)+'</i>':''}</span>
   <span><b>${e(info.name||'À identifier')}</b><small>${e(details)}</small><em>${e(warning)}</em></span>
  </label>
- ${folder(canLink)}
+ ${folder(canLink||n>0,canLink,multi)}
  <details><summary>${info.isPiece?'Modifier':'Compléter la fiche'}</summary>
  ${label('name','Nom',info.name||'',130)}
  <div class="pair"><label>Catégorie<select data-field="category">
@@ -167,31 +216,57 @@ export function batchPhotos({get,sheet,btn,pic,commit}){
   if(!task||task!==active||task.controller.signal.aborted||task.generation!==version()||!task.panel.isConnected)throw aborted();
  };
  const update=form=>{
-  const n=form.querySelectorAll('[data-choose]:checked').length;
+  const all=[],used=new Set(),rows=active.rows;
+  let n=0,links=0;
+  for(const card of form.querySelectorAll('article')){
+   const row=rows[Number(card.dataset.slot)],target=row.linked;
+   const check=card.querySelector('[data-choose]');
+   const parent=all[row.parent];
+   if(parent&&!parent.checked){
+    if(!check.disabled)row.paused=check.checked;
+    check.checked=false;check.disabled=true;
+   }else if(check.disabled&&!committing){
+    check.disabled=false;check.checked=!!row.paused;
+   }
+   all.push(check);
+   if(check.checked)n++;
+   if(!attached(row))continue;
+   if(check.checked)links++;
+   const purpose=card.querySelector('[data-purpose]');
+   if(parent){
+    purpose.textContent=check.disabled?'Coche la photo '+(row.parent+1)+' pour inclure cette vue.':check.checked?'Vue supplémentaire':'Photo non sélectionnée';
+    continue;
+   }
+   const extra=target.imageHash||target.sourceHash||used.has(target.id);
+   purpose.textContent=!check.checked?'Photo non sélectionnée':extra?'Vue en plus · Photo principale conservée':'Photo principale · Détails conservés';
+   if(check.checked)used.add(target.id);
+  }
   const button=form.querySelector('[type=submit]');
   button.disabled=n===0;
-  const links=[...form.querySelectorAll('[data-choose]:checked')].filter(x=>active.rows[Number(x.closest('article').dataset.slot)].linked);
-  const attached=links.length,used=new Set();
-  for(const card of form.querySelectorAll('article')){
-   const target=active.rows[Number(card.dataset.slot)].linked;
-   if(!target)continue;
-   const selected=card.querySelector('[data-choose]').checked;
-   const extra=target.imageHash||target.sourceHash||used.has(target.id);
-   card.querySelector('[data-purpose]').textContent=!selected?'Photo non sélectionnée':extra?'Vue en plus · Photo principale conservée':'Photo principale · Détails conservés';
-   if(selected)used.add(target.id);
-  }
-  button.textContent=attached?(attached===n?'Associer '+plural(n,'photo'):'Ajouter '+plural(n-attached)+' · Associer '+plural(attached,'photo')):n?'Ajouter '+plural(n):'Sélectionne tes pièces';
-  const toggle=form.querySelector('[data-a="batch-toggle"]'),all=[...form.querySelectorAll('[data-choose]')];
+  button.textContent=links?(links===n?'Associer '+plural(n,'photo'):'Ajouter '+plural(n-links)+' · Associer '+plural(links,'photo')):n?'Ajouter '+plural(n):'Sélectionne tes pièces';
+  const toggle=form.querySelector('[data-a="batch-toggle"]');
   const label=n?'Tout décocher':'Cocher les propositions';
   toggle.textContent=label;toggle.setAttribute('aria-label',label);
-  toggle.disabled=!n&&!active.rows.some(x=>x.keep||x.linked);
+  toggle.disabled=!n&&!rows.some(x=>x.keep||attached(x));
   form.querySelector('output').textContent=n+' / '+all.length;
  };
  function toggle(){
   const f=active?.panel;
   if(!f?.isConnected||f.id!=='photo-results'||committing)return;
   const reset=!!f.querySelector('[data-choose]:checked');
-  for(const [n,ch] of f.querySelectorAll('[data-choose]').entries())ch.checked=!reset&&!!(active.rows[n].keep||active.rows[n].linked);
+  const selected=new Set();
+  if(!reset){
+   for(let n=active.rows.length-1;n>=0;n--){
+    const row=active.rows[n];
+    if(row.keep||attached(row)||selected.has(n)){
+     selected.add(n);
+     if(Number.isInteger(row.parent))selected.add(row.parent);
+    }
+   }
+  }
+  for(const [n,ch] of f.querySelectorAll('[data-choose]').entries()){
+   active.rows[n].paused=selected.has(n);ch.checked=selected.has(n);
+  }
   update(f);
  }
  async function start(input,compare=null){
@@ -236,11 +311,11 @@ export function batchPhotos({get,sheet,btn,pic,commit}){
     }
     const info=compare?.info||await worker.identify(file,signal);
     check(job);
-    const duplicate=compare?.candidate||closest(info,get().items,possible,key);
-    const warning=duplicate?.ambiguous?'Plusieurs pièces proches':duplicate?'Proche de « '+duplicate.name+' »':info.uncertain?'À confirmer':'';
-    const row={info,file,sha,preview,key,warning,suggested:duplicate?.id,keep:!!info.isPiece&&!duplicate&&!info.uncertain};
+    const duplicate=compare?.candidate||closest(info,get().items,possible,key,job.rows);
+    const warning=duplicate?.ambiguous?'Plusieurs pièces proches':Number.isInteger(duplicate?.slot)?'Ressemble à la photo '+(duplicate.slot+1):duplicate?'Proche de « '+duplicate.name+' »':info.uncertain?'À confirmer':'';
+    const row={info,file,sha,preview,key,warning,nearSlot:duplicate?.slot,suggested:duplicate?.id,keep:!!info.isPiece&&!duplicate&&!info.uncertain};
     job.rows.push(row);
-    known.set(sha,row);possible.push({key,name:info.name||'une autre photo'});
+    known.set(sha,row);possible.push({key,slot:job.rows.length-1});
    }
    check(job);
    if(duplicates)details.push(plural(duplicates,'doublon')+' écarté'+(duplicates>1?'s':''));
@@ -251,7 +326,7 @@ export function batchPhotos({get,sheet,btn,pic,commit}){
    }
    sheet('Mes photos',`<form id="photo-results">${summary}
     <div class="batch-select"><output></output>${btn('batch-toggle','Tout décocher','Tout décocher','link')}</div>
-    ${job.rows.map((row,n)=>tile(row,n,!!get().items.length)).join('')}
+    ${job.rows.map((row,n)=>tile(row,n,!!get().items.length,job.rows.length>1)).join('')}
     <div class="ticket-end"><p class="msg" role="alert"></p><button class="primary" type="submit">Ajouter</button></div></form>`,'many');
    const form=job.panel=document.getElementById('photo-results');
    const find=attachments(form,job,{get,pic,update});
@@ -265,7 +340,7 @@ export function batchPhotos({get,sheet,btn,pic,commit}){
      card.querySelector('b').textContent=data.name||'À nommer';
      card.querySelector('small').textContent=[data.color,data.features].filter(Boolean).join(' · ');
     }
-    if(card&&!job.rows[Number(card.dataset.slot)].linked&&ev.target.checked&&(!fields(card).name||!fields(card).category))card.querySelector('details').open=true;
+    if(card&&!attached(job.rows[Number(card.dataset.slot)])&&ev.target.checked&&(!fields(card).name||!fields(card).category))card.querySelector('details').open=true;
     update(form);
    };
    update(form);
@@ -284,50 +359,65 @@ export function batchPhotos({get,sheet,btn,pic,commit}){
   const changes=new Map();
   const existing=copyIndex([...initial.items,...initial.trash]);
   const assets=new Map(),added=[],send=form.querySelector('[type=submit]');
-  const staged=todo.map(card=>{
-   const entry=job.rows[Number(card.dataset.slot)],data=fields(card);
+  const slots=todo.map(card=>Number(card.dataset.slot));
+  const roots=groupedSlots(job.rows,slots);
+  const staged=todo.map((card,n)=>{
+   const slot=slots[n],entry=job.rows[slot],data=fields(card);
    if(!entry||existing.has(entry.sha))throw Error('Cette photo se trouve déjà dans le dressing.');
+   existing.set(entry.sha,entry);
+   if(roots.get(slot)!==slot)return {entry,extraFor:roots.get(slot)};
    if(entry.linked){
     if(!initial.items.includes(entry.linked))throw Error('Fiche modifiée. Rouvre la sélection.');
-    existing.set(entry.sha,entry);
-    return {entry};
+    return {entry,slot};
    }
    if(!data.name||!data.category){
     card.querySelector('details').open=true;
     card.querySelector('[data-field="'+(!data.name?'name':'category')+'"]').focus();
     throw Error('Vérifie le nom et la catégorie.');
    }
-   existing.set(entry.sha,entry);
-   return {entry,item:asPiece(data,entry.key)};
+   return {entry,slot,item:asPiece(data,entry.key)};
   });
   if(initial.items.length+staged.filter(s=>s.item).length>5000)throw Error('Vérifie la taille de la collection.');
   const locked=[...form.querySelectorAll('input,textarea,select,button')].filter(x=>!x.disabled);
   locked.forEach(x=>x.disabled=true);
   try{
-   for(const [index,{entry,item}] of staged.entries()){
+   const destinations=new Map(),associations=[];
+   for(const [index,{entry,item,slot,extraFor}] of staged.entries()){
     check(job);send.textContent=`Préparation · ${index+1} / ${todo.length}`;
-    const linked=entry.linked;
+    const target=destinations.get(extraFor);
+    const linked=entry.linked||target?.linked;
     const previous=linked&&(changes.get(linked.id)||linked);
-    if(previous&&(previous.imageHash||previous.sourceHash)){
-     // An extra angle must not change the original, a pending review, or VTO inputs.
+    if(extraFor!==undefined||previous&&(previous.imageHash||previous.sourceHash)){
+     // Keep any additional angle exactly as chosen. The principal image,
+     // original, fitting inputs and garment details must remain untouched.
      if(await digest(entry.file)!==entry.sha)throw Error('Cette photo a changé. Recommence la sélection.');
      assets.set(entry.sha,entry.file);
-     changes.set(linked.id,linkExtra(previous,entry.sha));
-     continue;
+     if(previous)changes.set(linked.id,linkExtra(previous,entry.sha));
+     else if(target?.item)Object.assign(target.item,linkExtra(target.item,entry.sha));
+     else throw Error('La première photo a changé. Vérifie la sélection.');
+    }else{
+     const fresh=item||{...previous,fingerprint:entry.key,studio:false};
+     fresh.image=await asDataURL(await thumbnail(entry.file,1536));
+     await stagePhoto(fresh,entry.file,assets);
+     if(fresh.sourceHash!==entry.sha)throw Error('Cette photo a changé. Recommence la sélection.');
+     retainObservation(fresh,entry.info);
+     if(item)added.push(fresh);
+     else changes.set(linked.id,fresh);
     }
-    const fresh=item||{...previous,fingerprint:entry.key,studio:false};
-    fresh.image=await asDataURL(await thumbnail(entry.file,1536));
-    await stagePhoto(fresh,entry.file,assets);
-    if(fresh.sourceHash!==entry.sha)throw Error('Cette photo a changé. Recommence la sélection.');
-    retainObservation(fresh,entry.info);
-    if(item)added.push(fresh);
-    else changes.set(linked.id,fresh);
+    const destination=target||{linked,item};
+    if(slot!==undefined)destinations.set(slot,destination);
+    associations.push({destination,entry});
    }
    check(job);if(get()!==initial)throw Error('Ton dressing a changé. Recommence la sélection.');
    send.textContent='Enregistrement…';
    committing=true;
    await commit(added,assets,()=>{committing=false},changes);
-   if(job.generation===version())await rememberMatches([...added,...changes.values()]);
+   if(job.generation===version()){
+    const confirmed=associations.map(({destination,entry})=>({
+     item:destination.item||changes.get(destination.linked.id),hash:entry.sha,info:entry.info
+    }));
+    await rememberMatches([...added,...changes.values()],confirmed);
+   }
   }finally{
    committing=false;
    if(form.isConnected){locked.forEach(x=>x.disabled=false);update(form)}

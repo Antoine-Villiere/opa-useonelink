@@ -162,7 +162,7 @@ function offscreenPreview(source){
   const id=++previewID;
   try{
    if(!decoder){
-    const instance=new Worker(new URL('./preview-worker.js?opa=1613c7d426b80b87',import.meta.url),{type:'module',name:'opa-photos'});
+    const instance=new Worker(new URL('./preview-worker.js?opa=2b748f661ed4248b',import.meta.url),{type:'module',name:'opa-photos'});
     decoder=instance;
     const stop=()=>{if(decoder===instance)stopDecoder()};
     instance.onerror=e=>{e.preventDefault();stop()};
@@ -184,11 +184,13 @@ function offscreenPreview(source){
 // Derived only from a confirmed local photo. This disposable index is scoped
 // to one vault and one model revision, and is excluded from all exports.
 const visualKey=hash=>'match:5b2301fc:1:'+hash;
+// A confirmed second view uses an ordered pair of content hashes.
+const validVisualKey=k=>typeof k==='string'&&/^[a-f0-9]{64}(?::[a-f0-9]{64})?$/.test(k);
 const usable=d=>d instanceof Float32Array&&d.length===512&&d.every(Number.isFinite);
 export async function visualIndex(owner,hashes){
  const out=new Map();
  if(!db||owner!==generation)return out;
- const keys=[...new Set(hashes.filter(k=>digestPattern.test(k)))];
+ const keys=[...new Set(hashes.filter(validVisualKey))];
  try{
   for(let start=0;start<keys.length;start+=96){
    if(!db||owner!==generation)return new Map();
@@ -210,7 +212,7 @@ export function indexPhotos(owner,records){
    tx.oncomplete=tx.onabort=()=>resolve();
    const cache=tx.objectStore('cache');
    for(const [hash,vector] of records){
-    if(digestPattern.test(hash)&&usable(vector))cache.put(vector,visualKey(hash));
+    if(validVisualKey(hash)&&usable(vector))cache.put(vector,visualKey(hash));
    }
   }catch{resolve()}
  });

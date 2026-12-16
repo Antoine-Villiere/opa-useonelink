@@ -1,4 +1,4 @@
-import {media,checkedImage,thumbnail,version,indexPhotos,visualIndex} from './vault.js?opa=1613c7d426b80b87';
+import {media,checkedImage,thumbnail,version,indexPhotos,visualIndex} from './vault.js?opa=2b748f661ed4248b';
 
 const errors={
  size:'Fichier incomplet. Relance la préparation avec une connexion stable.',
@@ -69,37 +69,81 @@ export function retainObservation(item,info){
  if(!ref||ref.owner!==version()||!inputOf(item))return;
  observed.set(item,{...ref,hash:inputOf(item)});
 }
-export function affinity(a,b){
- const x=observed.get(a),y=observed.get(b);
- if(!x||!y||x.owner!==version()||y.owner!==x.owner||x.hash!==inputOf(a)||y.hash!==inputOf(b))return 0;
- let dot=0;
- for(let i=0;i<512;i++)dot+=x.descriptor[i]*y.descriptor[i];
- return Number.isFinite(dot)?Math.min(1,dot):0;
+// Keep each confirmed angle bound to this original. Earlier generated
+// variants and unconfirmed pictures are never indexed as extra views.
+const extras=new WeakMap();
+const angleKey=(item,hash)=>inputOf(item)+':'+hash;
+function angleKeys(item){
+ const primary=inputOf(item);
+ if(!primary||!Array.isArray(item.previous))return [];
+ return [...new Set(item.previous.slice(-4).filter(h=>h!==primary&&h!==item.proposal).map(h=>angleKey(item,h)))];
 }
-export function rememberMatches(items){
+function descriptors(item,owner){
+ const result=[],ref=observed.get(item);
+ if(ref&&ref.owner===owner&&ref.hash===inputOf(item))result.push(ref.descriptor);
+ const other=extras.get(item);
+ if(other?.owner===owner&&other.vectors.length&&other.keys===angleKeys(item).join(','))result.push(...other.vectors);
+ return result;
+}
+export function affinity(a,b){
+ const owner=version(),x=descriptors(a,owner);
+ if(!x.length)return 0;
+ const y=descriptors(b,owner);
+ let best=0;
+ for(const first of x)for(const second of y){
+  let dot=0;
+  for(let i=0;i<512;i++)dot+=first[i]*second[i];
+  if(Number.isFinite(dot))best=Math.max(best,dot);
+ }
+ return Math.min(1,best);
+}
+export function rememberMatches(items,confirmed=[]){
  const owner=version(),rows=[];
  for(const item of items){
   const ref=observed.get(item);
   if(ref&&ref.owner===owner&&ref.hash&&ref.hash===inputOf(item))rows.push([ref.hash,ref.descriptor]);
  }
+ const committed=new Set(items);
+ for(const {item,hash,info} of confirmed){
+  const ref=observed.get(info);
+  if(!committed.has(item)||!ref||ref.owner!==owner||ref.hash||!inputOf(item))continue;
+  if(hash===inputOf(item)){
+   rows.push([hash,ref.descriptor]);
+   retainObservation(item,info);
+  }else if(angleKeys(item).includes(angleKey(item,hash))){
+   extras.delete(item);
+   rows.push([angleKey(item,hash),ref.descriptor]);
+  }
+ }
  return indexPhotos(owner,rows);
 }
 export async function recallMatches(items,valid=()=>true){
- const owner=version(),todo=items.filter(i=>{
-  const ref=observed.get(i);
-  return inputOf(i)&&(!ref||ref.owner!==owner||ref.hash!==inputOf(i));
- });
- if(!todo.length||!valid())return;
- const rows=await visualIndex(owner,todo.map(inputOf));
+ const owner=version(),todo=[],keys=[];
+ if(!valid())return;
+ for(const item of items){
+  const hash=inputOf(item);
+  if(!hash)continue;
+  const ref=observed.get(item),more=extras.get(item),angles=angleKeys(item);
+  const main=!ref||ref.owner!==owner||ref.hash!==hash;
+  const extra=angles.length&&(!more||more.owner!==owner||more.keys!==angles.join(','));
+  if(!main&&!extra)continue;
+  if(main)keys.push(hash);
+  if(extra)keys.push(...angles);
+  todo.push({item,hash,angles,main,extra});
+ }
+ if(!keys.length)return;
+ const rows=await visualIndex(owner,keys);
  if(owner!==version()||!valid())return;
- for(const item of todo){
-  const hash=inputOf(item),descriptor=rows.get(hash);
-  if(descriptor)observed.set(item,{hash,descriptor,owner});
+ for(const {item,hash,angles,main,extra} of todo){
+  if(hash!==inputOf(item))continue;
+  const descriptor=rows.get(hash);
+  if(main&&descriptor)observed.set(item,{hash,descriptor,owner});
+  if(extra)extras.set(item,{owner,keys:angles.join(','),vectors:angles.map(k=>rows.get(k)).filter(Boolean)});
  }
 }
 // This threshold triggers a request for review only. Similar items may be
 // different sizes, cuts or shades. Two close neighbours are labelled as such.
-export function resemble(source,items){
+export function closestObservation(source,items){
  if(!source.isPiece)return;
  let score=0,next=0,winner;
  for(const item of items){
@@ -109,7 +153,11 @@ export function resemble(source,items){
   else if(value>next)next=value;
  }
  const margin=score-next;
- if(score>=.93||score>=.88&&margin>=.05)return {id:winner.id,name:winner.name,ambiguous:margin<.04};
+ if(score>=.93||score>=.88&&margin>=.05)return {item:winner,ambiguous:margin<.04};
+}
+export function resemble(source,items){
+ const match=closestObservation(source,items);
+ if(match)return {id:match.item.id,name:match.item.name,ambiguous:match.ambiguous};
 }
 export function localWorker(){
  let worker,job;
@@ -128,7 +176,7 @@ export function localWorker(){
    const timer=setTimeout(()=>fail('file'),150000);
    job=cancel;signal?.addEventListener('abort',cancel,{once:true});
    try{
-    worker??=new Worker(new URL('./vision-worker.js?opa=1613c7d426b80b87',import.meta.url),{type:'module',name:'opa-vision'});
+    worker??=new Worker(new URL('./vision-worker.js?opa=2b748f661ed4248b',import.meta.url),{type:'module',name:'opa-vision'});
     worker.onerror=e=>{e.preventDefault();fail('engine')};
     worker.onmessageerror=()=>fail('engine');
     worker.onmessage=({data})=>{

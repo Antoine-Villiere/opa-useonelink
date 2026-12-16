@@ -1,12 +1,13 @@
-import {edge,account} from './account.js?opa=1613c7d426b80b87';
-import {version,digest,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=1613c7d426b80b87';
-import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=1613c7d426b80b87';
-import {esc as e,clean,day,shift} from './local.js?opa=1613c7d426b80b87';
-import {icon} from './icons.js?opa=1613c7d426b80b87';
-import {assessLook} from './stylist.js?opa=1613c7d426b80b87';
-import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=1613c7d426b80b87';
-import {copyIndex} from './photos.js?opa=1613c7d426b80b87';
-import {catalogData,catalogMatches,validRows} from './chat-catalog.js?opa=1613c7d426b80b87';
+import {edge,account} from './account.js?opa=2b748f661ed4248b';
+import {version,digest,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=2b748f661ed4248b';
+import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=2b748f661ed4248b';
+import {esc as e,clean,day,shift} from './local.js?opa=2b748f661ed4248b';
+import {icon} from './icons.js?opa=2b748f661ed4248b';
+import {assessLook} from './stylist.js?opa=2b748f661ed4248b';
+import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=2b748f661ed4248b';
+import {copyIndex} from './photos.js?opa=2b748f661ed4248b';
+import {chosenFace,likeness} from './silhouettes.js?opa=2b748f661ed4248b';
+import {catalogData,catalogMatches,validRows} from './chat-catalog.js?opa=2b748f661ed4248b';
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
 const approved=x=>typeof x==='string'&&/^https:\/\/opa-mon-styliste\.[a-z0-9-]+\.chatgpt\.site$/.test(x);
@@ -424,7 +425,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   const chosen=week?[]:single?[id]:['new','portrait'].includes(kind)?[]:current;
   const source=single?list.find(i=>i.id===id):null;
   const avatar=get().avatar;
-  const snapshot=plan={all:list,chosen:new Set(chosen),current,ctx,avatar:avatar?.hash,kind,limit:28,sourceId:source?.id,photo:kind==='new'&&editor?photo():null};
+  const snapshot=plan={all:list,chosen:new Set(chosen),current,ctx,avatar:avatar?.hash,identity:avatar?likeness(avatar):'',face:['portrait','fit'].includes(kind)?chosenFace(avatar):'',kind,limit:28,sourceId:source?.id,photo:kind==='new'&&editor?photo():null};
   const isNew=kind==='new';
   const label=week?'Mes fiches':kind==='portrait'?'Ma silhouette':single?'Améliorer cette pièce':isNew?'Identifier une pièce':kind==='fit'?'Essayer ma tenue':'Ma sélection';
   const wanted=typed||({record:'Prépare un brouillon de journal avec les pièces que je décris.',usage:'Analyse ma rotation et les pièces que j’oublie.',gaps:'Quels basiques compléteraient ma garde-robe sans doublon ?'}[task]||'');
@@ -444,6 +445,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     ${list.length?opt('photos','Photos des pièces','Visuels réduits · 10 maximum'):''}
     ${source?.sourceHash&&source.sourceHash!==source.imageHash?opt('original','Utiliser la photo d’origine','Une copie réduite remplacera le visuel de cette pièce'):''}
     ${avatar?.hash?opt('portrait','Ma silhouette','Photo réduite de ta référence actuelle'):''}
+    ${snapshot.face?opt('visage','Mon portrait','En plus de la silhouette, une copie réduite du visage choisi'):''}
     <label class="chatUpload">${icon('photo')}<span>${isNew?'Photographier ou choisir la pièce':'Joindre une nouvelle pièce'}</span><input type="file" accept="image/*" name="nouvelle" class="visually"></label>
     <div data-added hidden></div>
    </div>
@@ -477,15 +479,16 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    }
    const withPictures=el('photos')?.checked?chosen.filter(i=>i.imageHash).length:0;
    const plus=!!(el('nouvelle').files?.length||snapshot.photo),portrait=!!el('portrait')?.checked;
+   const face=!!el('visage')?.checked;
+   const n=withPictures+Number(plus)+Number(portrait)+Number(face);
    const recap=form.querySelector('[data-recap]');
-   const warnings=task==='record'&&snapshot.ctx.date<=day()&&!el('journal')?.checked?'Autorise un brouillon ou reviens au styliste pour un simple conseil.':
+   const warnings=face&&!portrait?'Sélectionne aussi ta silhouette.':n>12?'Limite la sélection à 12 photos.':task==='record'&&snapshot.ctx.date<=day()&&!el('journal')?.checked?'Autorise un brouillon ou reviens au styliste pour un simple conseil.':
     withPictures>10?'Limite les visuels à 10 pièces.':count>120?'Limite ta sélection à 120 pièces.':
     kind==='fit'&&(!portrait||!el('photos')?.checked||!withPictures||withPictures!==count)?
      'Choisis ta silhouette et les photos de toutes les pièces pour un essayage.':
     kind==='portrait'&&!portrait?'Coche ta silhouette à montrer à ChatGPT.':
     el('original')?.checked&&(!el('photos')?.checked||!snapshot.chosen.has(id))?'Coche aussi la pièce et ses photos.':
     isNew&&!plus?'Choisis la photo à identifier.':!count&&!plus&&!portrait?'Choisis une pièce ou une photo.':'';
-   const n=withPictures+Number(plus)+Number(portrait);
    recap.textContent=warnings||[count?'Fiches, associations et limites de rotation':'',n?n+' photo'+(n>1?'s':''):'Sans photo','jour et météo'].filter(Boolean).join(' · ');
    recap.classList.toggle('chatIssue',!!warnings);
    form.querySelector('button[type=submit]').disabled=!!warnings;
@@ -565,7 +568,11 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   const upload=form.elements.nouvelle.files[0]||current.photo;
   const pictures=fields.has('photos')?list.filter(i=>i?.imageHash):[];
   const portrait=fields.has('portrait')&&current.avatar;
-  if(!list.length&&!upload&&!portrait||list.length>120||pictures.length>10||
+  const face=fields.has('visage')&&current.face;
+  const amount=pictures.length+Number(!!portrait)+Number(!!upload)+Number(!!face);
+  const sameAvatar=()=>(get().avatar?likeness(get().avatar):'')===current.identity;
+  if(!list.length&&!upload&&!portrait||list.length>120||pictures.length>10||amount>12||
+    fields.has('visage')&&(!portrait||!face||chosenFace(get().avatar)!==face)||!sameAvatar()||
     list.some(i=>!i||!get().items.includes(i))||current.avatar!==get().avatar?.hash)
    throw Error('Vérifie les pièces et les photos sélectionnées.');
   const refs=list.map(i=>i.id);
@@ -579,20 +586,21 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   try{
    let opened=false;
    await locked(async check=>{
-    const guard=()=>{if(!check()||current!==plan||!form.isConnected)throw interrupted()};
+    const guard=()=>{if(!check()||current!==plan||!form.isConnected||!sameAvatar())throw interrupted()};
     guard();
     const photos=[],retour=[];
     const add=async(id,source,size)=>{
-     guard();button.textContent='Préparation · '+(photos.length+1)+' sur '+(pictures.length+Number(!!portrait)+Number(!!upload));
-     const count=pictures.length+Number(!!portrait)+Number(!!upload);
+     guard();button.textContent='Préparation · '+(photos.length+1)+' sur '+amount;
+     const count=amount;
      const data=await photoData(source,size,Math.floor(2120000/count));
-     guard();photos.push({id,data});retour.push(id);
+     guard();photos.push({id,data});if(id!=='visage')retour.push(id);
     };
     for(const item of pictures){
      const image=fields.has('original')&&item.id===current.sourceId?item.sourceHash:item.imageHash;
      await add(item.id,await media(image),pictures.length===1?1250:740);
     }
-    if(portrait)await add('portrait',await media(portrait),1080);
+    if(portrait)await add('portrait',await media(portrait),1300);
+    if(face)await add('visage',await media(face),900);
     if(tryOn)retour.push('essayage');
     if(upload){
      const key=await digest(upload);
@@ -607,7 +615,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     const {bundle,key,packet}=await sealSelection(info.seal,selection);
     const now=Date.now();
     const data={...privateData,link:linkID,key,bundle,since:now,until:new Date(now+1200000).toISOString(),
-     anchor:portrait||'',shown:list.map(stamp),asked:selection.question,
+     anchor:portrait||'',identity:portrait?current.identity:'',shown:list.map(stamp),asked:selection.question,
      source:upload?await upload.arrayBuffer():null};
     const saved=await chatSession(owner);
     guard();
@@ -647,7 +655,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   };
   let target=null,pieces=(draft.pieces||[]).map(read);
   if(draft.ref==='portrait'||draft.ref==='essayage'){
-   if(!session.anchor||get().avatar?.hash!==session.anchor)throw Error('Ta silhouette a changé. Relance l’essayage.');
+   if(!session.anchor||get().avatar?.hash!==session.anchor||session.identity&&session.identity!==likeness(get().avatar))throw Error('Ta silhouette a changé. Relance l’essayage.');
    if(draft.ref==='essayage'){
     const keyOf=id=>Object.keys(session.refs).find(k=>session.refs[k]===id);
     pieces=session.look.map(id=>read(keyOf(id)));

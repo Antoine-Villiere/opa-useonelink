@@ -1,5 +1,5 @@
-import {cardinalViews,clamp} from './volume-shape.js?opa=1613c7d426b80b87';
-import {media} from './vault.js?opa=1613c7d426b80b87';
+import {cardinalViews,clamp} from './volume-shape.js?opa=2b748f661ed4248b';
+import {media} from './vault.js?opa=2b748f661ed4248b';
 const vertex=`#version 300 es
 layout(location=0) in vec3 point;
 layout(location=1) in vec4 ab;
@@ -144,7 +144,7 @@ export async function buildVolume(frames,canvas,signal,report=()=>{},read=media)
  const poses=cardinalViews(frames);
  if(!poses)throw Error(geometryError);
  signal.throwIfAborted();
- const worker=new Worker(new URL('./volume-worker.js?opa=1613c7d426b80b87',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./volume-worker.js?opa=2b748f661ed4248b',import.meta.url),{type:'module'});
  const raster=document.createElement('canvas'),ctx=raster.getContext('2d',{willReadFrequently:true});
  let renderer,mesh;
  try{

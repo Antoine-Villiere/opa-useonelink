@@ -1,4 +1,4 @@
-import {media} from './vault.js?opa=1613c7d426b80b87';
+import {media} from './vault.js?opa=2b748f661ed4248b';
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 const modulo=a=>(a%360+360)%360;
 export function nearest(frames,angle){
@@ -7,7 +7,15 @@ export function nearest(frames,angle){
 }
 // The photo viewer retains at most three distinct poses. 3D is computed
 // on demand, with its own GPU resources, and released when leaving the view.
-export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},volume=false,read=media}={}){
+export function portraitFocus(width,height,naturalWidth,naturalHeight){
+ if(Math.min(width,height,naturalWidth,naturalHeight)<=0||naturalHeight/naturalWidth<1.15)return {zoom:1,y:0};
+ const h=Math.min(height,width*naturalHeight/naturalWidth);
+ // Initial viewport for an upright full-body shot with a small top margin.
+ // This is a reversible view setting, no face detector or generated pixels.
+ const zoom=limit(5*height/h,5,6);
+ return {zoom,y:Math.min(0.4*h*zoom,(zoom-1)*height/2)};
+}
+export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},volume=false,read=media,head=false}={}){
  const ordered=frames.slice().sort((a,b)=>a.angle-b.angle);
  const stage=root.querySelector('[data-stage]'),position=root.querySelector('[data-position]');
  let shown,aim=nearest(ordered,initial),active=true,job=0,zoom=1,x=0,y=0,view=aim.angle;
@@ -74,6 +82,10 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
    const photo=await obtain(frame);
    if(!active||!photo||ticket!==job)return;
    stage.replaceChildren(photo);stage.removeAttribute('aria-busy');
+   if(head&&!shown){
+    const start=portraitFocus(stage.clientWidth,stage.clientHeight,photo.naturalWidth,photo.naturalHeight);
+    zoom=start.zoom;y=start.y;
+   }
    shown=frame;bindScale();onTurn(frame);
    for(const hash of cache.keys())if(!keys.has(hash))dispose(hash);
    clearTimeout(timer);
@@ -133,7 +145,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
  }
  function scale(z,cx=0,cy=0){
   if(playing)stop();
-  const value=limit(z,1,4.5);
+  const value=limit(z,1,head?6:4.5);
   x=cx-(cx-x)*value/zoom;y=cy-(cy-y)*value/zoom;
   zoom=value;bindScale();
  }
@@ -163,7 +175,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
   const [a,b]=points.values();
   if(b){
    const [cx,cy]=focus((a.x+b.x)/2,(a.y+b.y)/2);
-   zoom=limit(drag.zoom*Math.hypot(a.x-b.x,a.y-b.y)/drag.dist,1,4.5);
+   zoom=limit(drag.zoom*Math.hypot(a.x-b.x,a.y-b.y)/drag.dist,1,head?6:4.5);
    x=cx-(drag.mx-drag.x0)*zoom/drag.zoom;y=cy-(drag.my-drag.y0)*zoom/drag.zoom;
    bindScale();return;
   }
@@ -249,7 +261,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
   box.className='fit-volume';canvas.setAttribute('aria-label','Volume 3D estimé de la tenue');
   box.append(canvas);
   try{
-   const {buildVolume}=await import('./volume.js?opa=1613c7d426b80b87');
+   const {buildVolume}=await import('./volume.js?opa=2b748f661ed4248b');
    const model=await buildVolume(ordered,canvas,signal,n=>{
     if(!signal.aborted&&caption)caption.textContent='Création du volume · '+n+'/4';
    },read);

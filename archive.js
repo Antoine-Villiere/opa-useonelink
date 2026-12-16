@@ -1,7 +1,7 @@
-import {clean,categories,styles,seasons,day,shift,detailPreference,validId,stringField as str,readBackup,uid} from './local.js?opa=1613c7d426b80b87';
-import {readRules,trouserLimit} from './stylist.js?opa=1613c7d426b80b87';
-import {captures,switchAvatar} from './silhouettes.js?opa=1613c7d426b80b87';
-import {media,digest,digestPattern,checkedImage} from './vault.js?opa=1613c7d426b80b87';
+import {clean,categories,styles,seasons,day,shift,detailPreference,validId,stringField as str,readBackup,uid} from './local.js?opa=2b748f661ed4248b';
+import {readRules,trouserLimit} from './stylist.js?opa=2b748f661ed4248b';
+import {captures,switchAvatar} from './silhouettes.js?opa=2b748f661ed4248b';
+import {media,digest,digestPattern,checkedImage} from './vault.js?opa=2b748f661ed4248b';
 
 // OPA2: header, manifest checksum, manifest size, UTF-8 JSON and original blobs
 // in order. No base64 or object URLs. Every file is verified before a single
@@ -79,7 +79,9 @@ export function validateState(raw){
   const record={hash:oneHash(a.hash),refs:hashes(a.refs),verified:a.verified===true,
    generated:a.generated===true,partial:a.partial===true,
    ...(a.portrait?{portrait:oneHash(a.portrait)}:{}),
+   ...(a.faceRef?{faceRef:oneHash(a.faceRef)}:{}),
    ...(a.reduced?.length?{reduced:hashes(a.reduced)}:{})};
+  if(record.faceRef&&(record.faceRef!==record.refs[1]||record.faceRef!==record.portrait||record.faceRef===record.hash||record.faceRef===record.refs[0]))reject();
   if(record.refs.length>4||record.reduced&&record.refs.length!==record.reduced.length)reject();
   return record;
  }
@@ -317,11 +319,12 @@ function merge(data,state,assets){
  if(avatar&&addition&&avatar!==addition&&avatar.hash===addition.hash){
   const identical=refs=>!!refs&&refs.length===avatar.refs.length&&refs.every((h,n)=>avatar.refs[n]===h);
   if(identical(addition.reduced))avatar={...avatar,refs:addition.refs,reduced:addition.reduced};
-  if(identical(addition.refs)&&!avatar.portrait&&addition.portrait)avatar={...avatar,portrait:addition.portrait};
+  if(identical(addition.refs)&&!avatar.portrait&&addition.portrait&&!addition.faceRef)avatar={...avatar,portrait:addition.portrait};
  }
- const replacement=addition&&avatar?.hash!==addition.hash?addition:null;
+ const replacement=addition&&(avatar?.hash!==addition.hash||
+   addition.faceRef&&avatar.faceRef!==addition.faceRef)?addition:null;
  // Keep an unrelated face and its generated series out unless selected.
- const visible=replacement?data.renders.filter(r=>r.origin==='photo'||r.sources[0]===avatar.hash):data.renders;
+ const visible=replacement?data.renders.filter(r=>r.origin==='photo'||r.sources[0]===avatar.hash&&avatar.hash!==addition.hash):data.renders;
  const {renders,promotions}=mergeRenders(local,visible);
  const incoming={trash:union(state.trash,data.trash,x=>x.id).filter(x=>!live.has(x.id)),
   contexts:{...data.contexts,...state.contexts},agenda:{...data.agenda,...state.agenda},

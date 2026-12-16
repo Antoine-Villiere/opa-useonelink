@@ -104,7 +104,7 @@ label.manyPhotos{width:100%;padding:11px 14px;border-radius:16px;border:0;backgr
 .photoFolder,[data-attached]{grid-column:1/-1;min-width:0;padding:8px;background:var(--bg);border-radius:16px;margin:3px 0 8px}
 .photoFolder input{width:100%;padding:10px 12px;min-height:44px}
 .folderResults{max-height:clamp(160px,34dvh,320px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin}
-.folderResults button[data-target-id],[data-attached]{text-align:left;display:grid;width:100%;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:10px;padding:10px 5px;line-height:1.25;font-weight:555;font-size:14px;overflow-wrap:anywhere}
+.folderResults button:is([data-target-id],[data-photo]),[data-attached]{text-align:left;display:grid;width:100%;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:10px;padding:10px 5px;line-height:1.25;font-weight:555;font-size:14px;overflow-wrap:anywhere}
 .folderResults button+button{border-top:1px solid var(--line)}.folderResults .fine{margin:12px}
 .folderResults small,[data-attached] small{display:block;color:var(--muted);font-size:13px;line-height:1.3;font-weight:430;margin-top:4px}
 .photoAssignment .smallArt{width:42px;height:48px;display:grid;place-items:center;background:var(--card);border-radius:10px}
@@ -161,3 +161,16 @@ body:has(.detailAsk) #notice.show{bottom:auto;top:calc(12px + env(safe-area-inse
  .view:has(.detailAsk) .detailAsk .askMain{min-height:49px}
 }
 
+
+/* Keep the number on the image so it survives name edits and long labels. */
+.photoNumber{display:block;position:relative;align-self:center}
+.photoNumber img{display:block}
+.photoNumber i{position:absolute;left:-3px;top:-3px;font:600 11px/18px system-ui;text-align:center;min-width:18px;padding:0 4px;background:var(--ink);color:var(--card);border-radius:12px;box-shadow:0 0 0 2px var(--card)}
+.photoPick summary{min-height:44px;align-content:center;overflow-wrap:anywhere}
+@supports selector(:has(*)){
+ .photoPick:has(.photoAssignment>[data-pick=find][aria-expanded=false]):has(details:not([open]):not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 0}
+ .photoPick:has(.photoAssignment>[data-pick=find][aria-expanded=false]):has(details:not([open]):not([hidden])) .photoHead{grid-column:1/-1}
+ .photoPick:has(.photoAssignment>[data-pick=find][aria-expanded=false]):has(details:not([open]):not([hidden])) details{grid-column:1;grid-row:2}
+ .photoPick:has(.photoAssignment>[data-pick=find][aria-expanded=false]):has(details:not([open]):not([hidden])) .photoAssignment{grid-column:2;grid-row:2;border-top:1px solid var(--line);min-width:0}
+ .photoPick:has(.photoAssignment>[data-pick=find][aria-expanded=false]):has(details:not([open]):not([hidden])) .photoAssignment>.link[data-pick=find]{justify-content:flex-end;text-align:right;min-width:0}
+}

@@ -201,3 +201,35 @@ button[data-a^=privacy-].quiet{min-height:44px;color:var(--muted);display:block;
 .bulkConfirm .danger{width:100%;min-height:50px}
 @media(max-width:360px){.heading:has([data-a=multi-open]) h1{font-size:27px}.page .heading>span{font-size:12px}.heading [data-a=multi-open]{width:37px}.bulkGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* One actionable banner at a time. A confirmation with Undo takes priority.
+   When it disappears the update is visible, followed by the unread note. */
+body:has(> #notice.show) .newVersion,
+body:has(> #notice.show) #chat-arrival,
+body:has(> .newVersion) #chat-arrival,
+body.modal .newVersion{display:none}
+[data-a=keepScreen]{min-height:44px;font-size:15px;line-height:1.35;padding:10px 14px}
+
+
+.localVault{display:grid;gap:20px}
+.localVault .group,.localVault .primary,.localVault .row,.localVault h3,.localVault p{margin:0}
+.localVault .group{overflow:hidden}
+.vaultSummary,.vaultAwake{display:flex;align-items:center;gap:13px;padding:15px 16px}
+.vaultSummary>.ico,.vaultAwake>.ico{width:21px;height:21px;flex:none;color:var(--blue)}
+.vaultSummary strong{font-size:16px;font-weight:590}
+.vaultSummary p,.vaultAwake p{font-size:13px;color:var(--muted);line-height:1.4}
+.vaultSummary p{margin-top:4px}
+.vaultSummary+.row{border-top:1px solid var(--line)}
+.vaultAwake{padding-block:7px;border-top:1px solid var(--line)}
+.vaultAwake [data-a=keepScreen]{padding:8px 0;margin:0;text-align:left;font-size:16px;font-weight:520}
+.vaultAwake p:not(:empty){margin:-3px 0 9px}
+.vaultBackup{display:grid;gap:10px}
+.vaultBackup h3{font-size:19px;font-weight:650;color:var(--ink);letter-spacing:-.35px;text-transform:none}
+.vaultBackup p{font-size:15px;color:var(--muted);line-height:1.4}
+.vaultBackup .row{border-radius:17px}
+.vaultFooter{text-align:center;display:grid;justify-items:center;gap:3px}
+.vaultFooter .quiet{font-size:14px;min-height:44px}
+.vaultCheck{display:grid;gap:12px;justify-items:center;padding:18px 6px}
+.vaultCheck progress{height:8px;width:100%;accent-color:var(--ink)}
+.vaultCheck p{font-variant-numeric:tabular-nums}
+

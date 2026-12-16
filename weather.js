@@ -1,4 +1,4 @@
-import {day,shift} from './local.js?opa=1613c7d426b80b87';
+import {day,shift} from './local.js?opa=2b748f661ed4248b';
 const hour=36e5;
 const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const error=()=>Error('Prévisions indisponibles. Tu peux saisir la température.');
