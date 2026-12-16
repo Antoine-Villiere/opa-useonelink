@@ -1,9 +1,9 @@
-import {esc as e,styles,categories,clean} from './local.js';
-import {thumbnail,media,asDataURL} from './vault.js';
-import {readCode,productCode,sameCode} from './read-code.js';
-import {turntable} from './turntable.js';
-import {startVision} from './vision.js';
-import {accessText,availability,identify} from './intelligence.js';
+import {esc as e,styles,categories,clean} from './local.js?opa=83676b0406969305';
+import {thumbnail,media,asDataURL} from './vault.js?opa=83676b0406969305';
+import {readCode,productCode,sameCode} from './read-code.js?opa=83676b0406969305';
+import {turntable} from './turntable.js?opa=83676b0406969305';
+import {startVision} from './vision.js?opa=83676b0406969305';
+import {accessText,availability,identify} from './intelligence.js?opa=83676b0406969305';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
 export async function signature(file){

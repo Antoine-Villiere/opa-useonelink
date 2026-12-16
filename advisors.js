@@ -1,8 +1,8 @@
-import {icon} from './icons.js';
-import {esc as e,day} from './local.js';
-import {account} from './account.js';
-import {analyse,recordDate} from './wardrobe-talk.js';
-import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js';
+import {icon} from './icons.js?opa=83676b0406969305';
+import {esc as e,day} from './local.js?opa=83676b0406969305';
+import {account} from './account.js?opa=83676b0406969305';
+import {analyse,recordDate} from './wardrobe-talk.js?opa=83676b0406969305';
+import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=83676b0406969305';
 const modes={
  compose:['Composer','Déjeuner pro, un peu de couleur…','Chercher une tenue'],
  record:['J’ai porté','Chino beige, pull gris et bottines…','Retrouver mes pièces'],

@@ -1,7 +1,7 @@
 // Runs in a short-lived, offline worker. Only day + occasion leave this process.
-import ICAL from './ical.min.js';
-import {eventStyle} from './stylist.js';
-import {day,shift} from './local.js';
+import ICAL from './ical.min.js?opa=83676b0406969305';
+import {eventStyle} from './stylist.js?opa=83676b0406969305';
+import {day,shift} from './local.js?opa=83676b0406969305';
 
 const priority=['casual','sport','bureau','chic'];
 const pad=n=>String(n).padStart(2,'0');
