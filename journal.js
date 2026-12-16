@@ -1,5 +1,5 @@
-import {clean,esc as e,day,shift,uid} from './local.js?opa=5899d3cecf24aa29';
-import {icon} from './icons.js?opa=5899d3cecf24aa29';
+import {clean,esc as e,day,shift,uid} from './local.js?opa=93383c829c219496';
+import {icon} from './icons.js?opa=93383c829c219496';
 export function journalEditor({sheet,btn,row,pic,gallery,records,items,find,save,friends,versions=()=>[]}){
  let draft,replace='',choice='',q='',saving=false;
  const button=(a,label,html,id='',cls='jr-icon')=>btn('jr-'+a,label,html,cls,id);

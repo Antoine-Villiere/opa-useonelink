@@ -141,6 +141,40 @@ async function putOne(table,key,value){
   if(now!==generation)throw error();
  }
 }
+// Derived only from a confirmed local photo. This disposable index is scoped
+// to one vault and one model revision, and is excluded from all exports.
+const visualKey=hash=>'match:5b2301fc:1:'+hash;
+const usable=d=>d instanceof Float32Array&&d.length===512&&d.every(Number.isFinite);
+export async function visualIndex(owner,hashes){
+ const out=new Map();
+ if(!db||owner!==generation)return out;
+ const keys=[...new Set(hashes.filter(k=>digestPattern.test(k)))];
+ try{
+  for(let start=0;start<keys.length;start+=96){
+   if(!db||owner!==generation)return new Map();
+   const cache=db.transaction('cache').objectStore('cache');
+   await Promise.all(keys.slice(start,start+96).map(async hash=>{
+    const entry=await request(cache.get(visualKey(hash)));
+    if(usable(entry))out.set(hash,entry);
+   }));
+  }
+ }catch{return new Map()}
+ return owner===generation?out:new Map();
+}
+export function indexPhotos(owner,records){
+ if(!db||owner!==generation||!records.length)return Promise.resolve();
+ return new Promise(resolve=>{
+  // Failure to populate an optional cache must never roll back an edit.
+  try{
+   const tx=db.transaction('cache','readwrite');
+   tx.oncomplete=tx.onabort=()=>resolve();
+   const cache=tx.objectStore('cache');
+   for(const [hash,vector] of records){
+    if(digestPattern.test(hash)&&usable(vector))cache.put(vector,visualKey(hash));
+   }
+  }catch{resolve()}
+ });
+}
 export function rememberForecast(value){
  if(!db)return Promise.reject(error());
  const tx=db.transaction('cache','readwrite');

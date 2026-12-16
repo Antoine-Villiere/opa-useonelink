@@ -95,3 +95,34 @@ label.manyPhotos{width:100%;padding:11px 14px;border-radius:16px;border:0;backgr
 .samePhoto label.check{display:flex;width:100%;align-items:center;font-size:15px;min-height:52px;margin:0}
 .samePhoto span{overflow-wrap:anywhere;min-width:0}
 .samePhoto small{display:block;font-size:13px;color:var(--muted);font-weight:460}
+
+.photoAssignment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:0 4px}
+.photoAssignment [hidden]{display:none!important}
+.photoAssignment>.link{font-weight:560;padding:6px 5px;min-height:44px;font-size:14px;width:auto;text-align:left;overflow-wrap:anywhere}
+.photoAssignment>.link[data-pick=new]{color:var(--muted);text-align:right}
+.photoAssignment>.link[data-pick=find]:has(+[hidden]){grid-column:1/-1;text-align:left}
+.photoFolder,[data-attached]{grid-column:1/-1;min-width:0;padding:8px;background:var(--bg);border-radius:16px;margin:3px 0 8px}
+.photoFolder input{width:100%;padding:10px 12px;min-height:44px}
+.folderResults{max-height:clamp(160px,34dvh,320px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin}
+.folderResults button[data-target-id],[data-attached]{text-align:left;display:grid;width:100%;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:10px;padding:10px 5px;line-height:1.25;font-weight:555;font-size:14px;overflow-wrap:anywhere}
+.folderResults button+button{border-top:1px solid var(--line)}.folderResults .fine{margin:12px}
+.folderResults small,[data-attached] small{display:block;color:var(--muted);font-size:13px;line-height:1.3;font-weight:430;margin-top:4px}
+.photoAssignment .smallArt{width:42px;height:48px;display:grid;place-items:center;background:var(--card);border-radius:10px}
+.photoAssignment .smallArt svg{color:var(--blue);width:22px;height:22px}
+.photoAssignment [data-attached]{background:var(--ice);padding:10px}
+.photoPick:has(.photoAssignment) details{margin:0;border-top:1px solid var(--line)}
+
+.photoPick details[hidden]{display:none!important}
+.photoAssignment .smallArt img{width:100%;height:100%;object-fit:contain;min-width:0;max-height:48px;border-radius:10px;background:white}
+.photoAssignment button[data-pick=more]{min-height:44px;display:block;width:100%;text-align:center}
+.photoPick:has([data-attached]:not([hidden])) .photoHead em{display:none}
+.photoPick:has([data-attached]:not([hidden])) .photoHead small{display:none}
+.photoPick:has([data-attached]:not([hidden])) .photoHead b{color:var(--muted);font-size:14px}
+.photoPick .photoAssignment input[type=search]{font-size:16px}
+
+[data-theme] .photoAssignment .smallArt:has(>svg){background:var(--art);color:var(--ink)}
+.photoAssignment .smallArt svg.ico{position:static;inset:auto;width:22px;height:22px;color:var(--ink)}
+.photoAssignment .folderResults :is(button,span){min-width:0;overflow-wrap:anywhere}
+.photoAssignment input[type=search]::placeholder{color:var(--muted);opacity:1}
+
+#editor[data-written] [data-a=pt-compare], #editor:has([data-manual]) [data-a=pt-compare]{display:none}

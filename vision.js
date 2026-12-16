@@ -1,4 +1,4 @@
-import {media,checkedImage,thumbnail} from './vault.js?opa=5899d3cecf24aa29';
+import {media,checkedImage,thumbnail,version,indexPhotos,visualIndex} from './vault.js?opa=93383c829c219496';
 
 const errors={
  size:'Fichier incomplet. Relance la préparation avec une connexion stable.',
@@ -54,6 +54,63 @@ export async function modelPixels(reference){
  }catch{throw Error(errors.image)}
  finally{URL.revokeObjectURL(url);canvas.width=canvas.height=1}
 }
+// Keep vectors off item records. Read a derived local cache only for active
+// items whose photo version is unchanged. No cross-profile lookup.
+const observed=new WeakMap();
+const inputOf=i=>i.sourceHash||i.imageHash;
+function bind(info){
+ const {descriptor,...visible}=info;
+ if(info.isPiece&&descriptor instanceof Float32Array&&descriptor.length===512)
+  observed.set(visible,{owner:version(),descriptor});
+ return visible;
+}
+export function retainObservation(item,info){
+ const ref=observed.get(info);
+ if(!ref||ref.owner!==version()||!inputOf(item))return;
+ observed.set(item,{...ref,hash:inputOf(item)});
+}
+export function affinity(a,b){
+ const x=observed.get(a),y=observed.get(b);
+ if(!x||!y||x.owner!==version()||y.owner!==x.owner||x.hash!==inputOf(a)||y.hash!==inputOf(b))return 0;
+ let dot=0;
+ for(let i=0;i<512;i++)dot+=x.descriptor[i]*y.descriptor[i];
+ return Number.isFinite(dot)?Math.min(1,dot):0;
+}
+export function rememberMatches(items){
+ const owner=version(),rows=[];
+ for(const item of items){
+  const ref=observed.get(item);
+  if(ref&&ref.owner===owner&&ref.hash&&ref.hash===inputOf(item))rows.push([ref.hash,ref.descriptor]);
+ }
+ return indexPhotos(owner,rows);
+}
+export async function recallMatches(items,valid=()=>true){
+ const owner=version(),todo=items.filter(i=>{
+  const ref=observed.get(i);
+  return inputOf(i)&&(!ref||ref.owner!==owner||ref.hash!==inputOf(i));
+ });
+ if(!todo.length||!valid())return;
+ const rows=await visualIndex(owner,todo.map(inputOf));
+ if(owner!==version()||!valid())return;
+ for(const item of todo){
+  const hash=inputOf(item),descriptor=rows.get(hash);
+  if(descriptor)observed.set(item,{hash,descriptor,owner});
+ }
+}
+// This threshold triggers a request for review only. Similar items may be
+// different sizes, cuts or shades. Two close neighbours are labelled as such.
+export function resemble(source,items){
+ if(!source.isPiece)return;
+ let score=0,next=0,winner;
+ for(const item of items){
+  if(item.category!==source.category)continue;
+  const value=affinity(item,source);
+  if(value>score){next=score;score=value;winner=item}
+  else if(value>next)next=value;
+ }
+ const margin=score-next;
+ if(score>=.93||score>=.88&&margin>=.05)return {id:winner.id,name:winner.name,ambiguous:margin<.04};
+}
 export function localWorker(){
  let worker,job;
  const close=()=>{worker?.terminate();worker=null;job?.()};
@@ -71,13 +128,13 @@ export function localWorker(){
    const timer=setTimeout(()=>fail('file'),150000);
    job=cancel;signal?.addEventListener('abort',cancel,{once:true});
    try{
-    worker??=new Worker(new URL('./vision-worker.js?opa=5899d3cecf24aa29',import.meta.url),{type:'module',name:'opa-vision'});
+    worker??=new Worker(new URL('./vision-worker.js?opa=93383c829c219496',import.meta.url),{type:'module',name:'opa-vision'});
     worker.onerror=e=>{e.preventDefault();fail('engine')};
     worker.onmessageerror=()=>fail('engine');
     worker.onmessage=({data})=>{
      if(Number.isFinite(data?.progress))return progress?.(data.progress);
      if(packet.init&&data?.ready===true)return done(null,true);
-     if(!packet.init&&typeof data?.info?.isPiece==='boolean')return done(null,data.info);
+     if(!packet.init&&typeof data?.info?.isPiece==='boolean')return done(null,bind(data.info));
      fail(data?.failure);
     };
     worker.postMessage(packet,packet.pixels?[packet.pixels.buffer]:[]);

@@ -1,8 +1,8 @@
-import {esc as e,clean} from './local.js?opa=5899d3cecf24aa29';
-import {icon} from './icons.js?opa=5899d3cecf24aa29';
-import {media,version} from './vault.js?opa=5899d3cecf24aa29';
-import {localWorker} from './vision.js?opa=5899d3cecf24aa29';
-import {knownPrints,similar} from './piece-tools.js?opa=5899d3cecf24aa29';
+import {esc as e,clean} from './local.js?opa=93383c829c219496';
+import {icon} from './icons.js?opa=93383c829c219496';
+import {media,version} from './vault.js?opa=93383c829c219496';
+import {localWorker,retainObservation,rememberMatches} from './vision.js?opa=93383c829c219496';
+import {knownPrints,similar} from './piece-tools.js?opa=93383c829c219496';
 
 const lengths={size:64,material:256,fit:160,brand:100};
 const labels={color:'Couleur',features:'Détails',material:'Matière',fit:'Coupe',size:'Taille',brand:'Marque'};
@@ -108,6 +108,7 @@ export function readCloset({get,btn,sheet,pic,commit}){
       info=await worker.identify(file,signal);
       if(!valid(job))return;
       if(info.isPiece){
+       retainObservation(item,info);
        analysed++;
        if(info.category!==item.category)ambiguous.push(item);
       }else unsure.push(item);
@@ -117,6 +118,8 @@ export function readCloset({get,btn,sheet,pic,commit}){
     if(Object.keys(options).length)job.proposals.push({item,options,info});
     panel.querySelector('progress').value=index+1;
    }
+   if(!valid(job))return;
+   await rememberMatches(state.items);
    if(!valid(job))return;
    const indexById=new Map(state.items.map((item,i)=>[item.id,i]));
    const group=(title,values,key='')=>values.length?`<details class="readGroup"><summary>${title} · ${values.length}</summary>

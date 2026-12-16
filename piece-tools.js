@@ -1,10 +1,10 @@
-import {esc as e,styles,categories,clean} from './local.js?opa=5899d3cecf24aa29';
-import {thumbnail,media,asDataURL,version} from './vault.js?opa=5899d3cecf24aa29';
-import {readCode,productCode,sameCode} from './read-code.js?opa=5899d3cecf24aa29';
-import {turntable} from './turntable.js?opa=5899d3cecf24aa29';
-import {parseLabel} from './receipt-lines.js?opa=5899d3cecf24aa29';
-import {startVision} from './vision.js?opa=5899d3cecf24aa29';
-import {accessText,availability,identify} from './intelligence.js?opa=5899d3cecf24aa29';
+import {esc as e,styles,categories,clean} from './local.js?opa=93383c829c219496';
+import {thumbnail,media,asDataURL,version} from './vault.js?opa=93383c829c219496';
+import {readCode,productCode,sameCode} from './read-code.js?opa=93383c829c219496';
+import {turntable} from './turntable.js?opa=93383c829c219496';
+import {parseLabel} from './receipt-lines.js?opa=93383c829c219496';
+import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=93383c829c219496';
+import {accessText,availability,identify} from './intelligence.js?opa=93383c829c219496';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
 export async function signature(file){
@@ -53,7 +53,8 @@ export async function knownPrints(items,valid=()=>true,onprogress=()=>{}){
  }
  return owner===version()&&valid()?out:[];
 }
-export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}){
+export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto,mode=()=>''}){
+ let observedPhoto=null,candidate=null;
  let previousValues,alternates,controller,lastStudio=false,pendingKey='',scan,view,choice='',proposal='',note='';
  const form=()=>document.querySelector('#editor');
  const value=()=>Object.fromEntries(new FormData(form()));
@@ -75,7 +76,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
      `<span class="thumb"><img data-asset="${e(hash)}" alt=""></span>${hash===i.sourceHash?'Original':'Version '+(n+Number(hashes[0]!==i.sourceHash))}`,'tile',hash)).join('')}</div>
     <small>Sélectionne une image pour la prévisualiser. Ta fiche changera uniquement à l’enregistrement.</small></details>`:''}`;
  }
- function clear(){previousValues=alternates=null;controller?.abort();controller=null;pendingKey=proposal=note=choice='';lastStudio=false;scan=null;view?.();view=null}
+ function clear(){observedPhoto=candidate=null;previousValues=alternates=null;controller?.abort();controller=null;pendingKey=proposal=note=choice='';lastStudio=false;scan=null;view?.();view=null}
  function start(i){clear();lastStudio=!!i.studio;pendingKey=i.fingerprint||'';proposal=i.proposal||'';note=i.photoReview||''}
  function compare(i){
   if(!proposal||!i.previous?.includes(proposal))return;
@@ -117,7 +118,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
  async function check(file,auto=false){
   cancelIdentify();
   const f=form();
-  scan=null;lastStudio=false;setPrompt();pendingKey='';choice='';endReview();
+  scan=null;observedPhoto=candidate=null;lastStudio=false;setPrompt();pendingKey='';choice='';endReview();
   const fingerprint=await signature(file);
   const valid=()=>f?.isConnected&&file===source();
   if(!valid())return;
@@ -128,8 +129,14 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
   if(!valid())return;
   setPrompt();
   const other=prints.find(i=>similar(i.key,pendingKey));
+  if(other&&mode()==='vision'&&!f.dataset.id)return compareCandidate(f,other,null);
   if(other)setPrompt(`<b>Photo proche de ${e(other.name)}</b><p>Vérifie si c’est la même pièce avant de l’ajouter.</p>${btn('pt-existing','Ouvrir la fiche existante','Ouvrir la fiche','quiet',other.id)}${btn('pt-skip','Ce sont deux pièces différentes','Pièces distinctes','quiet')}`);
   else if(auto&&file===source())void recognise(f,true,mode()==='vision');
+ }
+ function compareCandidate(f,match,info){
+  candidate={candidate:match,photo:source(),info};
+  const title=match.ambiguous?'Plusieurs pièces ressemblent à cette photo.':'Photo proche de « '+match.name+' »';
+  setPrompt(`<b>${e(title)}</b><p>Vérifie la fiche avant de créer une nouvelle pièce.</p>${btn('pt-compare','Comparer avec mon dressing','Comparer les fiches','primary')}${btn('pt-different','Il s’agit d’une autre pièce','C’est une autre pièce','quiet')}`);
  }
  async function label(input,file){
   cancelIdentify();scan=null;
@@ -155,7 +162,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
    if(!valid())return;
    if(!code){
     progress('Recherche des indications imprimées…');
-    const {readReceipt}=await import('./receipt-reader.js?opa=5899d3cecf24aa29');
+    const {readReceipt}=await import('./receipt-reader.js?opa=93383c829c219496');
     if(!valid())return;
     const result=await readReceipt(file,signal,progress,true);
     if(!valid())return;
@@ -225,6 +232,15 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
    }):await identify(photo,'',job.signal);
    if(!valid())return;
    if(!info.isPiece){setPrompt('Pièce non identifiable. Essaie une vue dégagée.');return}
+   if(device){
+    observedPhoto={info,photo};
+    if(!f.dataset.id&&source()&&mode()==='vision'){
+     await recallMatches(items(),valid);
+     if(!valid())return;
+     const match=resemble(info,items());
+     if(match)return compareCandidate(f,match,info);
+    }
+   }
    proposals(f,info,device);
 
   }catch(error){if(valid())setPrompt(e(error.message||'Identification indisponible.'))}
@@ -236,6 +252,15 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
   switch(a){
    case 'pt-stop':cancelIdentify();return setPrompt('Lecture arrêtée. Ta fiche est inchangée.');
    case 'pt-skip':scan=null;return setPrompt();
+   case 'pt-compare':
+    if(!candidate||f.dataset.id||candidate.photo!==source())return;
+    if(f.dataset.written||f.querySelector('[data-manual]'))throw Error('Ta saisie est conservée. Distingue cette pièce ou annule ta saisie pour comparer.');
+    return comparePhoto(f,candidate);
+   case 'pt-different':{
+    const info=candidate?.info;
+    candidate=null;
+    return info?proposals(f,info,true):setPrompt('Nouvelle pièce. Tu peux renseigner la fiche ou lancer l’identification.');
+   }
    case 'pt-existing':if(find(id))return edit(find(id));return;
    case 'pt-identify':if(!controller)return process(f);return;
    case 'pt-read':void recognise(f);return;
@@ -296,6 +321,11 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
   }
  }
  function data(){return {fingerprint:pendingKey,studio:lastStudio,proposal,photoReview:note}}
+ function remembered(item){
+  if(!observedPhoto||observedPhoto.photo!==reference())return;
+  retainObservation(item,observedPhoto.info);
+  return rememberMatches([item]);
+ }
  function chosen(){return choice}
- return {data,chosen,action,controls,clear,start,check,label,cancelIdentify};
+ return {data,chosen,remembered,action,controls,clear,start,check,label,cancelIdentify};
 }

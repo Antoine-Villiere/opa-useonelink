@@ -91,7 +91,10 @@ function classify(features){
  const names=name==='Jogging'?['Pantalon',name]:[name];
  if(alt.word[0]&&top.score-alt.score<.017&&!names.includes(alt.word[0]))names.push(alt.word[0]);
  const other=names.slice(1).map(n=>labels.find(([a])=>a===n)).filter(Boolean);
- return {isPiece:true,name:names[0],category,color,features:traitsFound.join(' · '),margin:top.score-alt.score,match:top.score-reject.score,
+ // A normalized descriptor travels only to the originating tab. It never
+ // enters a garment, a backup, or a remote request.
+ const descriptor=Float32Array.from(features,x=>x/norm);
+ return {isPiece:true,descriptor,name:names[0],category,color,features:traitsFound.join(' · '),margin:top.score-alt.score,match:top.score-reject.score,
   alternate:other,otherColor:colors[0].score-colors[1].score<.013?colors[1].word:'',
   uncertain:top.score-alt.score<.009||top.score<.213};
 }

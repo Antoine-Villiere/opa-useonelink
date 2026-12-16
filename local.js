@@ -1,4 +1,4 @@
-import {readRules,trouserLimit} from './stylist.js?opa=5899d3cecf24aa29';
+import {readRules,trouserLimit} from './stylist.js?opa=93383c829c219496';
 export const categories = {top:'Hauts',bottom:'Bas',outer:'Vestes',dress:'Robes',shoes:'Chaussures',accessory:'Accessoires'};
 export const styles = {casual:'Décontracté',bureau:'Bureau',chic:'Habillé',sport:'Sport'};
 export const seasons={spring:'Printemps',summer:'Été',autumn:'Automne',winter:'Hiver'};
@@ -24,7 +24,7 @@ export const demo=[
  ['Chemise','top','Blanc','chic']
 ].map(([name,category,color,style],i)=>({name,category,color,style,id:'d'+i,notes:'',brand:'',seasons:[],size:'',image:'',available:true}));
 const newData=()=>({items:[],history:[],trash:[],likes:[],contexts:{},demoHistory:[],demoLikes:[],started:false,theme:'system',format:'opa-1'});
-import {readProfile,storeProfile} from './vault.js?opa=5899d3cecf24aa29';
+import {readProfile,storeProfile} from './vault.js?opa=93383c829c219496';
 export async function load(scope=''){
  return {...newData(),...await readProfile(scope)};
 }

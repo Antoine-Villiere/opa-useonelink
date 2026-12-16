@@ -1,9 +1,10 @@
-import {esc as e,categories,uid} from './local.js?opa=5899d3cecf24aa29';
-import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=5899d3cecf24aa29';
-import {signature,similar,knownPrints} from './piece-tools.js?opa=5899d3cecf24aa29';
-import {localWorker} from './vision.js?opa=5899d3cecf24aa29';
-import {infer} from './stylist.js?opa=5899d3cecf24aa29';
-import {icon} from './icons.js?opa=5899d3cecf24aa29';
+import {esc as e,categories,uid,clean} from './local.js?opa=93383c829c219496';
+import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=93383c829c219496';
+import {signature,similar,knownPrints} from './piece-tools.js?opa=93383c829c219496';
+import {localWorker,affinity,retainObservation,rememberMatches,recallMatches,resemble} from './vision.js?opa=93383c829c219496';
+import {matchesPiece} from './selection.js?opa=93383c829c219496';
+import {infer} from './stylist.js?opa=93383c829c219496';
+import {icon} from './icons.js?opa=93383c829c219496';
 
 export const multiButton=()=>`<label class="scan-qr manyPhotos">${icon('photo')} Plusieurs photos
  <input type="file" id="many-photos" accept="image/*" multiple class="visually" aria-label="Ajouter plusieurs photos"></label>`;
@@ -15,7 +16,112 @@ export function copyIndex(items){
  for(const i of items)for(const key of photoHashes(i))if(!map.has(key))map.set(key,i);
  return map;
 }
-function tile(i,n){
+
+// The camera never decides that two garments are one. Neighbours are shown
+// for comparison. Only a user selection can associate an original with a row.
+const normalized=value=>clean(value).replace(/['’&]/g,'').replace(/[\W_]+/g,' ').trim();
+export function photoMatches(items,info,query='',suggested=''){
+ const matches=matchesPiece(query);
+ const word=normalized(info.name),tone=normalized(info.color).split(' ')[0];
+ return items.filter(matches).map(item=>{
+  let rank=0;
+  const label=normalized([item.name,item.model,item.aliases].join(' '));
+  const color=normalized(item.color);
+  if(item.id===suggested)rank+=120;
+  if(info.isPiece){
+   if(item.category===info.category)rank+=10;
+   if(word&&(' '+label+' ').includes(' '+word+' '))rank+=13;
+   if(tone&&color.split(' ').includes(tone))rank+=8;
+   if(!item.imageHash&&!item.sourceHash&&item.category===info.category)rank+=6;
+   const similarity=affinity(item,info);
+   if(similarity>.8)rank+=15+220*(similarity-.8);
+  }
+  return {item,rank};
+ }).sort((a,b)=>b.rank-a.rank).map(x=>x.item);
+}
+function closest(source,items,prints,key){
+ const near=prints.find(v=>similar(key,v.key));
+ return near||resemble(source,items);
+}
+function folder(enabled){
+ return enabled?`<div class="photoAssignment">
+    <button type="button" class="link" data-pick="find" aria-expanded="false">Fiche existante</button>
+    <button type="button" class="link" data-pick="new" hidden>Nouvelle pièce</button>
+    <div class="photoFolder" hidden>
+     <input type="search" maxlength="100" autocomplete="off" data-match placeholder="Nom, marque, taille…" aria-label="Rechercher une fiche">
+     <div class="folderResults"></div>
+    </div>
+    <div data-attached hidden></div>
+  </div>`:'';
+}
+export function linkExtra(item,hash){
+ if(photoHashes(item).includes(hash))throw Error('Photo déjà enregistrée.');
+ if((item.previous||[]).length>=512)throw Error('Cette fiche contient déjà 512 versions.');
+ return {...item,previous:[...(item.previous||[]),hash]};
+}
+function attachments(form,job,{get,pic,update}){
+ const rowOf=card=>job.rows[Number(card.dataset.slot)];
+ const folderOf=card=>card.querySelector('.photoFolder');
+ const status=()=>form.querySelector('.msg').textContent='';
+ const resetQuery=card=>folderOf(card).querySelector('[data-match]').value='';
+ function results(card,limit=6){
+  const container=folderOf(card),row=rowOf(card),term=container.querySelector('[data-match]').value;
+  const list=photoMatches(get().items,row.info,term,row.suggested);
+  const each=item=>{
+   const summary=[item.brand,item.color,item.size].filter(Boolean).join(' · ');
+   return `<button type="button" data-pick="link" data-target-id="${e(item.id)}"><span class="smallArt">${item.imageHash?pic(item):icon('photo')}</span>
+    <span>${e(item.name)}<small>${e(summary)}${item.imageHash?'':(summary?' · ':'')+'Sans photo'}</small></span></button>`;
+  };
+  const results=container.querySelector('.folderResults');
+  if(limit===6)results.scrollTop=0;
+  results.innerHTML=(list.length?list.slice(0,limit).map(each).join(''):'<p class="fine">Aucune fiche trouvée. Essaie un autre nom.</p>')+
+   (list.length>limit?`<button type="button" class="link" data-pick="more" data-limit="${limit+15}">Voir plus</button>`:'');
+ }
+ function expand(card,open){
+   const container=folderOf(card),find=card.querySelector('[data-pick=find]');
+   find.setAttribute('aria-expanded',String(open));
+   find.textContent=open?'Fermer la liste':rowOf(card).linked?'Changer de fiche':'Fiche existante';
+   container.hidden=!open;
+   if(open){results(card);container.scrollIntoView({block:'nearest'})}
+   else container.querySelector('.folderResults').replaceChildren();
+ }
+ function assign(card,linked){
+  const row=rowOf(card),box=card.querySelector('[data-attached]'),desc=card.querySelector('details');
+  if(!!linked&&!row.linked)row.beforeLink=card.querySelector('[data-choose]').checked;
+  row.linked=linked;
+  desc.hidden=!!linked;
+  if(linked)desc.open=false;
+  card.querySelector('[data-pick=new]').hidden=!linked;
+  card.querySelector('[data-choose]').checked=linked?true:!!row.beforeLink;
+  box.hidden=!linked;
+  box.innerHTML=linked?`<span class="smallArt">${linked.imageHash?pic(linked):icon('check')}</span>
+   <span><strong>${e(linked.name)}</strong><small data-purpose></small></span>`:'';
+  expand(card,false);resetQuery(card);status();update(form);
+ }
+ form.addEventListener('input',ev=>{
+  if(ev.target.hasAttribute('data-match'))results(ev.target.closest('article'));
+ });
+ form.addEventListener('keydown',ev=>{
+  if(ev.target.hasAttribute('data-match')&&ev.key==='Enter')ev.preventDefault();
+ });
+ form.addEventListener('click',ev=>{
+  const el=ev.target.closest('[data-pick]');if(!el||el.disabled||!form.isConnected||job.controller.signal.aborted)return;
+  const card=el.closest('article');
+  switch(el.dataset.pick){
+   case 'find':return expand(card,folderOf(card).hidden);
+   case 'more':return results(card,Number(el.dataset.limit));
+   case 'new':return assign(card,null);
+   case 'link':{
+    const item=get().items.find(i=>i.id===el.dataset.targetId);
+    if(item)assign(card,item);
+    else form.querySelector('.msg').textContent='Fiche introuvable. Relance la sélection.';
+   }
+  }
+ });
+ return card=>expand(card,true);
+}
+
+function tile(i,n,canLink){
  const {info,preview,warning,keep}=i;
  const details=info.isPiece?[info.color,info.features].filter(Boolean).join(' · '):'Précise le nom et la catégorie';
  return `<article class="photoPick" data-slot="${n}">
@@ -24,6 +130,7 @@ function tile(i,n){
   <img src="${preview}" alt="" loading="lazy">
   <span><b>${e(info.name||'À identifier')}</b><small>${e(details)}</small><em>${e(warning)}</em></span>
  </label>
+ ${folder(canLink)}
  <details><summary>${info.isPiece?'Modifier':'Compléter la fiche'}</summary>
  ${label('name','Nom',info.name||'',130)}
  <div class="pair"><label>Catégorie<select data-field="category">
@@ -31,6 +138,7 @@ function tile(i,n){
   ${Object.entries(categories).map(([k,name])=>`<option value="${k}" ${k===info.category?'selected':''}>${name}</option>`).join('')}
  </select></label>${label('color','Couleur',info.color||'')}</div>
  <div class="pair">${label('brand','Marque','',100)}${label('size','Taille','',64)}</div>
+ <div class="pair">${label('material','Matière','',256)}${label('fit','Coupe','',160)}</div>
  <label>Détails visuels<textarea data-field="features" rows="2" maxlength="310">${e(info.features||'')}</textarea></label>
  <label>Mon commentaire<textarea data-field="notes" rows="2" maxlength="4000"></textarea></label>
  </details></article>`;
@@ -40,9 +148,10 @@ export function asPiece(fields,fingerprint){
  const name=take('name',130),category=fields.category;
  if(!name||!Object.hasOwn(categories,category))throw Error('Vérifie le nom et la catégorie.');
  const notes=take('notes',4000),color=take('color',80);
- const features=take('features',310),hints=infer([name,notes,color,features].join(' '));
+ const features=take('features',310),material=take('material',256),fit=take('fit',160);
+ const hints=infer([name,notes,color,features,material,fit].join(' '));
  return {id:uid(),name,color,notes,features,category,fingerprint,
-  brand:take('brand',100),size:take('size',64),material:'',fit:'',sku:'',
+  brand:take('brand',100),size:take('size',64),material,fit,sku:'',
   style:hints.style||'',seasons:hints.seasons||[],favorite:false,available:true,
   provenance:'Photo ajoutée sur cet appareil.'};
 }
@@ -51,7 +160,7 @@ const aborted=()=>new DOMException('Annulé','AbortError');
 
 // A batch stays in volatile memory until explicit confirmation. Full images
 // are decoded sequentially, with only small thumbnails retained for review.
-export function batchPhotos({get,sheet,btn,commit}){
+export function batchPhotos({get,sheet,btn,pic,commit}){
  let active,committing=false;
  const clear=()=>{active?.controller.abort();active=null};
  const check=task=>{
@@ -61,24 +170,34 @@ export function batchPhotos({get,sheet,btn,commit}){
   const n=form.querySelectorAll('[data-choose]:checked').length;
   const button=form.querySelector('[type=submit]');
   button.disabled=n===0;
-  button.textContent=n?'Ajouter '+plural(n):'Sélectionne tes pièces';
+  const links=[...form.querySelectorAll('[data-choose]:checked')].filter(x=>active.rows[Number(x.closest('article').dataset.slot)].linked);
+  const attached=links.length,used=new Set();
+  for(const card of form.querySelectorAll('article')){
+   const target=active.rows[Number(card.dataset.slot)].linked;
+   if(!target)continue;
+   const selected=card.querySelector('[data-choose]').checked;
+   const extra=target.imageHash||target.sourceHash||used.has(target.id);
+   card.querySelector('[data-purpose]').textContent=!selected?'Photo non sélectionnée':extra?'Vue en plus · Photo principale conservée':'Photo principale · Détails conservés';
+   if(selected)used.add(target.id);
+  }
+  button.textContent=attached?(attached===n?'Associer '+plural(n,'photo'):'Ajouter '+plural(n-attached)+' · Associer '+plural(attached,'photo')):n?'Ajouter '+plural(n):'Sélectionne tes pièces';
   const toggle=form.querySelector('[data-a="batch-toggle"]'),all=[...form.querySelectorAll('[data-choose]')];
   const label=n?'Tout décocher':'Cocher les propositions';
   toggle.textContent=label;toggle.setAttribute('aria-label',label);
-  toggle.disabled=!n&&!active.rows.some(x=>x.keep);
+  toggle.disabled=!n&&!active.rows.some(x=>x.keep||x.linked);
   form.querySelector('output').textContent=n+' / '+all.length;
  };
  function toggle(){
   const f=active?.panel;
   if(!f?.isConnected||f.id!=='photo-results'||committing)return;
   const reset=!!f.querySelector('[data-choose]:checked');
-  for(const [n,ch] of f.querySelectorAll('[data-choose]').entries())ch.checked=!reset&&active.rows[n].keep;
+  for(const [n,ch] of f.querySelectorAll('[data-choose]').entries())ch.checked=!reset&&!!(active.rows[n].keep||active.rows[n].linked);
   update(f);
  }
- async function start(input){
-  if(!input?.isConnected||!input.files?.length||get()?.assistantMode!=='vision')return;
-  if(input.closest('#editor')?.dataset.changed){input.value='';throw Error('Enregistre d’abord ta pièce. Ta saisie est conservée.')}
-  const files=[...input.files];input.value='';
+ async function start(input,compare=null){
+  if(!input?.isConnected||!(compare?.photo||input.files?.length)||get()?.assistantMode!=='vision')return;
+  if(!compare&&input.closest('#editor')?.dataset.changed){input.value='';throw Error('Enregistre d’abord ta pièce. Ta saisie est conservée.')}
+  const files=compare?[compare.photo]:[...input.files];if(!compare)input.value='';
   clear();
   sheet('Mes photos',`<div class="localChoice aiProgress" id="batch-load">
    <h2>${icon('spark')} Mes nouvelles pièces</h2>
@@ -107,17 +226,19 @@ export function batchPhotos({get,sheet,btn,commit}){
     finally{panel.querySelector('progress').value=pos+1}
     check(job);
     if(!possible){
+     await recallMatches(get().items,()=>active===job&&panel.isConnected);
+     check(job);
      possible=await knownPrints(all,()=>active===job&&panel.isConnected,(n,total)=>{
       if(n===1||n%7===0)panel.querySelector('p').textContent='Comparaison avec ton dressing · '+n+' / '+total;
      });
      check(job);
      panel.querySelector('p').textContent=`Photo ${pos+1} sur ${files.length}`;
     }
-    const info=await worker.identify(file,signal);
+    const info=compare?.info||await worker.identify(file,signal);
     check(job);
-    const duplicate=possible.find(v=>similar(key,v.key));
-    const warning=duplicate?'Proche de « '+duplicate.name+' »':info.uncertain?'À confirmer':'';
-    const row={info,file,sha,preview,key,warning,keep:!!info.isPiece&&!duplicate&&!info.uncertain};
+    const duplicate=compare?.candidate||closest(info,get().items,possible,key);
+    const warning=duplicate?.ambiguous?'Plusieurs pièces proches':duplicate?'Proche de « '+duplicate.name+' »':info.uncertain?'À confirmer':'';
+    const row={info,file,sha,preview,key,warning,suggested:duplicate?.id,keep:!!info.isPiece&&!duplicate&&!info.uncertain};
     job.rows.push(row);
     known.set(sha,row);possible.push({key,name:info.name||'une autre photo'});
    }
@@ -130,9 +251,11 @@ export function batchPhotos({get,sheet,btn,commit}){
    }
    sheet('Mes photos',`<form id="photo-results">${summary}
     <div class="batch-select"><output></output>${btn('batch-toggle','Tout décocher','Tout décocher','link')}</div>
-    ${job.rows.map(tile).join('')}
+    ${job.rows.map((row,n)=>tile(row,n,!!get().items.length)).join('')}
     <div class="ticket-end"><p class="msg" role="alert"></p><button class="primary" type="submit">Ajouter</button></div></form>`,'many');
    const form=job.panel=document.getElementById('photo-results');
+   const find=attachments(form,job,{get,pic,update});
+   if(compare)find(form.querySelector("article"));
    form.oninput=ev=>{
     if(job!==active)return;
     form.querySelector('.msg').textContent='';
@@ -142,7 +265,7 @@ export function batchPhotos({get,sheet,btn,commit}){
      card.querySelector('b').textContent=data.name||'À nommer';
      card.querySelector('small').textContent=[data.color,data.features].filter(Boolean).join(' · ');
     }
-    if(card&&ev.target.checked&&(!fields(card).name||!fields(card).category))card.querySelector('details').open=true;
+    if(card&&!job.rows[Number(card.dataset.slot)].linked&&ev.target.checked&&(!fields(card).name||!fields(card).category))card.querySelector('details').open=true;
     update(form);
    };
    update(form);
@@ -158,12 +281,17 @@ export function batchPhotos({get,sheet,btn,commit}){
   const todo=[...form.querySelectorAll('[data-choose]:checked')].map(x=>x.closest('article'));
   if(!todo.length)return;
   const initial=get();
-  if(initial.items.length+todo.length>5000)throw Error('Vérifie la taille de la collection.');
+  const changes=new Map();
   const existing=copyIndex([...initial.items,...initial.trash]);
   const assets=new Map(),added=[],send=form.querySelector('[type=submit]');
   const staged=todo.map(card=>{
    const entry=job.rows[Number(card.dataset.slot)],data=fields(card);
    if(!entry||existing.has(entry.sha))throw Error('Cette photo se trouve déjà dans le dressing.');
+   if(entry.linked){
+    if(!initial.items.includes(entry.linked))throw Error('Fiche modifiée. Rouvre la sélection.');
+    existing.set(entry.sha,entry);
+    return {entry};
+   }
    if(!data.name||!data.category){
     card.querySelector('details').open=true;
     card.querySelector('[data-field="'+(!data.name?'name':'category')+'"]').focus();
@@ -172,20 +300,34 @@ export function batchPhotos({get,sheet,btn,commit}){
    existing.set(entry.sha,entry);
    return {entry,item:asPiece(data,entry.key)};
   });
+  if(initial.items.length+staged.filter(s=>s.item).length>5000)throw Error('Vérifie la taille de la collection.');
   const locked=[...form.querySelectorAll('input,textarea,select,button')].filter(x=>!x.disabled);
   locked.forEach(x=>x.disabled=true);
   try{
-   for(const {entry,item} of staged){
-    check(job);send.textContent=`Préparation · ${added.length+1} / ${todo.length}`;
-    item.image=await asDataURL(await thumbnail(entry.file,1536));
-    await stagePhoto(item,entry.file,assets);
-    if(item.sourceHash!==entry.sha)throw Error('Cette photo a changé. Recommence la sélection.');
-    added.push(item);
+   for(const [index,{entry,item}] of staged.entries()){
+    check(job);send.textContent=`Préparation · ${index+1} / ${todo.length}`;
+    const linked=entry.linked;
+    const previous=linked&&(changes.get(linked.id)||linked);
+    if(previous&&(previous.imageHash||previous.sourceHash)){
+     // An extra angle must not change the original, a pending review, or VTO inputs.
+     if(await digest(entry.file)!==entry.sha)throw Error('Cette photo a changé. Recommence la sélection.');
+     assets.set(entry.sha,entry.file);
+     changes.set(linked.id,linkExtra(previous,entry.sha));
+     continue;
+    }
+    const fresh=item||{...previous,fingerprint:entry.key,studio:false};
+    fresh.image=await asDataURL(await thumbnail(entry.file,1536));
+    await stagePhoto(fresh,entry.file,assets);
+    if(fresh.sourceHash!==entry.sha)throw Error('Cette photo a changé. Recommence la sélection.');
+    retainObservation(fresh,entry.info);
+    if(item)added.push(fresh);
+    else changes.set(linked.id,fresh);
    }
    check(job);if(get()!==initial)throw Error('Ton dressing a changé. Recommence la sélection.');
    send.textContent='Enregistrement…';
    committing=true;
-   await commit(added,assets,()=>{committing=false});
+   await commit(added,assets,()=>{committing=false},changes);
+   if(job.generation===version())await rememberMatches([...added,...changes.values()]);
   }finally{
    committing=false;
    if(form.isConnected){locked.forEach(x=>x.disabled=false);update(form)}

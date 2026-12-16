@@ -1,36 +1,36 @@
-import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=5899d3cecf24aa29';
-import {composeLook} from './wardrobe-talk.js?opa=5899d3cecf24aa29';
-import {forecast,due,followDate} from './weather.js?opa=5899d3cecf24aa29';
-import {program,occasion} from './programme.js?opa=5899d3cecf24aa29';
-import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=5899d3cecf24aa29';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=5899d3cecf24aa29';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=5899d3cecf24aa29';
-import {icon as ic} from './icons.js?opa=5899d3cecf24aa29';
-import {garment} from './illustrations.js?opa=5899d3cecf24aa29';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=5899d3cecf24aa29';
-import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js?opa=5899d3cecf24aa29';
-import {community} from './circle.js?opa=5899d3cecf24aa29';
-import {advisors} from './advisors.js?opa=5899d3cecf24aa29';
-import {siteTools} from './site-tools.js?opa=5899d3cecf24aa29';
-import {ticketImport,ticketButton} from './receipts.js?opa=5899d3cecf24aa29';
-import {journalEditor} from './journal.js?opa=5899d3cecf24aa29';
-import {fitting} from './fitting.js?opa=5899d3cecf24aa29';
-import {composition,previewFor} from './arrangement.js?opa=5899d3cecf24aa29';
-import {pieceTools} from './piece-tools.js?opa=5899d3cecf24aa29';
-import {retouch} from './retouch.js?opa=5899d3cecf24aa29';
-import {reminders} from './push.js?opa=5899d3cecf24aa29';
-import {welcome,tourLength} from './welcome.js?opa=5899d3cecf24aa29';
-import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=5899d3cecf24aa29';
-import {availability} from './intelligence.js?opa=5899d3cecf24aa29';
-import {auth,account,connect,rpc} from './account.js?opa=5899d3cecf24aa29';
-import {privacyPanel} from './privacy.js?opa=5899d3cecf24aa29';
+import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=93383c829c219496';
+import {composeLook} from './wardrobe-talk.js?opa=93383c829c219496';
+import {forecast,due,followDate} from './weather.js?opa=93383c829c219496';
+import {program,occasion} from './programme.js?opa=93383c829c219496';
+import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=93383c829c219496';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=93383c829c219496';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=93383c829c219496';
+import {icon as ic} from './icons.js?opa=93383c829c219496';
+import {garment} from './illustrations.js?opa=93383c829c219496';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=93383c829c219496';
+import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js?opa=93383c829c219496';
+import {community} from './circle.js?opa=93383c829c219496';
+import {advisors} from './advisors.js?opa=93383c829c219496';
+import {siteTools} from './site-tools.js?opa=93383c829c219496';
+import {ticketImport,ticketButton} from './receipts.js?opa=93383c829c219496';
+import {journalEditor} from './journal.js?opa=93383c829c219496';
+import {fitting} from './fitting.js?opa=93383c829c219496';
+import {composition,previewFor} from './arrangement.js?opa=93383c829c219496';
+import {pieceTools} from './piece-tools.js?opa=93383c829c219496';
+import {retouch} from './retouch.js?opa=93383c829c219496';
+import {reminders} from './push.js?opa=93383c829c219496';
+import {welcome,tourLength} from './welcome.js?opa=93383c829c219496';
+import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=93383c829c219496';
+import {availability} from './intelligence.js?opa=93383c829c219496';
+import {auth,account,connect,rpc} from './account.js?opa=93383c829c219496';
+import {privacyPanel} from './privacy.js?opa=93383c829c219496';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=5899d3cecf24aa29';
-import {readCloset} from './relecture.js?opa=5899d3cecf24aa29';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=5899d3cecf24aa29';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=93383c829c219496';
+import {readCloset} from './relecture.js?opa=93383c829c219496';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=93383c829c219496';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 let preparing=null;
@@ -118,7 +118,7 @@ function styleContext(){
  return {...common,date,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event??record?.event??'',mood:c.mood??record?.mood??'',variant};
 }
 function plan(keep=[]){
- return {...composeLook(active(),{...styleContext(),keep}),automatic:true};
+ return {...composeLook(items(),{...styleContext(),keep}),automatic:true};
 }
 function withLayers(ids,reason,complete=true,removed=''){
  const retained=ids.map(find).filter(i=>i&&!items().includes(i)).map(i=>({...i,archived:true}));
@@ -302,18 +302,20 @@ const fittings=fitting({get:()=>s,find,sheet,btn,row,primary,notify,edit,
   s=next;
   if(tab==='home')render();
  }});
-async function addPieces(batch,assets=new Map(),unlock=null){
- const before=scope,prior=s,next={...s,started:true,items:[...batch,...s.items]};
+async function addPieces(batch,assets=new Map(),unlock=null,changes=new Map()){
+ const before=scope,prior=s,next={...s,started:true,items:[...batch,...s.items.map(i=>changes.get(i.id)||i)]};
  if(next.items.length>5000)throw Error('Vérifie la taille de la collection.');
  await persist(next,batch,assets);
  unlock?.();
  if(before!==scope||s!==prior)return;
  s=next;filter=tabFilter='';variant=0;if(!editing)look=null;
  retainStorage().catch(()=>{});navigate('dressing');
- notify(batch.length===1?'Nouvelle pièce ajoutée !':batch.length+' pièces ajoutées !');
+ const message=batch.length===1?'Nouvelle pièce ajoutée !':batch.length+' pièces ajoutées !';
+ const linked=changes.size===1?'Une fiche complétée':changes.size+' fiches complétées';
+ notify(changes.size?linked+(batch.length?' · '+message:'.'):message);
 }
 const tickets=ticketImport({get:()=>s,sheet,row,save:addPieces});
-const photos=batchPhotos({get:()=>s,sheet,btn,commit:addPieces});
+const photos=batchPhotos({get:()=>s,sheet,btn,pic,commit:addPieces});
 const reread=readCloset({get:()=>s,btn,sheet,pic,commit:async(prior,{items,updated},unlock)=>{
  const owner=scope,next={...prior,items};
  await persist(next);
@@ -324,7 +326,7 @@ const reread=readCloset({get:()=>s,btn,sheet,pic,commit:async(prior,{items,updat
  notify(updated.length===1?'Une fiche complétée.':updated.length+' fiches complétées.');
 }});
 const studio=retouch({notify});
-const tools=pieceTools({btn,mode:()=>s?.assistantMode,items,find,edit,retouch:studio,source:()=>pendingSource,show:showPhoto});
+const tools=pieceTools({btn,comparePhoto:(editor,proposal)=>photos.start(editor,proposal),mode:()=>s?.assistantMode,items,find,edit,retouch:studio,source:()=>pendingSource,show:showPhoto});
 const reminder=reminders({sheet,btn,row,primary,standalone,account,rpc,accountView,notify});
 const friends=community({sheet,close,btn,row,primary,notify,find,redraw:render,navigate,get:()=>s,accountView,
  activeTab:()=>tab==='friends'&&!!s?.onboarded,
@@ -1057,12 +1059,21 @@ document.addEventListener('submit',ev=>{
    if(i.image)await stagePhoto(i,pendingSource,assets);
    if(i.imageHash)i.previous=(i.previous||[]).filter(h=>h!==i.imageHash&&h!==i.sourceHash);
    const introduced=[i.imageHash,i.sourceHash].filter(hash=>hash&&hash!==old?.imageHash&&hash!==old?.sourceHash);
-   if(introduced.length&&s.items.some(x=>x.id!==id&&introduced.some(hash=>x.imageHash===hash||x.sourceHash===hash)))throw Error('Cette photo est déjà dans ton dressing.');
+   if(introduced.length){
+    const other=copyIndex([...s.items,...s.trash].filter(x=>x.id!==id));
+    if(introduced.some(hash=>other.has(hash)))throw Error('Cette photo est déjà dans ton dressing.');
+   }
    if(!form.isConnected)return;
    {
     const next={...s,started:true,items:form.dataset.id&&!isTest?s.items.map(g=>g.id===id?i:g):[i,...s.items]};
     if(!next.items.some(x=>x.id===id))throw Error('Restaure cette pièce avant de la modifier.');
-    await persist(next,[i],assets);s=next;retainStorage().catch(()=>{});
+    const owner=scope;
+    await persist(next,[i],assets);
+    if(owner!==scope)return;
+    s=next;
+    if(form.isConnected)await tools.remembered(i);
+    if(owner!==scope)return;
+    retainStorage().catch(()=>{});
    }
    if(returnToLook&&!isTest){
     const ids=!form.dataset.id&&!look.ids.includes(i.id)?[...look.ids,i.id]:look.ids;
@@ -1089,6 +1100,7 @@ document.addEventListener('input',ev=>{
  if(t.name==='sendLook'){for(const b of document.querySelectorAll('[name=sendLook]'))b.checked=t.checked;return}
  if(t.id==='search'){filter=t.value;filterGallery($('#cards'),subset(),gallery,'edit',noMatch);return}
  const form=t.form;if(form?.id!=='editor')return;
+ if(t.name)form.dataset.written='true';
  if(!['receipt-file','many-photos','piece-code'].includes(t.id))form.dataset.changed='true';
  const el=form.elements;
  if(['color','style','category','season','name','features','fit','brand','size','material'].includes(t.name))t.dataset.manual='1';
@@ -1132,8 +1144,8 @@ document.addEventListener('change',ev=>{
    tools.cancelIdentify();
    const fileRef=await checkedImage(file,true);
    const hash=await digest(fileRef),id=$('#editor')?.dataset.id;
-   const duplicate=copyIndex(s.items.filter(i=>i.id!==id)).get(hash);
-   if(duplicate){input.value='';throw Error('Déjà dans ton dressing · '+duplicate.name)}
+   const duplicate=copyIndex([...s.items,...s.trash].filter(i=>i.id!==id)).get(hash);
+   if(duplicate){input.value='';throw Error((s.trash.includes(duplicate)?'Déjà dans la corbeille · ':'Déjà dans ton dressing · ')+duplicate.name)}
    const image=await asDataURL(await thumbnail(fileRef,1536));
    if(!input.isConnected)return;
    pendingSource=fileRef;originalPic=image;showPhoto(image);
