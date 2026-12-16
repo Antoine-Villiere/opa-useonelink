@@ -1,6 +1,6 @@
 // Détourage local indépendant de la régénération demandée explicitement.
 // Les poids U²-Net-P et ONNX Runtime Web sont chargés au premier détourage.
-import {icon} from './icons.js?opa=20d4b0887ccfb0c6';
+import {icon} from './icons.js?opa=1613c7d426b80b87';
 const SIDE=320, N=SIDE*SIDE, clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 async function binary(file,length){
   const response=await fetch(new URL('./retouch/'+file,import.meta.url),{
@@ -105,7 +105,7 @@ if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
 }
 
 const mark=(id,label,content,extra='')=>`<button type="button" data-rt="${id}" aria-label="${label}" ${extra}>${content}</button>`;
-import {asDataURL} from './vault.js?opa=20d4b0887ccfb0c6';
+import {asDataURL} from './vault.js?opa=1613c7d426b80b87';
 const rotateIcon=`<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 14-5l2 2m0-5v5h-5"/><rect x="6" y="13" width="12" height="8" rx="1.6"/></svg>`;
 const layout=`
  <div class="rt-top"><h2 id="rt-title" tabindex="-1" autofocus>Studio</h2>\n  <div class="rt-compare" role="group" aria-label="Comparer">
@@ -295,7 +295,7 @@ export function retouch({notify=()=>{}}={}){
       button('generate').disabled=true;
       markStatus('Vérification de l’accès…');
       try{
-       const {availability,accessText}=await import('./intelligence.js?opa=20d4b0887ccfb0c6');
+       const {availability,accessText}=await import('./intelligence.js?opa=1613c7d426b80b87');
        const problem=accessText(await availability(),'image');
        if(ended||provider.hidden)return;
        button('generate').hidden=!!problem;
@@ -312,7 +312,7 @@ export function retouch({notify=()=>{}}={}){
       root.classList.add('rt-waiting');
       markStatus('Création de la photo en studio…');
       try{
-        const {regenerate}=await import('./intelligence.js?opa=20d4b0887ccfb0c6');
+        const {regenerate}=await import('./intelligence.js?opa=1613c7d426b80b87');
         const photo=await regenerate(reference,piece,prompt.value.trim(),loading.signal);
         const data=await asDataURL(photo);
         const next=await decode(data);

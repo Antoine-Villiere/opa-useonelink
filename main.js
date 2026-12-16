@@ -1,38 +1,38 @@
-import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=20d4b0887ccfb0c6';
-import {analyse,composeLook} from './wardrobe-talk.js?opa=20d4b0887ccfb0c6';
-import {forecast,due,followDate} from './weather.js?opa=20d4b0887ccfb0c6';
-import {program,occasion} from './programme.js?opa=20d4b0887ccfb0c6';
-import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=20d4b0887ccfb0c6';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=20d4b0887ccfb0c6';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=20d4b0887ccfb0c6';
-import {icon as ic} from './icons.js?opa=20d4b0887ccfb0c6';
-import {garment} from './illustrations.js?opa=20d4b0887ccfb0c6';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=20d4b0887ccfb0c6';
-import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=20d4b0887ccfb0c6';
-import {community} from './circle.js?opa=20d4b0887ccfb0c6';
-import {advisors} from './advisors.js?opa=20d4b0887ccfb0c6';
-import {siteTools} from './site-tools.js?opa=20d4b0887ccfb0c6';
-import {ticketImport,ticketButton} from './receipts.js?opa=20d4b0887ccfb0c6';
-import {journalEditor} from './journal.js?opa=20d4b0887ccfb0c6';
-import {fitting} from './fitting.js?opa=20d4b0887ccfb0c6';
-import {composition,previewFor} from './arrangement.js?opa=20d4b0887ccfb0c6';
-import {pieceTools} from './piece-tools.js?opa=20d4b0887ccfb0c6';
-import {retouch} from './retouch.js?opa=20d4b0887ccfb0c6';
-import {reminders} from './push.js?opa=20d4b0887ccfb0c6';
-import {welcome,tourLength} from './welcome.js?opa=20d4b0887ccfb0c6';
-import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=20d4b0887ccfb0c6';
-import {availability} from './intelligence.js?opa=20d4b0887ccfb0c6';
-import {auth,account,connect,rpc} from './account.js?opa=20d4b0887ccfb0c6';
-import {privacyPanel} from './privacy.js?opa=20d4b0887ccfb0c6';
-import {chatLink} from './chat-link.js?opa=20d4b0887ccfb0c6';
-import {organize,relocate} from './organize.js?opa=20d4b0887ccfb0c6';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=1613c7d426b80b87';
+import {analyse,composeLook} from './wardrobe-talk.js?opa=1613c7d426b80b87';
+import {forecast,due,followDate} from './weather.js?opa=1613c7d426b80b87';
+import {program,occasion} from './programme.js?opa=1613c7d426b80b87';
+import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=1613c7d426b80b87';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=1613c7d426b80b87';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=1613c7d426b80b87';
+import {icon as ic} from './icons.js?opa=1613c7d426b80b87';
+import {garment} from './illustrations.js?opa=1613c7d426b80b87';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=1613c7d426b80b87';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=1613c7d426b80b87';
+import {community} from './circle.js?opa=1613c7d426b80b87';
+import {advisors} from './advisors.js?opa=1613c7d426b80b87';
+import {siteTools} from './site-tools.js?opa=1613c7d426b80b87';
+import {ticketImport,ticketButton} from './receipts.js?opa=1613c7d426b80b87';
+import {journalEditor} from './journal.js?opa=1613c7d426b80b87';
+import {fitting} from './fitting.js?opa=1613c7d426b80b87';
+import {composition,previewFor} from './arrangement.js?opa=1613c7d426b80b87';
+import {pieceTools} from './piece-tools.js?opa=1613c7d426b80b87';
+import {retouch} from './retouch.js?opa=1613c7d426b80b87';
+import {reminders} from './push.js?opa=1613c7d426b80b87';
+import {welcome,tourLength} from './welcome.js?opa=1613c7d426b80b87';
+import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=1613c7d426b80b87';
+import {availability} from './intelligence.js?opa=1613c7d426b80b87';
+import {auth,account,connect,rpc} from './account.js?opa=1613c7d426b80b87';
+import {privacyPanel} from './privacy.js?opa=1613c7d426b80b87';
+import {chatLink} from './chat-link.js?opa=1613c7d426b80b87';
+import {organize,relocate} from './organize.js?opa=1613c7d426b80b87';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=20d4b0887ccfb0c6';
-import {readCloset} from './relecture.js?opa=20d4b0887ccfb0c6';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=20d4b0887ccfb0c6';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=1613c7d426b80b87';
+import {readCloset} from './relecture.js?opa=1613c7d426b80b87';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=1613c7d426b80b87';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 let preparing=null;
@@ -115,7 +115,9 @@ function styleContext(target=date){
  if(target===shift(today,1)&&!fake()&&!history.some(h=>h.date===today)){
   const now=occasion(s,today);
   const prior=composeLook(active(),{...common,date:today,temp:now.temp,min:now.min,rain:!!now.rain,event:now.event||'',mood:now.mood||'',variant:0});
-  if(!prior.missing.length)common.preview=prior.ids;
+  // A missing umbrella is an equipment reminder. The clothes can still
+  // influence tomorrow's rotation without recording a wear.
+  if(prior.missing.every(item=>item==='Parapluie'))common.preview=prior.ids;
  }
  return {...common,date:target,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event??record?.event??'',mood:c.mood??record?.mood??'',variant:target===date?variant:0};
 }
@@ -888,7 +890,7 @@ async function sharing(){
   </div>`,'share');
  const box=dialog.querySelector('.appShare .f-qr');
  try{
-  const {default:qrcode}=await import('./qrcode.js?opa=20d4b0887ccfb0c6');
+  const {default:qrcode}=await import('./qrcode.js?opa=1613c7d426b80b87');
   if(!box.isConnected)return;
   const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
   box.innerHTML=qr.createSvgTag(7,28);

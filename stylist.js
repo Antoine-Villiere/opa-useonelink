@@ -406,8 +406,8 @@ function profile(item, ctx) {
     if (temp>=23 && sunGear.test(name) && style==='casual') score+=5
     if (sunGear.test(name) && formal[style]>=2 && !covers.length) return
   }
-  score-=(ctx.worn.get(item.id)||0)*({top:10,knit:5,bottom:7,dress:9,outer:2,shoes:4,accessory:2}[category])
-  if(ctx.preview.has(item.id))score-=({top:8,knit:5,bottom:5,dress:7,outer:2,shoes:2,accessory:1}[category]||0)
+  score-=(ctx.worn.get(item.id)||0)*({top:11,knit:10,bottom:10,dress:10,outer:2,shoes:5,accessory:2}[category])
+  if(ctx.preview.has(item.id))score-=({top:8,knit:7,bottom:7,dress:7,outer:2,shoes:2,accessory:1}[category]||0)
   if (constraints.some(r=>r.kind==='less')) score-=5
   else score+=ctx.preferred.get(item.id)||0
   const avoid=constraints.filter(r=>r.kind==='pair').map(r=>r.value)
@@ -501,6 +501,9 @@ function fitLayers(items,context,ids,complete){
 }
 
 const accords=new Set(['beige bleu','bleu blanc','bleu marron','bleu gris','blanc kaki','beige kaki','gris bordeaux','blanc marron','beige marron','gris rose'].map(p=>p.split(' ').sort().join(' ')))
+// Count a plain forest knit as a single colour accent with neutrals.
+const forest=p=>p.hue==='vert'&&p.preferredKnit&&p.knit&&!p.pattern
+const forestPairs=new Set(['blanc','gris','marron','beige'])
 function pair(a,b) {
   let score=0
   if ((a.isSport && b.isSmart) || (b.isSport && a.isSmart)) score-=20
@@ -508,6 +511,7 @@ function pair(a,b) {
   if (!a.hue || !b.hue) return score
   if (a.hue===b.hue) return score+(b.category==='shoes' ? 2 : 0.4)
   const hues=[family(a.hue),family(b.hue)]
+  if(forest(a)&&forestPairs.has(hues[1])||forest(b)&&forestPairs.has(hues[0]))score+=1.8
   if ((a.category==='bottom'||b.category==='bottom') && hues.includes('noir') && [a.hue,b.hue].includes('bleu marine'))score-=2
   if (hues[0]===hues[1]) score+=1.5
   else if (accords.has(hues.sort().join(' '))) score+=1.6
@@ -588,10 +592,12 @@ export function outfitTip(items,context={}) {
 }
 function harmony(others,piece) {
   // Au-delà des paires, préférer une palette resserrée et un seul accent.
-  const existing=new Set(others.map(p=>family(p.hue)).filter(Boolean))
+  // A watch and a hat should not decide the palette of the clothes.
+  const existing=new Set(others.filter(p=>p.category!=='accessory').map(p=>family(p.hue)).filter(Boolean))
   const color=family(piece.hue)
   let score=others.reduce((n,p)=>n+pair(p,piece),0)
   if(color && !existing.has(color) && existing.size>=3)score-=5
+  if(piece.category==='accessory')score*=.4
   if(color && !neutral.has(piece.hue) && others.some(p=>p.hue && !neutral.has(p.hue) && family(p.hue)!==color))score-=3
   return score
 }

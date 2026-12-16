@@ -1,7 +1,7 @@
-import {account,edge} from './account.js?opa=20d4b0887ccfb0c6';
-import {uid,clean,day} from './local.js?opa=20d4b0887ccfb0c6';
-import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage} from './vault.js?opa=20d4b0887ccfb0c6';
-import {suggest,outfitSlot} from './stylist.js?opa=20d4b0887ccfb0c6';
+import {account,edge} from './account.js?opa=1613c7d426b80b87';
+import {uid,clean,day} from './local.js?opa=1613c7d426b80b87';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage} from './vault.js?opa=1613c7d426b80b87';
+import {suggest,outfitSlot} from './stylist.js?opa=1613c7d426b80b87';
 let status,owner='',time=0,request;
 export const capabilities=()=>account.id===owner&&account.id?status:null;
 export async function availability(force=false){
@@ -82,7 +82,7 @@ export function summary(i,index=0,uses=0,notes=false){
   fit:line(i.fit,80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
   uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
 }
-import {counts} from './wardrobe-talk.js?opa=20d4b0887ccfb0c6';
+import {counts} from './wardrobe-talk.js?opa=1613c7d426b80b87';
 export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
  const {uses}=counts(state);
  const candidates=[],describe=String(prompt).trim();
