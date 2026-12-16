@@ -2,7 +2,7 @@ import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist
 import {forecast,due,followDate} from './weather.js';
 import {program,occasion} from './programme.js';
 import {installWorker,upgrade,storageStatus} from './lifecycle.js';
-import {backupBlob,openBackup,commitState,protect,locked} from './archive.js';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js';
 import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js';
 import {icon as ic} from './icons.js';
 import {garment} from './illustrations.js';
@@ -400,7 +400,7 @@ function install(){
 }
 function importView(){
  sheet('Mon dressing',`<p>Choisis ta sauvegarde <b>.opa</b> ou ton ancien fichier JSON. Tes photos restent sur cet appareil.</p>
- <label class="primary">${ic('upload')} Choisir le fichier<input class="visually" type="file" id="backup"></label>
+ <label class="primary local-file">${ic('upload')} Choisir le fichier<input type="file" aria-label="Choisir le fichier" id="backup"></label>
  ${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()&&readyView()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
 }
 function accountView(){
@@ -683,7 +683,26 @@ async function action(a,id,node){
    const info=await storageStatus();
    sheet('Sur cet appareil',`<div class="group"><p>${info.offline?'Hors ligne disponible':'Préparation hors ligne en attente'}</p>
    <p>${info.safe?'Stockage persistant accordé':'Stockage géré par le navigateur'}${info.size?' · '+info.size+' Mo':''}</p></div>
-   <p>Exporte une copie pour retrouver ton dressing sur un autre appareil.</p>${primary('export','Faire une sauvegarde','down')}${row('import','Restaurer un fichier','upload')}`);
+   ${references(s).size?row('health','Vérifier mes images','check'):''}<p>Exporte une copie pour retrouver ton dressing sur un autre appareil.</p>${primary('export','Faire une sauvegarde','down')}${row('import','Restaurer un fichier','upload')}`);
+   return;
+ }
+ case 'health':{
+   const hashes=[...references(s)],owner=scope;
+   const broken=[];
+   sheet('Vérifier mes images','<p id="mediaAudit" role="status">Vérification…</p>');
+   const panel=$('#mediaAudit');
+   for(const [n,h] of hashes.entries()){
+    if(owner!==scope||!panel.isConnected)return;
+    panel.textContent=(n+1)+' sur '+hashes.length;
+    try{await media(h)}catch{broken.push(h)}
+   }
+   if(owner!==scope||!panel.isConnected)return;
+   const count=broken.length;
+   const issues=new Set(broken);
+   const names=s.items.filter(it=>[it.imageHash,it.sourceHash,...(it.previous||[])].some(k=>issues.has(k))).map(v=>e(v.name));
+   sheet('Mes images',count?`<p>${count} fichier${count===1?'':'s'} à rétablir sur ${hashes.length}. Réimporte ta sauvegarde. Les fiches existantes et tes modifications seront conservées.</p>
+    ${names.length?'<p class="fine">'+names.slice(0,12).join(' · ')+'</p>':''}${primary('import','Restaurer depuis un fichier','upload')}`:
+    `<p>${hashes.length} fichier${hashes.length===1?'':'s'} vérifié${hashes.length===1?'':'s'}. Les empreintes correspondent aux images enregistrées.</p>${primary('close','Terminé','check')}`);
    return;
  }
  case 'today':changeDay(day());return navigate('home');
@@ -744,7 +763,13 @@ async function action(a,id,node){
    if(!incoming)return;
    const next=commitState(incoming,s,!!$('#updatePhotos')?.checked);
    const added=incoming.items.length;
-   await persist(next,incoming.items,incoming.assets);s=next;incoming=null;
+   const owner=scope;
+   const onprogress=(n,total)=>{if(node.isConnected)node.textContent='Enregistrement vérifié · '+n+' / '+total};
+   node.disabled=true;
+   try{await persist(next,incoming.items,incoming.assets,{onprogress})}
+   finally{if(node.isConnected){node.disabled=false;node.textContent='Importer'}}
+   if(owner!==scope)return;
+   s=next;incoming=null;
    filter='';tabFilter='';variant=0;changeDay(date);
    retainStorage().catch(()=>{});
    navigate('dressing');if(readyView())notify(added?added+' pièces ajoutées !':'Dressing à jour.');return;

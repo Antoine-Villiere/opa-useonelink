@@ -1,7 +1,6 @@
 // The wardrobe, source files and renders live exclusively in this installation.
 // Each signed in user has a separate database. The original v1 database stays
 // accessible to its local owner, without associating it with a new online user.
-let blobs=true;
 let db,revision=0,generation=0,queue=Promise.resolve();
 const reads=new Map();
 export const digestPattern=/^[a-f0-9]{64}$/;
@@ -79,12 +78,9 @@ export async function readProfile(scope=''){
  const store=await open(scope?'opa-local-'+scope:'opa-dressing-v1');
  if(now!==generation){store.close();throw error()}
  db=store;
- // Ephemeral WebKit databases may reject Blob records even when the IDB
- // transaction itself opens successfully. Probe without touching a photo.
- blobs=true;
- try{await putOne('cache','blob-support',new Blob(['opa']))}
- catch(error){if(!['UnknownError','DataCloneError','InvalidStateError'].includes(error?.name))throw error;blobs=false}
- if(now!==generation)throw error();
+ // Originals are always materialized from bytes, independent of Blob support.
+ // In particular, a sliced file from a system picker must not be saved as a
+ // lifetime-limited reference to the selected archive.
  db.onversionchange=()=>{closeVault();location.reload()};
  const state=await get('meta','profile')||{};
  if(scope)state.social=(await get('meta','shareControl'))||state.social;
@@ -108,27 +104,42 @@ export async function readProfile(scope=''){
  }
  return state;
 }
+const invalidFile=()=>Error('Une image locale est illisible. Réimporte ta dernière sauvegarde pour la rétablir.');
+const recoverBlob=value=>value?.bytes instanceof ArrayBuffer?new Blob([value.bytes],{type:value.type}):value;
 export async function media(hash){
  if(!digestPattern.test(hash||''))throw Error('Référence de photo invalide.');
  if(!reads.has(hash)){
-  const promise=get('media',hash).then(recoverBlob).then(blob=>{
-   if(!(blob instanceof Blob))throw Error('Fichier inutilisable. Restaure ta sauvegarde.');
-   return blob;
+  const owner=generation;
+  const promise=get('media',hash).then(async record=>{
+   if(owner!==generation)throw error();
+   const blob=recoverBlob(record);
+   if(!(blob instanceof Blob)||!blob.size||blob.size>32e6)throw invalidFile();
+   const bytes=record?.bytes instanceof ArrayBuffer?record.bytes:await blob.arrayBuffer();
+   if(await digest(bytes)!==hash)throw invalidFile();
+   if(owner!==generation)throw error();
+   return record?.bytes instanceof ArrayBuffer?blob:new Blob([bytes],{type:blob.type});
   }).finally(()=>{if(reads.get(hash)===promise)reads.delete(hash)});
   reads.set(hash,promise);
  }
  return reads.get(hash);
 }
-const recoverBlob=value=>value?.bytes instanceof ArrayBuffer?new Blob([value.bytes],{type:value.type}):value;
-async function compatible(blob){return blobs?blob:{bytes:await blob.arrayBuffer(),type:blob.type}}
 async function putOne(table,key,value){
- const now=generation,entry=await compatible(value);
- if(now!==generation)throw error();
- return new Promise((resolve,reject)=>{
- const tx=db.transaction(table,'readwrite');
- tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
- tx.objectStore(table).put(entry,key);
+ const now=generation;
+ if(!(value instanceof Blob)||!value.size||value.size>32e6)throw invalidFile();
+ const entry={bytes:await value.arrayBuffer(),type:value.type};
+ if(table==='media'&&await digest(entry.bytes)!==key)throw invalidFile();
+ if(now!==generation||!db)throw error();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(table,'readwrite');
+  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  tx.objectStore(table).put(entry,key);
  });
+ if(table==='media'){
+  if(now!==generation)throw error();
+  const saved=await get('media',key);
+  if(!(saved?.bytes instanceof ArrayBuffer)||saved.type!==entry.type||await digest(saved.bytes)!==key)throw invalidFile();
+  if(now!==generation)throw error();
+ }
 }
 export function rememberForecast(value){
  if(!db)return Promise.reject(error());
@@ -158,30 +169,32 @@ export async function stagePhoto(item,original,assets){
  }
  return item;
 }
-// Check revision inside the same transaction as the media and profile writes.
+// Atomically commit the profile and sharing queue only after verified media writes.
 // Concurrent tabs cannot silently overwrite the other tab's journal.
 export function storeProfile(state,changes=[],assets=new Map(),options={}){
  const now=generation;
  const run=async()=>{
   if(!db||now!==generation)throw error();
   for(const item of changes)await stagePhoto(item,null,assets);
-  const records=new Map();
+  // One detached file at a time. An interrupted import can be retried
+  // against its verified hashes without exposing a partially restored profile.
+  let done=0;
   for(const [hash,file] of assets){
-   if(!digestPattern.test(hash)||!(file instanceof Blob))throw Error('Photo invalide.');
-   if(blobs)records.set(hash,file);
-   else{
-    // Keep peak memory to one original even on a large restore. These
-    // immutable, private files become visible only on profile commit.
-    if(generation!==now)throw error();
-    await putOne('media',hash,file);
-   }
+   if(!digestPattern.test(hash)||!(file instanceof Blob))throw invalidFile();
+   if(generation!==now)throw error();
+   const saved=await get('media',hash);
+   const intact=saved?.bytes instanceof ArrayBuffer&&saved.type===file.type&&saved.bytes.byteLength===file.size&&await digest(saved.bytes)===hash;
+   if(generation!==now)throw error();
+   if(!intact)await putOne('media',hash,file);
+   if(generation!==now)throw error();
+   options.onprogress?.(++done,assets.size);
   }
   const clean=({image,...rest})=>({...rest,image:!!rest.imageHash});
   const data={...state,items:state.items.map(clean),trash:(state.trash||[]).map(clean)};
   if(now!==generation)throw error();
   await new Promise((resolve,reject)=>{
-   const tx=db.transaction(['meta','media','queue'],'readwrite');
-   const meta=tx.objectStore('meta'),blobs=tx.objectStore('media');
+   const tx=db.transaction(['meta','queue'],'readwrite');
+   const meta=tx.objectStore('meta');
    let problem;
    tx.oncomplete=()=>{if(generation===now){revision=data.localRevision;state.localRevision=revision}resolve()};
    tx.onabort=()=>reject(problem||tx.error||error());
@@ -189,7 +202,6 @@ export function storeProfile(state,changes=[],assets=new Map(),options={}){
    req.onsuccess=()=>{
     try{
      if(generation!==now||(req.result?.localRevision||0)!==revision)throw error();
-     for(const [hash,blob] of records)blobs.put(blob,hash);
      for(const key of options.cancel||[])tx.objectStore('queue').delete(key);
      for(const task of options.enqueue||[])tx.objectStore('queue').put(task,task.key);
      data.localRevision=revision+1;
@@ -260,11 +272,12 @@ async function preview(hash){
  if(pending.has(hash))return pending.get(hash);
  const now=generation;
  const load=(async()=>{
-  const key='small2:'+hash,existing=await get('cache',key);
-  if(existing)return recoverBlob(existing);
+  const key='small3:'+hash,existing=await get('cache',key);
+  if(existing?.bytes instanceof ArrayBuffer&&existing.bytes.byteLength)return recoverBlob(existing);
   const blob=await media(hash);
   if(blob.size<115000)return blob;
-  const size=await thumbnail(blob);
+  let size;
+  try{size=await thumbnail(blob)}catch{return blob}
   if(db&&generation===now)putOne('cache',key,size).catch(()=>{});
   return size;
  })().finally(()=>{if(pending.get(hash)===load)pending.delete(hash)});
@@ -282,9 +295,9 @@ async function pump(){
   const file=el.dataset.original?await media(hash):await preview(hash);
   if(now!==generation||!el.isConnected||hash!==el.dataset.asset||active.has(el))return;
   const url=URL.createObjectURL(file);
-  active.set(el,url);el.src=url;
-  el.onerror=()=>{release(el);el.alt='Photo illisible'};
- }catch{el.alt='Photo indisponible'}
+  el.classList.remove('failed-image');active.set(el,url);el.src=url;
+  el.onerror=()=>{release(el);el.alt='Photo illisible';el.classList.add('failed-image')};
+ }catch{if(el.isConnected){el.alt='Photo indisponible';el.classList.add('failed-image')}}
  finally{running--;pump()}
 }
 export function watchPictures(){

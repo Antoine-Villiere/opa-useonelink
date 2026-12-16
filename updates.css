@@ -157,3 +157,7 @@ img[data-asset]:not([src]){opacity:0}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 
 .climate>p:first-child{margin:0 0 16px}.climate>p small{display:block;color:var(--muted);font-size:14px;margin-top:4px}.climate form{margin-top:20px}.climate>.group{margin:20px 0 12px}.climate a{color:var(--blue)}.climate p[role=status]{font-size:15px;color:var(--muted)}
+.local-file,label:has(>input.visually[type=file]){position:relative;overflow:hidden;cursor:pointer}
+.local-file>input[type=file],label>input.visually[type=file]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;min-height:0!important;opacity:0!important;clip-path:none!important;padding:0!important;cursor:pointer;z-index:1}
+label:has(>input[type=file]:focus-visible){outline:2px solid var(--blue);outline-offset:3px}
+img.failed-image{color:var(--muted);font-size:12px;text-align:center}
