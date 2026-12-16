@@ -1,4 +1,4 @@
-import {media,checkedImage,thumbnail,version,indexPhotos,visualIndex} from './vault.js?opa=ee6a6c24352fc582';
+import {media,checkedImage,thumbnail,version,indexPhotos,visualIndex} from './vault.js?opa=046be1f4254727b5';
 
 const errors={
  size:'Fichier incomplet. Relance la préparation avec une connexion stable.',
@@ -52,7 +52,7 @@ export async function modelPixels(reference){
   const raw=ctx.getImageData(0,0,width,height).data;
   return {pixels:areaSample(raw,width,height,w,h),landscape:w>1.03*h};
  }catch{throw Error(errors.image)}
- finally{URL.revokeObjectURL(url);canvas.width=canvas.height=1}
+ finally{image.removeAttribute('src');URL.revokeObjectURL(url);canvas.width=canvas.height=1}
 }
 // Keep vectors off item records. Read a derived local cache only for active
 // items whose photo version is unchanged. No cross-profile lookup.
@@ -128,7 +128,7 @@ export function localWorker(){
    const timer=setTimeout(()=>fail('file'),150000);
    job=cancel;signal?.addEventListener('abort',cancel,{once:true});
    try{
-    worker??=new Worker(new URL('./vision-worker.js?opa=ee6a6c24352fc582',import.meta.url),{type:'module',name:'opa-vision'});
+    worker??=new Worker(new URL('./vision-worker.js?opa=046be1f4254727b5',import.meta.url),{type:'module',name:'opa-vision'});
     worker.onerror=e=>{e.preventDefault();fail('engine')};
     worker.onmessageerror=()=>fail('engine');
     worker.onmessage=({data})=>{

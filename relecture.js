@@ -1,8 +1,8 @@
-import {esc as e,clean} from './local.js?opa=ee6a6c24352fc582';
-import {icon} from './icons.js?opa=ee6a6c24352fc582';
-import {media,version} from './vault.js?opa=ee6a6c24352fc582';
-import {localWorker,retainObservation,rememberMatches} from './vision.js?opa=ee6a6c24352fc582';
-import {knownPrints,similar} from './piece-tools.js?opa=ee6a6c24352fc582';
+import {esc as e,clean} from './local.js?opa=046be1f4254727b5';
+import {icon} from './icons.js?opa=046be1f4254727b5';
+import {media,version} from './vault.js?opa=046be1f4254727b5';
+import {localWorker,retainObservation,rememberMatches} from './vision.js?opa=046be1f4254727b5';
+import {knownPrints,similar} from './piece-tools.js?opa=046be1f4254727b5';
 
 const lengths={size:64,material:256,fit:160,brand:100};
 const labels={color:'Couleur',features:'Détails',material:'Matière',fit:'Coupe',size:'Taille',brand:'Marque'};

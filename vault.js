@@ -16,13 +16,17 @@ export function asDataURL(blob){
   r.readAsDataURL(blob);
  });
 }
-export function fromDataURL(value){
+function decodeDataURL(value){
  const m=/^data:image\/(png|jpeg|webp);base64,/.exec(value);
  if(!m||value.length>44e6)throw Error('Format de photo non reconnu.');
  const raw=atob(value.slice(m[0].length));
  const bytes=new Uint8Array(raw.length);
  for(let n=0;n<bytes.length;n++)bytes[n]=raw.charCodeAt(n);
- return new Blob([bytes],{type:'image/'+m[1]});
+ return {bytes:bytes.buffer,type:'image/'+m[1]};
+}
+export function fromDataURL(value){
+ const {bytes,type}=decodeDataURL(value);
+ return new Blob([bytes],{type});
 }
 export async function checkedImage(blob,full=false){
  if(!blob||!blob.size||blob.size>32e6)throw Error('Photo absente ou supérieure à 32 Mo.');
@@ -35,10 +39,9 @@ export async function checkedImage(blob,full=false){
  if(full&&mime!=='image/heic'){
   const img=new Image(),url=URL.createObjectURL(blob);
   try{
-   img.src=url;
-   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject});
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});
    if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>6e7)throw Error();
-  }catch{throw Error('Photo illisible ou trop grande.')}finally{URL.revokeObjectURL(url)}
+  }catch{throw Error('Photo illisible ou trop grande.')}finally{img.onload=img.onerror=null;img.removeAttribute('src');URL.revokeObjectURL(url)}
  }
  return blob.type===mime?blob:new Blob([blob],{type:mime});
 }
@@ -97,7 +100,7 @@ export async function readProfile(scope=''){
    const file=await checkedImage(fromDataURL(image));
    const hash=await digest(file);
    if(now!==generation)throw error();
-   await putOne('media',hash,file);
+   await storeOriginal(hash,file);
    item.imageHash=hash;item.sourceHash=hash;item.image=true;
   }
   await storeProfile(state);
@@ -123,23 +126,60 @@ export async function media(hash){
  }
  return reads.get(hash);
 }
-async function putOne(table,key,value){
+async function storeOriginal(key,value){
  const now=generation;
  if(!(value instanceof Blob)||!value.size||value.size>32e6)throw invalidFile();
  const entry={bytes:await value.arrayBuffer(),type:value.type};
- if(table==='media'&&await digest(entry.bytes)!==key)throw invalidFile();
+ if(await digest(entry.bytes)!==key)throw invalidFile();
  if(now!==generation||!db)throw error();
  await new Promise((resolve,reject)=>{
-  const tx=db.transaction(table,'readwrite');
+  const tx=db.transaction('media','readwrite');
   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
-  tx.objectStore(table).put(entry,key);
+  tx.objectStore('media').put(entry,key);
  });
- if(table==='media'){
-  if(now!==generation)throw error();
-  const saved=await get('media',key);
-  if(!(saved?.bytes instanceof ArrayBuffer)||saved.type!==entry.type||await digest(saved.bytes)!==key)throw invalidFile();
-  if(now!==generation)throw error();
- }
+ if(now!==generation)throw error();
+ const saved=await get('media',key);
+ if(!(saved?.bytes instanceof ArrayBuffer)||saved.type!==entry.type||await digest(saved.bytes)!==key)throw invalidFile();
+}
+// Preview bytes are already encoded when they reach the page. Never reread
+// a temporary canvas blob here: WebKit cancels that load on navigation.
+// Originals have a separate verified path and do not depend on this cache.
+function cachePreview(key,entry){
+ try{db.transaction('cache','readwrite').objectStore('cache').put(entry,key)}catch{}
+}
+let decoder=null,previewID=0,previewIdle=null;
+const previewJobs=new Map();
+function stopDecoder(){
+ clearTimeout(previewIdle);
+ decoder?.terminate();decoder=null;
+ for(const {resolve,timeout} of previewJobs.values()){clearTimeout(timeout);resolve(null)}
+ previewJobs.clear();
+}
+function offscreenPreview(source){
+ if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return null;
+ return new Promise(resolve=>{
+  clearTimeout(previewIdle);
+  const id=++previewID;
+  try{
+   if(!decoder){
+    const instance=new Worker(new URL('./preview-worker.js?opa=046be1f4254727b5',import.meta.url),{type:'module',name:'opa-photos'});
+    decoder=instance;
+    const stop=()=>{if(decoder===instance)stopDecoder()};
+    instance.onerror=e=>{e.preventDefault();stop()};
+    instance.onmessageerror=stop;
+    instance.onmessage=({data})=>{
+     const job=previewJobs.get(data.id);
+     if(decoder!==instance||!job)return;
+     clearTimeout(job.timeout);previewJobs.delete(data.id);
+     const {bytes,type}=data;
+     job.resolve(bytes instanceof ArrayBuffer&&bytes.byteLength&&bytes.byteLength<2e6&&['image/webp','image/png'].includes(type)?{bytes,type}:null);
+     if(!previewJobs.size)previewIdle=setTimeout(stop,20000);
+    };
+   }
+   previewJobs.set(id,{resolve,timeout:setTimeout(stopDecoder,9000)});
+   decoder.postMessage({id,source});
+  }catch{stopDecoder();resolve(null)}
+ });
 }
 // Derived only from a confirmed local photo. This disposable index is scoped
 // to one vault and one model revision, and is excluded from all exports.
@@ -219,7 +259,7 @@ export function storeProfile(state,changes=[],assets=new Map(),options={}){
    const saved=await get('media',hash);
    const intact=saved?.bytes instanceof ArrayBuffer&&saved.type===file.type&&saved.bytes.byteLength===file.size&&await digest(saved.bytes)===hash;
    if(generation!==now)throw error();
-   if(!intact)await putOne('media',hash,file);
+   if(!intact)await storeOriginal(hash,file);
    if(generation!==now)throw error();
    options.onprogress?.(++done,assets.size);
   }
@@ -273,7 +313,7 @@ export async function retainStorage(){
   return !!(await navigator.storage?.persist?.());
  }catch{return false}
 }
-export async function thumbnail(file,size=512,opaque=false){
+export async function thumbnail(file,size=512,opaque=false,cacheBytes=false){
  const url=URL.createObjectURL(file),img=new Image();
  try{
   img.src=url;await img.decode();
@@ -285,45 +325,65 @@ export async function thumbnail(file,size=512,opaque=false){
   if(opaque){ctx.fillStyle='#f8f7f4';ctx.fillRect(0,0,canvas.width,canvas.height)}
   ctx.imageSmoothingQuality='high';
   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  if(cacheBytes){
+   // Compatibility fallback for a 512px preview, never for a source file.
+   try{return decodeDataURL(canvas.toDataURL('image/webp',.91))}
+   finally{canvas.width=canvas.height=1}
+  }
   const result=await new Promise(r=>canvas.toBlob(r,opaque?'image/jpeg':'image/webp',.91));
   if(!result)throw Error('Impossible de préparer la photo.');
   return result;
- }finally{URL.revokeObjectURL(url)}
+ }finally{img.removeAttribute('src');URL.revokeObjectURL(url)}
 }
-const active=new Map(),work=new Set(),pending=new Map(),visible=new WeakSet();
-let running=0,observer,mutations;
-function release(el,immediate=false){
- work.delete(el);visible.delete(el);
- const url=active.get(el);
- if(!url)return;
+// Each visible image holds a lease on one URL per hash and resolution.
+// WebKit may still request the previous source after a search repaints the
+// grid, even if image.complete was true. Reuse it briefly across repaints.
+// Switching accounts invalidates every lease immediately.
+const active=new Map(),work=new Set(),pending=new Map(),pictures=new Map();
+let running=0,observer,mutations,visible=new WeakSet(),retrying=new WeakSet();
+function retire(entry){
+ if(entry.users||pictures.get(entry.key)!==entry)return;
+ clearTimeout(entry.timer);
+ pictures.delete(entry.key);
+ URL.revokeObjectURL(entry.url);
+}
+function release(el){
+ work.delete(el);visible.delete(el);retrying.delete(el);
+ const entry=active.get(el);
+ if(!entry)return;
  active.delete(el);
- const finished=el.complete;
- el.onerror=null;
- el.removeAttribute('src');
- // WebKit can still be dispatching a load when a sheet closes. Detach the
- // image first, then retire only its previous URL after the current paint.
- if(finished||immediate)URL.revokeObjectURL(url);
- else setTimeout(()=>URL.revokeObjectURL(url),180);
+ el.onerror=null;el.removeAttribute('src');
+ if(!--entry.users)entry.timer=setTimeout(()=>retire(entry),entry.grace);
 }
 function releasePictures(){
- for(const el of active.keys())release(el,true);
- work.clear();pending.clear();observer?.disconnect();mutations?.disconnect();
+ stopDecoder();
+ observer?.disconnect();mutations?.disconnect();
  observer=mutations=null;
+ for(const el of active.keys())release(el);
+ for(const entry of pictures.values())retire(entry);
+ visible=new WeakSet();retrying=new WeakSet();work.clear();pending.clear();
 }
-async function preview(hash){
- if(pending.has(hash))return pending.get(hash);
+async function preview(hash,fresh){
+ const ref=(fresh?'rebuild:':'read:')+hash;
+ if(pending.has(ref))return pending.get(ref);
  const now=generation;
  const load=(async()=>{
-  const key='small3:'+hash,existing=await get('cache',key);
-  if(existing?.bytes instanceof ArrayBuffer&&existing.bytes.byteLength)return recoverBlob(existing);
+  const key='small3:'+hash,existing=fresh?null:await get('cache',key).catch(()=>null);
+  if(now!==generation)throw error();
+  if(existing?.bytes instanceof ArrayBuffer&&existing.bytes.byteLength&&existing.bytes.byteLength<2e6&&['image/png','image/webp'].includes(existing.type)){
+   return {file:recoverBlob(existing),cached:true};
+  }
   const blob=await media(hash);
-  if(blob.size<115000)return blob;
-  let size;
-  try{size=await thumbnail(blob)}catch{return blob}
-  if(db&&generation===now)putOne('cache',key,size).catch(()=>{});
-  return size;
- })().finally(()=>{if(pending.get(hash)===load)pending.delete(hash)});
- pending.set(hash,load);
+  if(blob.size<115000&&!fresh)return {file:blob};
+  let result=await offscreenPreview(blob);
+  if(now!==generation)throw error();
+  if(!result){
+   try{result=await thumbnail(blob,512,false,true)}catch{return {file:blob}}
+  }
+  if(db&&generation===now)cachePreview(key,result);
+  return {file:recoverBlob(result)};
+ })().finally(()=>{if(pending.get(ref)===load)pending.delete(ref)});
+ pending.set(ref,load);
  return load;
 }
 async function pump(){
@@ -332,22 +392,41 @@ async function pump(){
  work.delete(el);
  if(!el?.isConnected||active.has(el)){queueMicrotask(pump);return}
  running++;
- const hash=el.dataset.asset,now=generation;
+ const hash=el.dataset.asset,now=generation,original=!!el.dataset.original;
+ const fresh=retrying.has(el),key=(original?'full:':fresh?'rebuild:':'preview:')+hash;
+ const valid=()=>now===generation&&el.isConnected&&visible.has(el)&&hash===el.dataset.asset&&original===!!el.dataset.original&&!active.has(el);
  try{
-  const file=el.dataset.original?await media(hash):await preview(hash);
-  if(now!==generation||!el.isConnected||!visible.has(el)||hash!==el.dataset.asset||active.has(el))return;
-  const url=URL.createObjectURL(file);
-  el.classList.remove('failed-image');active.set(el,url);
+  let entry=pictures.get(key);
+  if(!entry){
+   const {file,cached}=original?{file:await media(hash)}:await preview(hash,fresh);
+   if(!valid())return;
+   // Other elements may have asked for this photo while IndexedDB was busy.
+   entry=pictures.get(key);
+   if(!entry){
+    entry={key,cached,url:URL.createObjectURL(file),users:0,timer:0,grace:file.size<524288?360:120};
+    pictures.set(key,entry);
+   }
+  }
+  if(!valid())return;
+  clearTimeout(entry.timer);entry.users++;
+  el.classList.remove('failed-image');active.set(el,entry);
   el.onerror=()=>{
-   if(active.get(el)!==url)return;
-   release(el);el.alt='Photo illisible';el.classList.add('failed-image');
+   if(active.get(el)!==entry)return;
+   release(el);retire(entry);
+   // A corrupt derivative can be rebuilt exactly once. Never replace the
+   // stored source or retry an unreadable source indefinitely.
+   if(entry.cached&&!fresh&&now===generation&&el.isConnected&&hash===el.dataset.asset){
+    retrying.add(el);visible.add(el);work.add(el);pump();return;
+   }
+   el.alt='Photo illisible';el.classList.add('failed-image');
   };
-  el.src=url;
- }catch{if(el.isConnected){el.alt='Photo indisponible';el.classList.add('failed-image')}}
- finally{running--;pump()}
+  el.src=entry.url;
+ }catch{if(valid()){el.alt='Photo indisponible';el.classList.add('failed-image')}}
+ finally{running--;if(work.size)queueMicrotask(pump)}
 }
 export function watchPictures(){
  if(observer)return;
+ const watching=generation;
  function collect(node,add){
   if(node.nodeType!==Node.ELEMENT_NODE)return;
   const images=node.matches('img[data-asset]')?[node]:node.querySelectorAll('img[data-asset]');
@@ -357,12 +436,14 @@ export function watchPictures(){
   }
  }
  observer=new IntersectionObserver(changes=>{
+  if(watching!==generation)return;
   for(const {target,isIntersecting} of changes){
    if(!isIntersecting){release(target);continue}
    visible.add(target);work.add(target);pump();
   }
  },{rootMargin:'360px 60px'});
  mutations=new MutationObserver(changes=>{
+  if(watching!==generation)return;
   for(const change of changes){
    for(const node of change.removedNodes)collect(node,false);
    for(const node of change.addedNodes)collect(node,true);

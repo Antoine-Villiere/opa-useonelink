@@ -1,5 +1,5 @@
-import {esc as e} from './local.js?opa=ee6a6c24352fc582';
-import {icon} from './icons.js?opa=ee6a6c24352fc582';
+import {esc as e} from './local.js?opa=046be1f4254727b5';
+import {icon} from './icons.js?opa=046be1f4254727b5';
 
 // A preference is never an authorization. Recheck live access when choosing
 // the provider. Only the edge function can authorize an actual request.
