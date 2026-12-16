@@ -27,6 +27,8 @@ const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
+import {startVision} from './vision.js';
+let preparing=null;
 let scope=null,undoChoice=null,needsChoice=false,afterSetup=null;
 const guestKey='opa-choose-profile';
 function accountPreference(value){
@@ -73,6 +75,7 @@ function theme(){
 }
 function close(){
  if(currentSheet==='private'&&privacy.busy()&&scope!==null)return;
+ preparing?.abort();preparing=null;
  afterSetup=null;
  tickets.clear();studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
  pendingSource=null;pendingPic='';originalPic='';incoming=null;importFile=null;download=null;currentSheet='';
@@ -174,13 +177,13 @@ function stage(){
 function readyView(){return !stage()}
 async function checkAssistant(box,force=true){
  const user=scope;
- if(!box?.isConnected||user===null)return;
+ if(!box?.isConnected||user===null||preparing)return;
  const body=box.querySelector('.aiBody');
  body.setAttribute('aria-busy','true');
  const info=await availability(force);
- if(!box.isConnected||user!==scope||user!==(account.id||''))return;
+ if(!box.isConnected||user!==scope||user!==(account.id||'')||preparing)return;
  const status=assistantStatus({signed:!!user,online:navigator.onLine,info});
- body.innerHTML=assistantPanel({status,btn,primary,ios:appleMobile(navigator),mode:s.assistantMode,automatic:s.assistantMode==='studio'&&s.autoIdentify===true,inline:app.contains(box)});
+ body.innerHTML=assistantPanel({status,btn,primary,ios:appleMobile(navigator),mode:s.assistantMode,automatic:s.autoIdentify===true,inline:app.contains(box)});
  body.removeAttribute('aria-busy');
  return status;
 }
@@ -192,10 +195,39 @@ function setupAssistant(next=null){
 function visibleSetup(){
  return (dialog.open?dialog:app).querySelector('[data-assistant]');
 }
+async function prepareLocal(){
+ const box=visibleSetup(),user=scope,initial=s;
+ if(preparing||!box||user===null)return;
+ const job=preparing=new AbortController(),body=box.querySelector('.aiBody');
+ const valid=()=>box.isConnected&&user===scope&&user===(account.id||'')&&initial===s&&preparing===job;
+ body.innerHTML=`<div class="localChoice aiProgress"><h2>Préparation de l’IA</h2>
+ <p role="status">Chargement sur ton appareil…</p><progress value="0" max="100" aria-label="Préparation du moteur"></progress>
+ ${btn('assistantCancel','Annuler la préparation','Annuler','link')}</div>`;
+ try{
+  await startVision(null,job.signal,percent=>{
+   if(valid()){
+    body.querySelector('progress').value=percent;
+    body.querySelector('p').textContent=percent>=95?'Essai du moteur sur cet appareil…':'Chargement · '+percent+' %';
+   }
+  });
+  if(!valid()||job.signal.aborted)return;
+  body.querySelector('progress').value=100;
+  await chooseAssistant('vision');
+ }catch(err){
+  if(!valid())return;
+  preparing=null;
+  await checkAssistant(box,false);
+  if(box.isConnected&&err.name!=='AbortError'){
+   const p=document.createElement('p');p.setAttribute('role','alert');p.className='aiSummary';
+   p.textContent=err.message||'Préparation interrompue. Réessaie.';
+   body.prepend(p);
+  }
+ }finally{if(preparing===job)preparing=null}
+}
 async function chooseAssistant(mode){
  const box=visibleSetup(),user=scope,initial=s;
  if(!box||!s||user===null)return;
- const autoIdentify=mode==='studio'&&box.querySelector('[data-automatic]')?.checked===true;
+ const autoIdentify=mode==='vision'||mode==='studio'&&box.querySelector('[data-automatic]')?.checked===true;
  if(mode==='studio'){
    const check=await checkAssistant(box);
    if(check?.code!=='ready'||autoIdentify&&!check.text)return;
@@ -209,7 +241,8 @@ async function chooseAssistant(mode){
  close();render();window.scrollTo(0,0);
  if(mode==='iphone')return importView();
  if(go)return go();
- if(s.onboarded)notify(mode==='studio'?'OpenAI sélectionné.':'Mode local sélectionné.');
+ if(mode==='vision')notify('Identification locale activée.');
+ else if(s.onboarded)notify(mode==='studio'?'OpenAI sélectionné.':'Mode local sélectionné.');
 }
 function adviceContext(target=date){
   if(target===date)return styleContext();
@@ -258,7 +291,7 @@ const tickets=ticketImport({get:()=>s,sheet,row,async save(batch){
  notify(batch.length===1?'Nouvelle pièce ajoutée !':batch.length+' pièces ajoutées !');
 }});
 const studio=retouch({notify});
-const tools=pieceTools({btn,items,find,edit,retouch:studio,source:()=>pendingSource,show:showPhoto});
+const tools=pieceTools({btn,mode:()=>s?.assistantMode,items,find,edit,retouch:studio,source:()=>pendingSource,show:showPhoto});
 const reminder=reminders({sheet,btn,row,primary,standalone,account,rpc,accountView,notify});
 const friends=community({sheet,close,btn,row,primary,notify,find,redraw:render,navigate,get:()=>s,accountView,
  activeTab:()=>tab==='friends'&&!!s?.onboarded,
@@ -386,7 +419,7 @@ function diary(){
 }
 function profile(){
  return `<h1>Moi</h1>
- <div class="group">${row('avatar','Ma silhouette','me',s.avatar?'Avatar et essayages':'Choisir mes photos')}${row('ai','Mon styliste','spark','Composer, noter, faire le bilan')}${row('assistant','Mon IA','chat','ChatGPT et OpenAI')}${row('plan','Mon planning','journal','Semaine et calendrier')}${row('rotation','Rotation du dressing','repeat')}${row('push','Notifications','bell','Ma tenue du lendemain')}${row('account',account.email||'Mon compte','me',account.email?'Connecté':'Se connecter')}${!standalone?row('install','Installer sur cet appareil','down'):''}${row('share','Partager OPA!','share')}${row('replay','Revoir la visite','info')}</div>
+ <div class="group">${row('avatar','Ma silhouette','me',s.avatar?'Avatar et essayages':'Choisir mes photos')}${row('ai','Mon styliste','spark','Composer, noter, faire le bilan')}${row('assistant','Mon IA','chat',s.assistantMode==='vision'&&s.autoIdentify?'Identification locale active':'Sur cet appareil et en ligne')}${row('plan','Mon planning','journal','Semaine et calendrier')}${row('rotation','Rotation du dressing','repeat')}${row('push','Notifications','bell','Ma tenue du lendemain')}${row('account',account.email||'Mon compte','me',account.email?'Connecté':'Se connecter')}${!standalone?row('install','Installer sur cet appareil','down'):''}${row('share','Partager OPA!','share')}${row('replay','Revoir la visite','info')}</div>
  <h3>Mon dressing</h3><div class="group">${row('import','Importer une sauvegarde','upload',fake()?'Mode découverte':s.items.length+' pièces sur cet appareil')}${row('export','Exporter mon dressing','down')}${row('storageInfo','Stockage local','info')}${row('bin','Corbeille','trash',s.trash.length+' pièces')}</div>
  <h3>Apparence</h3><div class="chips">${Object.entries({system:'Auto',light:'Clair',dark:'Sombre'}).map(([k,t])=>tag(k,t,s.theme,'theme')).join('')}</div>
  <p class="fine">Garde une sauvegarde avant de changer d’appareil.</p>
@@ -492,6 +525,9 @@ function importView(){
  if(!choseAssistant(s))return setupAssistant(importView);
  sheet('Mon dressing',`<p>Choisis ta sauvegarde <b>.opa</b> ou ton ancien fichier JSON. Tes photos restent sur cet appareil.</p>
  <label class="primary local-file">${ic('upload')} Choisir le fichier<input type="file" aria-label="Choisir le fichier" id="backup" ${isAndroid?'accept="application/octet-stream,application/json"':''}></label>
+ ${appleMobile(navigator)&&s.assistantMode==='vision'?`<details class="transferTip"><summary>Transférer depuis OPA! pour iPhone</summary>
+ <p>Dans l’app iPhone, choisis « Préparer une copie locale », puis « Sur mon iPhone ». Reviens ici pour choisir le fichier.</p>
+ <a class="secondary" href="opa-dressing-16://studio/prepare">Ouvrir OPA! pour iPhone ${ic('next')}</a></details>`:''}
  ${ticketButton()}${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()&&readyView()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
 }
 const privacy=privacyPanel({sheet,row,btn,primary,scope:()=>scope,finalize:async removed=>{
@@ -524,7 +560,7 @@ async function edit(i={},fromLook=false){
  const id=i.id||'';
  originalPic=pendingPic=i.imageHash?await asDataURL(await media(i.imageHash)):i.image||'';
  sheet(id?'Ma pièce':'Nouvelle pièce',`<form id="editor" data-id="${e(id)}">
- ${s.assistantMode==='studio'&&s.autoIdentify===true?`<p class="fine autoTip">Photo identifiée par OpenAI à l’ajout. ${btn('disableIdentify','Désactiver l’identification automatique','Désactiver','link')}</p>`:''}
+ ${['vision','studio'].includes(s.assistantMode)&&s.autoIdentify===true?`<p class="fine autoTip">${s.assistantMode==='vision'?'Identification sur cet appareil.':'Photo identifiée par OpenAI à l’ajout.'} ${btn('disableIdentify','Désactiver l’identification automatique','Désactiver','link')}</p>`:''}
  <label class="take"><div id="preview">${id?pic(i):ic('photo')}</div><span>${id?'Changer la photo':'Photo ou appareil photo'}</span><input type="file" accept="image/*" id="pieceFile" class="visually"></label>
  ${tools.controls(i)}
  <div class="${!id&&!fromLook?'scan-choices':''}"><label class="scan-qr">${ic('photo')} Étiquette QR<input type="file" class="visually" id="piece-code" accept="image/*" aria-label="Lire le QR code d’une étiquette"></label>
@@ -548,7 +584,7 @@ async function edit(i={},fromLook=false){
  <button class="primary" type="submit">${id&&!fake()?'Enregistrer':'Ajouter au dressing'}</button>
  ${id?btn('discard','Supprimer cette pièce',ic('trash')+'Supprimer cette pièce','danger',id):''}
  </form>`,'editor');
- if(id)dialog.querySelector('.sheetHead [data-a=close]').insertAdjacentHTML('beforebegin',btn('savePiece','Enregistrer la pièce','Enregistrer','doneEditor'));
+ dialog.querySelector('.sheetHead [data-a=close]').insertAdjacentHTML('beforebegin',btn('savePiece','Enregistrer la pièce',id?'Enregistrer':'Ajouter','doneEditor'));
 }
 const planner=program({get:()=>s,sheet,primary,btn,row,select,async update(change){
  const next={...s,...change},before=scope;
@@ -773,6 +809,8 @@ async function action(a,id,node){
    s=next;tools.cancelIdentify();node.closest('.autoTip')?.remove();return;
  }
  case 'assistant':return setupAssistant();
+ case 'assistantVision':void prepareLocal();return;
+ case 'assistantCancel':preparing?.abort();return;
  case 'assistantRefresh':return checkAssistant(visibleSetup());
  case 'assistantUse':return chooseAssistant('studio');
  case 'assistantLocal':return chooseAssistant('local');
@@ -1006,7 +1044,8 @@ document.addEventListener('input',ev=>{
  const form=t.form;if(form?.id!=='editor')return;
  if(t.id!=='receipt-file')form.dataset.changed='true';
  const el=form.elements;
- if(['color','style','category','season'].includes(t.name))t.dataset.manual='1';
+ if(['color','style','category','season','name','features','fit','brand','size','material'].includes(t.name))t.dataset.manual='1';
+ if(t.name&&t.form===form)for(const option of form.querySelectorAll('[data-proposed]:checked'))if(option.value===t.name)option.checked=false;
  if(['notes','name'].includes(t.name)){
   const info=infer(el.name.value+' '+el.notes.value);
   const details=[];
@@ -1040,7 +1079,7 @@ document.addEventListener('change',ev=>{
    if(!input.isConnected)return;
    pendingSource=fileRef;originalPic=image;showPhoto(image);
    $('#editor #versions')?.setAttribute('hidden','');
-   await tools.check(fileRef,!!account.id&&s.assistantMode==='studio'&&s.autoIdentify===true);input.value='';
+   await tools.check(fileRef,s.autoIdentify===true&&(s.assistantMode==='vision'||!!account.id&&s.assistantMode==='studio'));input.value='';
   }
   if(input.id==='backup')await prepareImport(input,file);
 

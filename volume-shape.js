@@ -118,7 +118,53 @@ export function silhouette(data,w,h,side){
   }
   return [(mid+height*s)/w,(top+height*t)/h];
  };
- return {top,last,height,mid,span,uv,width,sizes};
+ // Locate each wrist in its own image. A foreground interval has to
+ // persist over a plausible palm length. Otherwise keep the geometric fit.
+ function hand(d){
+  const rows=[];
+  for(let i=258;i<=637;i+=2){
+   const t=i/1000,y=clamp(top+Math.round(t*height),top,last),line=span(t);
+   const lo=side?Math.max(-.060,line[0]):d<0?Math.max(-.215,line[0]):.079;
+   const hi=side?Math.min(.067,line[1]):d<0?-.079:Math.min(.215,line[1]);
+   let a=1,b=-1,count=0;
+   for(let j=Math.ceil(mid+height*lo);j<=Math.floor(mid+height*hi);j++){
+    const k=4*(y*w+j),r=data[k],g=data[k+1],blue=data[k+2];
+    if(data[k+3]<165||r<50||r-g<10||r-blue<31||g-blue<4||blue<13)continue;
+    const x=(j-mid)/height;
+    a=Math.min(a,x);b=Math.max(b,x);count++;
+   }
+   if(count<height*.008||b-a>.075||b-a<.010)continue;
+   rows.push({t,a,b});
+  }
+  if(rows.length<22)return null;
+  const bands=[];
+  for(const row of rows){
+   if(!bands.length||row.t-bands.at(-1).at(-1).t>.01)bands.push([]);
+   bands.at(-1).push(row);
+  }
+  const group=bands.filter(g=>g.at(-1).t>=.549).sort((a,b)=>b.length-a.length)[0];
+  if(!group)return null;
+  const lo=group[0].t,hi=group.at(-1).t;
+  if(hi<.549||hi>.626||lo>.56||hi-lo<.043||group.length<21)return null;
+  const anchor=clamp(lo,hi-.098,hi-.054);
+  const sample=group.filter(a=>a.t>=anchor+.015&&a.t<hi-.012);
+  if(sample.length<8)return null;
+  const cx=median(sample.map(p=>(p.a+p.b)/2)),width=median(sample.map(p=>p.b-p.a));
+  if(width<.019||width>.063||(!side&&Math.abs(cx)<.093))return null;
+  const segment=(values,t)=>{
+   let index=values.findIndex(row=>row.t>=t);
+   if(index<0)index=values.length-1;
+   const range=values.slice(Math.max(index-3,0),Math.min(values.length,index+4));
+   return [mean(range.map(p=>p.a)),mean(range.map(p=>p.b))];
+  };
+  const bounds=t=>segment(group,clamp(t,anchor,hi));
+  const upper=bands.find(g=>g[0].t>=.265&&g[0].t<=.39&&g.at(-1).t>=.445&&g.length>=44);
+  const forearm=upper?{lo:upper[0].t,hi:Math.min(upper.at(-1).t,anchor),
+    bounds:t=>segment(upper,clamp(t,upper[0].t,anchor))}:null;
+  return {lo:anchor,hi,cx,w:width,bounds,forearm};
+ }
+ const hands=side?[hand(0)]:[hand(-1),hand(1)];
+ return {top,last,height,mid,span,uv,width,sizes,hands};
 }
 export function prepareViews(views){
  if(views.length!==4)fail();
@@ -154,8 +200,13 @@ export function buildShape(views){
  const coat=median([.26,.34,.42,.47].map(y=>l.width(y)+r.width(y)))>.329;
  const hem=coat?drop(.48,.635,y=>l.width(y)+r.width(y),.572):.474;
  const handEnd=drop(.548,.628,y=>f.width(y)+b.width(y),.586);
- const cuff=coat?clamp(drop(.466,.552,y=>f.width(y)+b.width(y),.52),.477,.551):clamp(handEnd-.088,.464,.511);
- const palm=coat?Math.min(.625,cuff+.058):clamp(handEnd-.005,cuff+.06,.59);
+ const estimate=coat?clamp(drop(.466,.552,y=>f.width(y)+b.width(y),.52),.477,.551):clamp(handEnd-.088,.464,.511);
+ const markers=views.flatMap(x=>x.hands||[]).filter(m=>m&&Math.abs(m.lo-estimate)<.036&&Math.abs(m.hi-handEnd)<.045);
+ const cuff=markers.length<3?estimate:clamp(median(markers.map(m=>m.lo)),estimate-.017,estimate+.017);
+ const palm=markers.length<3?clamp(handEnd,cuff+.061,cuff+.101):clamp(median(markers.map(m=>m.hi)),cuff+.062,cuff+.101);
+ const bareArms=markers.map(x=>x.forearm).filter(Boolean);
+ const short=!coat&&bareArms.length>=3;
+ const elbow=short?median(bareArms.map(m=>m.lo)):cuff;
  const chest=clamp(.8*chin+.145,.242,.293);
  const shoulder=chin+.042;
  const seam=coat?clamp(hem-.005,.52,.622):.552;
@@ -274,6 +325,20 @@ export function buildShape(views){
    }
    if(!coat&&y>.45&&y<.59&&sideZ>.001)sideZ=Math.max(.057,sideZ);
    const hipRow=!coat&&y>.477;
+   // The occluded side and the lower trouser panel use different source
+   // rows. At their border sample the front/back fabric, never interpolate
+   // UVs through the foreground hand.
+   if(short&&y>elbow-.025&&y<.506){
+    const ratio=ramp(y,elbow-.025,elbow-.01)*(1-ramp(y,.477,.506));
+    const edge=(w[1]+w[3])*ratio,front=ramp(c,-.37,.37);
+    w[0]+=edge*front;w[2]+=edge*(1-front);w[1]*=1-ratio;w[3]*=1-ratio;
+   }
+   if(!coat&&y>.446&&y<.509){
+    const fade=(1-ramp(y,.446,.472))+ramp(y,.482,.509);
+    const edge=(w[1]+w[3])*(1-fade);
+    w[0]+=edge*ramp(c,-.42,.42);w[2]+=edge*(1-ramp(c,-.42,.42));
+    w[1]*=fade;w[3]*=fade;
+   }
    const v=hipRow?interval(l.span(.6),c,.011):clamp(sideZ,l.span(y)[0]+.006,l.span(y)[1]-.007);
    const right=hipRow?interval(r.span(.6),-c,.011):clamp(-sideZ,r.span(y)[0]+.007,r.span(y)[1]-.006);
    const ft=coat?Math.min(y,seam-.032*bell(x,0,.025)):y;
@@ -284,21 +349,33 @@ export function buildShape(views){
 
 
  for(const sign of [-1,1]){
-  function sleeve(y,t,hand){
+  const frontHand=f.hands?.[sign<0?0:1],backHand=b.hands?.[sign<0?1:0];
+  const sideView=sign<0?l:r,profile=sideView.hands?.[0];
+  const expected=radius(breadth(cuff-.012))-armRadius;
+  const handX=frontHand?clamp(Math.abs(frontHand.cx),expected-.011,expected+.012):expected;
+  const handZ=profile?clamp(-sign*profile.cx,.008,.049):.025;
+  const handWidth=clamp(frontHand?.w||.04,.032,.049);
+  const wristX=handX-(coat?.002:.001);
+  const wristZ=handZ-.006;
+  // Keep the sleeve round at the shoulder. Filter the outside contour
+  // over a centimetre to keep seams from becoming spikes in the mesh.
+  function sleeve(y,t){
    const fSpan=f.span(y),bSpan=b.span(y);
-   const reach=(sign===1?fSpan[1]-bSpan[0]:bSpan[1]-fSpan[0])*.5;
+   const reach=mean([-.007,-.003,0,.003,.007].map(offset=>{
+    const front=f.span(y+offset),rear=b.span(y+offset);
+    return (sign===1?front[1]-rear[0]:rear[1]-front[0])*.5;
+   }));
    const cap=Math.sqrt(1-sq(1-clamp(t*5.6)));
-   const bottom=Math.sqrt(1-sq(clamp((t-.69)/.31)));
-   const rad=hand?armRadius*.76*bottom*(.88+.21*bell(t,.48,.2)):
-            armRadius*cap*(1+.24*bell(t,.16,.18)-.15*ramp(t,.77,.98));
-   const wrist=sign*(radius(breadth(cuff-.012))-armRadius);
-   const origin=hand?mix(wrist*(coat?.967:1.024),wrist*(coat?.887:1.038),ramp(t,.18,1)):
-               mix(halfBody(y)*(coat?.84:.88),reach-rad,ramp(t,0,coat?.24:.18))*sign;
-   const z0=hand?.03+.004*t:-.019+.017*t+.033*Math.pow(t,2);
-   const rZ=hand?.022*bottom:.037*cap*(1-.21*t)*(1-(coat?0:.25)*ramp(t,.79,1));
-   const sideView=sign<0?l:r;
-   const line=sideView.span(y);
-
+   const cuffBlend=short?0:ramp(t,.72,1);
+   const loose=armRadius*cap*(1+.24*bell(t,.16,.18)-(coat?.10:.22)*cuffBlend);
+   const rad=short?Math.max(loose,Math.min(.039,(reach-halfBody(y)+.009)*.5)*cap*(1-.20*ramp(t,.82,1))):loose;
+   const origin=sign*mix(mix(halfBody(y)*(coat?.84:.88),reach-rad,ramp(t,0,coat?.24:.18)),wristX,cuffBlend*.82);
+   const z0=short?mix(-.014,armStart,t):mix(-.019+.017*t+.033*sq(t),wristZ,ramp(t,.43,1));
+   const rZ=.037*cap*(1-.21*t)*(1-(coat?.06:.25)*cuffBlend);
+   const tip=short?0:ramp(t,.68,1);
+   const atCuff=mark=>short?Math.min(y,(mark?.forearm?.lo??elbow)-.009):y+tip*clamp((mark?.lo??cuff)-cuff-.003,-.011,.01);
+   const sideY=atCuff(profile);
+   const line=sideView.span(sideY);
    const norm=sign===1?Math.min(fSpan[1],origin+rad):Math.max(fSpan[0],origin-rad);
    const bf=sign===1?Math.max(bSpan[0],-origin-rad):Math.min(bSpan[1],-origin+rad);
    return (a,c)=>{
@@ -307,23 +384,122 @@ export function buildShape(views){
     if(sign<0){w[1]+=w[3]*.38;w[3]=0}else{w[3]+=w[1]*.38;w[1]=0}
     const u=norm+rad*(a-sign)-sign*.004;
     const back=bf+rad*(sign-a)+sign*.004;
-    const medianZ=coat?z:hand?.022+.022*c:.001+.025*c+.011*t;
-    const side=clamp(-sign*medianZ,line[0]+.003,line[1]-.003);
+    const medianZ=coat?z:.001+.025*c+.011*t;
+    // The forearm slopes towards the wrist. Sampling a straight column
+    // here would project trousers onto a contrasting cuff in profile.
+    const ref=profile?.cx??(-sign*wristZ);
+    const relative=clamp(cuff-y,0,.09);
+    const sideEdge=coat?ref+sign*(.006-.019*c):
+     ref+sign*(.010+.413*relative-.010*c);
+    const side=clamp(short?-sign*z:mix(-sign*medianZ,sideEdge,coat?tip:ramp(y,cuff-.151,cuff-.073)),line[0]+.003,line[1]-.003);
     const fu=(!coat&&y>.29)?sign*Math.max(Math.abs(u),Math.abs(norm)-1.48*rad):u;
     const bu=(!coat&&y>.29)?-sign*Math.max(Math.abs(back),Math.abs(bf)-1.48*rad):back;
-    let fFront=clamp(fu,fSpan[0]+.002,fSpan[1]-.002),fBack=clamp(bu,bSpan[0]+.003,bSpan[1]-.003);
-    if(hand&&t>.18){
-     const n=ramp(t,.18,.35);
-     const grip=coat?.016:.011;
-     fFront=mix(fFront,(sign<0?fSpan[0]:fSpan[1])-sign*grip+rad*a*.49,n);
-     fBack=mix(fBack,(sign<0?bSpan[1]:bSpan[0])+sign*grip-rad*a*.42,n);
-    }
-    return {x,z,u:fFront,back:fBack,v:side,right:side,w,level:mix(.81,1,ramp(sign*a,-1,-.15))};
+    const fFront=clamp(fu,fSpan[0]+.002,fSpan[1]-.002),fBack=clamp(bu,bSpan[0]+.003,bSpan[1]-.003);
+    const ft=atCuff(frontHand),bt=atCuff(backHand);
+    const frontX=mix(fFront,(frontHand?.cx??(sign*handX))+.012*a,tip);
+    const backX=mix(fBack,(backHand?.cx??(-sign*handX))-.012*a,tip);
+    return {x,z,u:frontX,back:backX,v:side,right:side,w,ft,bt,lt:sideY,rt:sideY,level:mix(.81,1,ramp(sign*a,-1,-.15))};
    };
   }
-  loft(shoulder+(coat?-.004:.004),cuff,102,48,(y,t)=>sleeve(y,t,false));
-  loft(cuff-.013,palm,56,40,(y,t)=>sleeve(y,t,true));
+  // Find the edge of the two short sleeves independently of the wrists.
+  // Each bare forearm uses only its own visible band in each source view.
+  const armStart=profile?.forearm?clamp(-sign*center(profile.forearm.bounds(profile.forearm.lo+.014)),-.041,.016):-.027;
+  loft(shoulder+(coat?-.004:.004),elbow,short?56:102,48,sleeve);
+  if(short){
+   const window=(mark,t,guess,half)=>{
+    const band=mark?.forearm;
+    const row=band?mix(band.lo+.007,band.hi-.003,t):mix(elbow+.012,cuff-.009,t);
+    return {row,span:band?band.bounds(row):[guess-half,guess+half]};
+   };
+   // A break between the skin bands often contains a bracelet or watch.
+   // Transfer only a clearly visible band from the matching arm.
+   const gap=mark=>mark?.forearm?mark.lo-mark.forearm.hi:0;
+   const links=[frontHand,profile,backHand].filter(m=>gap(m)>=.009&&gap(m)<.038);
+   if(links.length>=2){
+    const band=median(links.map(gap));
+    loft(cuff-band,cuff+.002,22,40,(y,t)=>{
+     const offset=.003*Math.sin(Math.PI*t);
+     const sample=(m,d)=>({row:mix(m.forearm.hi-.001,m.lo+.001,t),cx:center(m.bounds(m.lo))||d});
+     const p=sample(links.includes(frontHand)?frontHand:links[0],sign*wristX);
+     const q=sample(links.includes(profile)?profile:links[0],-sign*wristZ);
+     const b=sample(links.includes(backHand)?backHand:links[0],-sign*wristX);
+     return (a,c)=>{
+      const w=weights(a,c,3);
+      if(!links.includes(frontHand)){w[2]+=w[0];w[0]=0}
+      if(!links.includes(backHand)){w[0]+=w[2];w[2]=0}
+      if(!links.includes(profile)){w[0]+=w[1]+w[3];w[1]=w[3]=0}
+      if(sign<0){w[1]+=w[3];w[3]=0}else{w[3]+=w[1];w[1]=0}
+      const v=q.cx-sign*c*.012;
+      return {x:sign*wristX+(.019+offset)*a,z:wristZ+(.022+offset)*c,u:p.cx+.011*a,back:b.cx-.011*a,v,right:v,w,
+       ft:p.row,bt:b.row,lt:q.row,rt:q.row,level:.92};
+     };
+    });
+   }
+   loft(elbow-.009,cuff+.0018,68,44,(y,s)=>{
+    const t=clamp((y-elbow)/(cuff-elbow));
+    const wrist=ramp(t,.59,1),muscle=bell(t,.34,.25);
+    const front=window(frontHand,t,sign*wristX,.016);
+    const rear=window(backHand,t,-sign*wristX,.016);
+    const side=window(profile,t,-sign*mix(armStart,wristZ,t),.015);
+    const guide=sign*(center(front.span)-center(rear.span))*.5;
+    const cx=mix(clamp(guide,wristX-.011,wristX+.012),wristX,wrist);
+    const cz=mix(armStart,wristZ,.28*t+.72*ramp(t,.15,1));
+    const rx=mix(clamp((radius(front.span)+radius(rear.span))*.47,.018,.027),.015,wrist);
+    const rz=mix(.023+.004*muscle,.017,wrist);
+    return (a,c)=>{
+     const w=weights(a,c,3);
+     if(sign<0){w[1]+=w[3]*.54;w[3]=0}else{w[3]+=w[1]*.54;w[1]=0}
+     const v=interval(side.span,-sign*c,.004);
+     return {x:sign*cx+a*rx,z:cz+c*rz,u:interval(front.span,a,.0035),back:interval(rear.span,-a,.0035),v,right:v,
+      ft:front.row,bt:rear.row,lt:side.row,rt:side.row,w,level:.95+.05*ramp(sign*a,-1,0)};
+    };
+   });
+  }
 
+  // The palm, four flexed fingers and the opposing thumb have separate
+  // surfaces. Their join is always anchored to the measured wrist.
+  const length=palm-cuff;
+  const project=(mark,t,defaultX)=>{
+   const row=mark?mix(mark.lo+.001,mark.hi-.002,clamp(t)):mix(cuff,palm-.002,clamp(t));
+   const window=mark?mark.bounds(row):[defaultX-.013,defaultX+.013];
+   return {row,coord:x=>clamp(x,window[0]+.002,window[1]-.002)};
+  };
+  function handPart(y,cx,cz,rx,rz,tone=1){
+   const t=(y-cuff)/length;
+   const front=project(frontHand,t,sign*handX),rear=project(backHand,t,-sign*handX);
+   const side=project(profile,t,-sign*handZ);
+   const photoX=frontHand?.cx??sign*handX,backX=backHand?.cx??-sign*handX;
+   const photoZ=profile?.cx??-sign*handZ;
+   return (a,c)=>{
+    const x=sign*cx+a*rx,z=cz+c*rz;
+    const w=weights(a,c,2.6);
+    if(sign<0){w[1]+=w[3]*.55;w[3]=0}else{w[3]+=w[1]*.55;w[1]=0}
+    const u=front.coord(photoX+.87*(x-sign*handX));
+    const back=rear.coord(backX-.86*(x-sign*handX));
+    const v=side.coord(photoZ-.91*sign*(z-handZ));
+    return {x,z,u,v,back,right:v,w,ft:front.row,bt:rear.row,lt:side.row,rt:side.row,level:tone*(.92+.08*ramp(sign*a,-1,0))};
+   };
+  }
+  loft(cuff-.0016,cuff+.65*length,34,28,(y,t)=>{
+   const end=Math.sqrt(1-sq(ramp(t,.74,1)))*mix(.78,1,ramp(t,0,.18));
+   return handPart(y,mix(wristX,handX+.002,t),mix(wristZ,handZ,t),
+    mix(.015,.34*handWidth,t)*end,(.017+.006*bell(t,.63,.27))*end);
+  });
+  // Fingertips bend slightly inwards as in a resting hand.
+  for(const [i,end] of [.88,.97,1,.949].entries()){
+   const offset=(i-1.5)*.0102;
+   const radius=[.0048,.00525,.00545,.0051][i];
+   loft(cuff+length*(.42+.011*i),cuff+length*end,23,14,(y,t)=>{
+    const curl=.019*ramp(t,.33,1);
+    const size=radius*(.98+.10*bell(t,.43,.12)-.14*t)*Math.sqrt(1-sq(ramp(t,.855,1)));
+    const x=handX+.007+.004*bell(t,.3,.31)-curl;
+    return handPart(y,x,handZ+offset*(.97+.12*t),size*1.24,size,1-.034*(i%2));
+   });
+  }
+  loft(cuff+length*.21,cuff+length*.78,22,16,(y,t)=>{
+   const size=.0076*(1-.25*t)*Math.sqrt(1-sq(ramp(t,.84,1)));
+   return handPart(y,handX-.006-.010*ramp(t,.2,.84),handZ+.01+.011*ramp(t,0,.7),size,size*1.1,1);
+  });
   // Disjoint runs separate the legs. The ankle and toe share one axis.
   const portion=(view,y,d)=>{
    const [a,b,c,e]=view.span(y);
@@ -373,5 +549,5 @@ export function buildShape(views){
  }
  const vertices=new Float32Array(points);
  if(vertices.some(v=>!Number.isFinite(v)||Math.abs(v)>1.5))fail();
- return {vertices,indices:new Uint32Array(indices),joints:{chin,hem,cuff,palm,seam}};
+ return {vertices,indices:new Uint32Array(indices),joints:{chin,hem,cuff,palm,seam,elbow}};
 }

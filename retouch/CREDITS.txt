@@ -15,3 +15,15 @@ Licence MIT reproduite dans LICENSE-ORT.txt. Avis de tiers dans NOTICES-ORT.txt.
 ort.wasm.bundle.min.mjs est renommé ort.js pour être servi comme module JavaScript.
 ort-wasm-simd-threaded.wasm est le binaire officiel correspondant.
 SHA-256 4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d
+
+OPA! · Reconnaissance locale, facultative
+TinyCLIP, Yi-Lin Wu et al., ICCV 2023, Microsoft Corporation, sous licence MIT.
+https://github.com/microsoft/Cream/tree/main/TinyCLIP
+Modèle TinyCLIP-ViT-61M-32-Text-29M-LAION400M
+https://huggingface.co/wkcn/TinyCLIP-ViT-61M-32-Text-29M-LAION400M/tree/94cbbea5c7949cfe7bdafde64bcea5e403f59852
+SHA-256 des poids d’origine 0c0670dfa6fbf32c3158ef57b10772d5c9668093bda676d78e1452268585d230
+Portion vision convertie en ONNX à taille fixe 224, matrices quantifiées en INT8 par canal.
+Les vecteurs du vocabulaire prédéfini proviennent de l’encodeur de texte.
+Le traitement n’entraîne aucun modèle sur les images du dressing.
+SHA-256 du modèle 5b2301fc2f57addc5a69d15762ec9e5e7cf204a868419d32176c737cb1984932
+Licence reproduite dans LICENSE-TINYCLIP.txt.

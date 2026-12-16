@@ -2,6 +2,7 @@ import {esc as e,styles,categories,clean} from './local.js';
 import {thumbnail,media,asDataURL} from './vault.js';
 import {readCode,productCode,sameCode} from './read-code.js';
 import {turntable} from './turntable.js';
+import {startVision} from './vision.js';
 import {accessText,availability,identify} from './intelligence.js';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
@@ -28,8 +29,8 @@ export function similar(a,b){
  if(first.length!==64||other.length!==64||ca.length!==3||cb.length!==3||!first.includes('0')||!first.includes('1'))return false;
  return [...first].reduce((d,c,i)=>d+Number(c!==other[i]),0)<=6&&ca.every((c,i)=>Math.abs(c-cb[i])<=12);
 }
-export function pieceTools({btn,find,items,source,show,edit,retouch}){
- let controller,lastStudio=false,pendingKey='',scan,view,choice='',proposal='',note='';
+export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}){
+ let previousValues,alternates,controller,lastStudio=false,pendingKey='',scan,view,choice='',proposal='',note='';
  const form=()=>document.querySelector('#editor');
  const value=()=>Object.fromEntries(new FormData(form()));
  const current=()=>find(form()?.dataset.id);
@@ -50,7 +51,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
      `<span class="thumb"><img data-asset="${e(hash)}" alt=""></span>${hash===i.sourceHash?'Original':'Version '+(n+Number(hashes[0]!==i.sourceHash))}`,'tile',hash)).join('')}</div>
     <small>Sélectionne une image pour la prévisualiser. Ta fiche changera uniquement à l’enregistrement.</small></details>`:''}`;
  }
- function clear(){controller?.abort();controller=null;pendingKey=proposal=note=choice='';lastStudio=false;scan=null;view?.();view=null}
+ function clear(){previousValues=alternates=null;controller?.abort();controller=null;pendingKey=proposal=note=choice='';lastStudio=false;scan=null;view?.();view=null}
  function start(i){clear();lastStudio=!!i.studio;pendingKey=i.fingerprint||'';proposal=i.proposal||'';note=i.photoReview||''}
  function compare(i){
   if(!proposal||!i.previous?.includes(proposal))return;
@@ -85,6 +86,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
   if(box)box.hidden=true;
  }
  function cancelIdentify(){
+  alternates=previousValues=null;
   if(controller)setPrompt();
   controller?.abort();controller=null;
  }
@@ -97,7 +99,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
   pendingKey=fingerprint;
   const other=items().find(i=>i.id!==f.dataset.id&&similar(i.fingerprint,pendingKey));
   if(other)setPrompt(`<b>Photo proche de ${e(other.name)}</b><p>Vérifie si c’est la même pièce avant de l’ajouter.</p>${btn('pt-existing','Ouvrir la fiche existante','Ouvrir la fiche','quiet',other.id)}${btn('pt-skip','Ce sont deux pièces différentes','Pièces distinctes','quiet')}`);
-  else if(auto&&file===source())void recognise(f,true);
+  else if(auto&&file===source())void recognise(f,true,mode()==='vision');
  }
  async function label(input,file){
   cancelIdentify();
@@ -116,36 +118,53 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
   setPrompt(`<b>Sur l’étiquette</b>${proposal.map(k=>`<label class="check"><input type="checkbox" value="${k}" data-proposed ${!f.elements.namedItem(k).value?'checked':''}><span><small>${k==='sku'?'Référence':'Marque'}</small> ${e(code[k])}</span></label>`).join('')}${btn('pt-apply','Appliquer ma sélection','Appliquer','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
  }
  async function process(f){
+  if(mode()==='vision'){void recognise(f,false,true);return}
   setPrompt('<span>Vérification de l’accès…</span>');
   const reason=accessText(await availability());
   if(!f.isConnected)return;
-  if(reason){setPrompt(e(reason)+' Tu peux remplir la fiche à la main.');return}
+  if(reason){
+   setPrompt(`<b>Identifier sur cet appareil</b><p>Sans envoi de photo. Le premier chargement pèse 83 Mo.</p>${btn('pt-device','Analyser sur cet appareil','Analyser sur cet appareil','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);return
+  }
   setPrompt(`<b>Identifier avec OpenAI</b><p>Seule la photo source sera transmise. Vérifie ensuite les champs proposés.</p>${btn('pt-read','Analyser la photo','Analyser la photo','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
  }
- async function recognise(f,automatic=false){
-  if(controller)return;
-  const job=controller=new AbortController(),photo=reference();
-  const valid=()=>f.isConnected&&controller===job&&photo===reference()&&!job.signal.aborted;
-  setPrompt('<div class="adv-thinking">Je regarde la coupe, les couleurs et les étiquettes…</div>'+btn('pt-stop','Arrêter l’analyse','Arrêter','link'));
-  try{
-   if(automatic){
-    const reason=accessText(await availability(true));
-    if(!valid())return;
-    if(reason){setPrompt(e(reason)+' Aucune photo envoyée.');return}
-   }
-   const info=await identify(photo,'',job.signal);
-   if(!valid())return;
-   if(!info.isPiece){setPrompt('Pièce non identifiable. Essaie une vue dégagée.');return}
-   scan={};let rows='';
+ function proposals(f,info,device){
+   scan={};previousValues={};let rows='';
+   alternates=device?info:null;
    for(const [key,label] of Object.entries(fields)){
     const v=String(info[key]||'').trim(),field=f.elements.namedItem(key);
     if(!field||!v||field.value===v||key==='category'&&!Object.hasOwn(categories,v)||key==='style'&&!Object.hasOwn(styles,v))continue;
     const title=key==='category'?categories[v]:key==='style'?styles[v]:v;
-    scan[key]=v;
-    const tick=!field.value||key==='category'&&!f.dataset.id&&!field.dataset.touched;
+    scan[key]=v;previousValues[key]=field.value;
+    const tick=!field.dataset.touched&&!field.dataset.manual&&(!field.value||key==='category'&&!f.dataset.id);
     rows+=`<label class="check"><input type="checkbox" value="${key}" data-proposed ${tick?'checked':''}><span><small>${label}</small> ${e(title)}</span></label>`;
    }
-   setPrompt(rows?`<b>Vérifie les suggestions</b>${rows}${btn('pt-apply','Remplir les champs cochés','Appliquer ma sélection','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`:'Les champs identifiés sont déjà renseignés.');
+   const choices=device?[
+    ...(info.alternate||[]).map(([label],n)=>btn('pt-kind',label,e(label),'chip',String(n))),
+    info.otherColor?btn('pt-shade',info.otherColor,e(info.otherColor),'chip'):''
+   ].join(''):'';
+   const options=choices?`<div class="guessOptions"><small>Autre possibilité</small>${choices}</div>`:'';
+   const title=device?info.uncertain?'À préciser':'Lu sur cet appareil':'Vérifie les suggestions';
+   setPrompt(rows?`<b>${title}</b>${rows}${options}${btn('pt-apply','Remplir les champs cochés','Appliquer ma sélection','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`:'Les champs identifiés sont déjà renseignés.');
+ }
+ async function recognise(f,automatic=false,device=false){
+  if(controller)return;
+  const job=controller=new AbortController(),photo=reference();
+  const valid=()=>f.isConnected&&controller===job&&photo===reference()&&!job.signal.aborted;
+  setPrompt('<div class="adv-thinking">'+(device?'Lecture sur cet appareil…':'Je regarde la coupe, les couleurs et les étiquettes…')+'</div>'+btn('pt-stop','Arrêter l’analyse','Arrêter','link'));
+  try{
+   if(automatic&&!device){
+    const reason=accessText(await availability(true));
+    if(!valid())return;
+    if(reason){setPrompt(e(reason)+' Aucune photo envoyée.');return}
+   }
+   const info=device?await startVision(photo,job.signal,percent=>{
+    const p=f.querySelector('.adv-thinking');
+    if(p&&valid())p.textContent=percent<95?'Préparation · '+percent+' %':'Je regarde les détails…';
+   }):await identify(photo,'',job.signal);
+   if(!valid())return;
+   if(!info.isPiece){setPrompt('Pièce non identifiable. Essaie une vue dégagée.');return}
+   proposals(f,info,device);
+
   }catch(error){if(valid())setPrompt(e(error.message||'Identification indisponible.'))}
   finally{if(controller===job)controller=null}
  }
@@ -158,10 +177,23 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
    case 'pt-existing':if(find(id))return edit(find(id));return;
    case 'pt-identify':if(!controller)return process(f);return;
    case 'pt-read':void recognise(f);return;
+   case 'pt-device':void recognise(f,false,true);return;
+   case 'pt-kind':{
+    const next=alternates?.alternate?.[Number(id)];
+    if(next){
+     const {name,category,alternate}=alternates;
+     proposals(f,{...alternates,name:next[0],category:next[1],alternate:[[name,category],...alternate.filter(a=>a!==next)]},true);
+    }
+    return;
+   }
+   case 'pt-shade':if(alternates?.otherColor)proposals(f,{...alternates,color:alternates.otherColor,otherColor:alternates.color},true);return;
    case 'pt-apply':
     if(!scan)return;
     for(const box of f.querySelectorAll('[data-proposed]:checked')){
-     const field=f.elements.namedItem(box.value);field.value=scan[box.value];field.dataset.touched='1';
+     const field=f.elements.namedItem(box.value);
+     if(!field||!Object.hasOwn(scan,box.value))continue;
+     if(previousValues&&Object.hasOwn(previousValues,box.value)&&previousValues[box.value]!==field.value)continue;
+     field.value=scan[box.value];field.dataset.touched='1';field.dataset.manual='1';f.dataset.changed='true';
     }
     scan=null;return setPrompt('Fiche complétée. Tu peux encore ajuster les détails.');
    case 'pt-review':if(i)return compare(i);return;

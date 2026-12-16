@@ -3,7 +3,7 @@ import {icon} from './icons.js';
 
 // A preference is never an authorization. Recheck live access when choosing
 // the provider. Only the edge function can authorize an actual request.
-export const choseAssistant=state=>['local','studio','iphone'].includes(state?.assistantMode);
+export const choseAssistant=state=>['local','studio','iphone','vision'].includes(state?.assistantMode);
 export function assistantStatus({signed,online,info}){
  const configured=info?.configured===true,allowed=configured&&info?.ready===true;
  const available=k=>!!(signed&&online&&allowed&&info['can'+(k==='text'?'Text':'Image')]===true&&Number.isSafeInteger(info[k])&&info[k]>0);
@@ -25,25 +25,37 @@ export const appleMobile=nav=>/iP(hone|ad|od)/.test(nav.userAgent)||nav.platform
 export function assistantFrame(inline){
  return `<section data-assistant class="aiSetup" aria-label="Accès à l’intelligence artificielle">
  ${inline?`<div class="aiJewel" aria-hidden="true">${icon('spark')}</div>
- <div class="introCopy"><span class="overline">Mon IA</span><h1>Avant tes photos</h1><p>Vérifie tes accès à ChatGPT et au studio OpenAI.</p></div>`:''}
+ <div class="introCopy"><span class="overline">Mon IA</span><h1>Avant tes photos</h1><p>Choisis comment identifier tes vêtements.</p></div>`:''}
  <div class="aiBody" aria-live="polite"><p class="aiWaiting" role="status">Vérification des accès…</p></div></section>`;
 }
 export function assistantPanel({status,btn,primary,ios,mode,inline,automatic=false}){
  const {code,summary,analysis,creation,text,image}=status;
  const chip=(pic,name,ok,label)=>`<div class="aiLine">${icon(pic)}<span>${name}</span><small class="${ok?'yes':''}">${e(label)}</small></div>`;
  const ready=code==='ready',guest=code==='guest';
- const enter=guest?primary('account','Me connecter à OPA!','me'):ready?primary('assistantUse','Utiliser OpenAI','check'):code!=='offline'?btn('assistantRefresh','Vérifier à nouveau',icon('repeat')+'Vérifier à nouveau','secondary'):'';
+ const selected=mode==='vision'&&automatic;
+ const enter=guest?btn('account','Me connecter à OPA!','Me connecter à OPA!','link'):ready?primary('assistantUse','Utiliser OpenAI','check'):code!=='offline'?btn('assistantRefresh','Vérifier à nouveau',icon('repeat')+'Vérifier à nouveau','link'):'';
  const iphone=ios?`<details class="aiNative" ${mode==='iphone'?'open':''}><summary>Connecter ChatGPT sur iPhone</summary>
- <p>Avec OPA! pour iPhone (version 37 ou ultérieure), tu peux analyser tes pièces dans l’app. Ton compte ChatGPT reste connecté uniquement là-bas.</p>
+ <p>L’app OPA! pour iPhone vérifie ton accès et complète tes fiches avec ChatGPT. La connexion reste dans cette app.</p>
  <a class="primary" href="opa-dressing-16://studio/prepare">Ouvrir OPA! pour iPhone ${icon('next')}</a>
- <p>Une fois le fichier prêt, reviens ici. L’import reste local.</p>${btn('assistantIphone','Importer le fichier préparé','Importer le fichier préparé','secondary')}</details>`:'';
- return `<div class="aiState" data-access="${code}">${chip('photo','Conseils et analyse',text,analysis)}${chip('spark','Images et essayage',image,creation)}</div>
- <p class="aiSummary">${e(summary)}</p>
- ${text?`<label class="check autoRead"><input type="checkbox" data-automatic ${automatic?'checked':''}><span>Identifier mes nouvelles pièces<small>Chaque photo ajoutée à une fiche sera transmise à OpenAI. Sauvegardes et avatar exclus.</small></span></label>`:''}
+ <p>Reviens ici avec le fichier préparé dans la version 37 ou ultérieure.</p>${btn('assistantIphone','Importer le fichier préparé','Importer le fichier préparé','secondary')}</details>`:'';
+ const local=`<div class="localChoice">
+ <h2>${icon('photo')} Sur cet appareil ${selected?'<small>Activé</small>':''}</h2>
+ <p>À chaque ajout, vérifie le type, la couleur et les détails proposés. Tes photos restent ici.</p>
+ ${selected?btn('assistantVision','Vérifier le moteur local','Vérifier le moteur local','secondary'):primary('assistantVision','Activer l’IA locale','spark')}
+ <small>${selected?'Identification automatique · Sans envoi':'83 Mo à installer · Fonctionne hors ligne'}</small></div>`;
+ const capabilities=`<div class="aiState" data-access="${code}">${ready?chip('photo','Conseils et analyse',text,analysis)+chip('spark','Images et essayage',image,creation):
+   `<div class="aiLine">${icon('spark')}<span>Studio OpenAI</span><small>${e(analysis)}</small></div>`}</div>`;
+ const remote=`<div class="aiOnline">${capabilities}
+ ${ready?`<p class="aiSummary">${e(summary)}</p>`:''}
+ ${text?`<label class="check autoRead"><input type="checkbox" data-automatic ${mode==='studio'&&automatic?'checked':''}><span>Identifier mes nouvelles pièces<small>Chaque photo ajoutée à une fiche sera transmise à OpenAI. Sauvegardes et avatar exclus.</small></span></label>`:''}
+ ${enter}</div>`;
+ return `${ready?remote+`<details class="visionOption"><summary>Identifier sur cet appareil</summary>${local}</details>`:local}
  ${iphone}
- <details class="aiHelp"><summary>${ios?'Comment fonctionne le studio web ?':'Et mon compte ChatGPT ?'}</summary>
- <p>La connexion directe à ChatGPT n’est pas disponible dans cette version web. Le studio OpenAI utilise un accès distinct pour les images. Aucun abonnement ChatGPT n’est transféré.</p></details>
- <div class="aiActions">${enter}
- ${inline||mode!=='local'?btn('assistantLocal',inline?'Continuer sans IA':'Utiliser le mode local',inline?'Continuer sans IA':'Utiliser le mode local','link'):''}
- ${!inline&&!guest?btn('account','Mon compte OPA!','Mon compte OPA!','link'):''}</div>`;
+ ${ready?'':remote}
+ <div class="aiActions">
+ ${inline||mode!=='local'?btn('assistantLocal',inline?'Continuer sans IA':'Désactiver l’IA',inline?'Continuer sans IA':'Désactiver l’IA','link'):''}
+ ${!guest?btn('account','Mon compte OPA!','Mon compte OPA!','link'):''}</div>
+ <details class="aiHelp"><summary>Et pour générer mes images ?</summary>
+ <p>La création d’images et les nouveaux essayages nécessitent le studio OpenAI. ${ready?'':e(summary)+' '}La connexion ChatGPT sur le web reste indisponible.</p></details>`;
+
 }

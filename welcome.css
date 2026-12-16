@@ -58,3 +58,43 @@
 .aiSetup:has(.autoRead) .aiSummary {display:none}
 .aiSetup:has(.aiNative[open]) .aiJewel {display:none}
 .aiSetup:has(.aiNative[open]) {gap:12px}
+
+.localChoice,.aiOnline {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.localChoice {background:var(--card);padding:19px;text-align:left;border-radius:23px;box-shadow:var(--shadow);gap:12px}
+.localChoice h2 {display:flex;gap:10px;align-items:center;font-size:17px;line-height:1.25;letter-spacing:-.02em;margin:0}
+.localChoice h2 .ico {color:var(--blue);width:23px;height:23px;flex:none}
+.localChoice h2 small {margin-left:auto;color:var(--blue);font-weight:600}
+.localChoice p {margin:0;font-size:15px;color:var(--muted);line-height:1.4;text-wrap:pretty}
+.localChoice small {font-size:12px;text-align:center;color:var(--muted)}
+.aiProgress progress {accent-color:var(--blue);width:100%;height:9px}
+.aiOnline:not(:has(.yes)) {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--card);border-radius:17px;padding:0 15px;gap:0}
+.aiOnline:not(:has(.yes)) .aiState {box-shadow:none;padding:0;flex:auto}
+.aiOnline:not(:has(.yes)) .aiLine {font-size:14px;min-height:46px;gap:7px}
+.aiOnline:not(:has(.yes)) .aiLine small {text-align:start;margin:0;font-size:12px}
+.aiOnline:not(:has(.yes)) .link {font-size:12px;min-height:44px;padding:5px;display:flex;align-items:center;gap:6px}
+.aiOnline:not(:has(.yes)) .link .ico {width:16px;height:16px}
+.aiSetup .aiActions {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;column-gap:16px}
+.aiActions .link {font-size:14px}
+.aiSetup .aiHelp {margin-top:-4px;background:none;text-align:center}
+.aiSetup .aiHelp summary {color:var(--muted);font-size:13px}
+.aiSetup .visionOption .localChoice {padding:4px 0 0;box-shadow:none}
+.guessOptions {display:flex;gap:8px;flex-wrap:wrap}
+.guessOptions .chip {font-weight:550;font-size:14px;background:var(--card);color:var(--blue)}
+@media(max-height:865px) {
+ .aiSetup,.aiBody {gap:12px}
+ .aiJewel {height:66px;width:66px;border-radius:21px}
+ .aiJewel .ico {width:36px;height:36px}
+}
+@media(max-height:706px) {.aiJewel {display:none}.localChoice {padding:15px;gap:9px}.aiBody,.aiSetup {gap:9px}}
+
+.guessOptions {align-items:center}.guessOptions small{font-size:13px;color:var(--muted)}
+.aiOnline:not(:has(.yes)) .aiLine {padding-inline:0}
+.aiOnline:not(:has(.yes)) .aiLine .ico {width:17px;height:17px}
+@media(max-width:460px) {
+ .aiOnline:not(:has(.yes)) .link:has(.ico) {font-size:0;gap:0;min-width:44px;justify-content:center}
+ .aiOnline:not(:has(.yes)) .link:has(.ico) .ico {height:21px;width:21px}
+ .aiOnline:not(:has(.yes)) .aiLine small {margin-left:auto;max-width:38%}
+}
+.transferTip {font-size:15px;line-height:1.5}.transferTip summary {font-weight:600;padding:11px 0}
+.transferTip p {color:var(--muted);margin-bottom:12px}.transferTip .secondary {display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none}
+.toolStatus .check input {flex-shrink:0}
