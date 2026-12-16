@@ -654,9 +654,38 @@ function explain(look,c) {
   return intro
 }
 
+// Report missing formal layers only against the existing office rules.
+export function officeCoverage(items){
+  const eligible=items.filter(i=>i.available!==false&&!i.archived&&
+    !readRules(i.wearRules).some(r=>r.kind==='never'||r.kind==='style'&&r.value==='bureau'))
+  const pieces=eligible.map(palette).filter((p,i)=>officeCue(eligible[i],p))
+  const count=fn=>pieces.filter(fn).length
+  return {lightTees:count(p=>p.base==='tee'&&pale.has(p.hue)),shirts:count(p=>p.base==='shirt'),
+    closed:count(p=>p.knit&&teeOnly(p)),other:count(p=>p.knit&&!teeOnly(p)),
+    bottoms:count(p=>p.category==='bottom'),shoes:count(p=>p.category==='shoes')}
+}
+// Discouraged combinations remain available through the manual picker.
+export function selectionLimit(items,context={}) {
+  const c=dayContext(context)
+  const active=items.filter(i=>i.available!==false&&!i.archived)
+  if(!active.length)return 'unavailable'
+  if(active.every(i=>(c.weekly.get(i.id)||0)>=weeklyLimit(i,c.limit)))return 'rotation'
+  if(active.every(i=>readRules(i.wearRules).some(r=>matchingRule(r,c))))return 'preference'
+  if(dressed(c)&&active.every(i=>!officeCue(i,palette(i))))return 'office'
+  if((c.low<=5||c.temp<=9)&&active.every(i=>/\b(?:pas|jamais|eviter|trop leger|trop legere)\b.{0,28}\b(?:froid|hiver|gele|neige)\b/.test(clean(i.notes))))return 'coldPreference'
+  if((c.low<=5||c.temp<=9)&&active.every(i=>i.warmth===0&&outfitSlot(i)==='bottom'))return 'cold'
+  if(active.every(i=>winterGear.test(clean(i.name)))&&(c.temp>12||c.low>7))return 'heat'
+  if(c.temp>=23&&active.every(i=>i.warmth>=3&&['knit','outer','shoes','bottom','dress'].includes(outfitSlot(i))))return 'heat'
+  if((c.temp<15||c.low<=5)&&active.every(i=>/\b(shorts?|bermudas?)\b/.test(clean(i.name))))return 'cold'
+  return 'pairing'
+}
+
 export function suggest(items,context={}) {
   context=context ?? {}
   const c=dayContext(context)
+  // One group per requested garment. A colour on another garment cannot
+  // satisfy it. Resolve preferences only after availability, weather and cap checks.
+  const groups=Array.isArray(context.requests)?context.requests.slice(0,12).filter(g=>g instanceof Set&&g.size):[]
   const pools=Object.fromEntries(Object.keys(labels).map(k=>[k,[]]))
   const seen=new Set()
   for (const item of Array.isArray(items)?items:[]) {
@@ -665,6 +694,9 @@ export function suggest(items,context={}) {
     if (!piece) continue
     seen.add(piece.id)
     piece.score+=tie(piece.id,c.day)*0.35
+    for(const [n,group] of groups.entries()){
+      if(group.has(piece.id))piece.covers.push('request:'+n)
+    }
     if(Number.isFinite(context.weights?.[piece.id]))piece.score+=Math.max(0,Math.min(26,context.weights[piece.id]))
     if (Array.isArray(context.keep) && context.keep.includes(item.id)) piece.score+=5
     pools[piece.category].push(piece)
@@ -677,6 +709,10 @@ export function suggest(items,context={}) {
   for (const key of Object.keys(pools)) {
     const ranked=pools[key].sort(rank)
     const shortlist=ranked.slice(0,12)
+    for(const group of groups){
+      const requested=ranked.find(p=>group.has(p.id))
+      if(requested&&!shortlist.includes(requested))shortlist.push(requested)
+    }
     // Conserver une issue si les meilleures pièces participent toutes au veto.
     if(shortlist.length && shortlist.every(p=>p.role===shortlist[0].role && p.role)){
       const fallback=ranked.find(p=>!p.role)
@@ -708,6 +744,10 @@ export function suggest(items,context={}) {
     (asked(k)||k==='weather'&&(c.low<=6||c.temp>=21||c.wet)||pools[k][0].score>=-3))
   const categories=[...(outer?['outer']:[]),'shoes',...extras]
   const start={pieces:[],coverage:new Set(),score:0,missing:[]}
+  const hitKeys=groups.map((_,n)=>'request:'+n)
+  const hits=look=>hitKeys.reduce((n,key)=>n+Number(look.coverage.has(key)),0)
+  const compare=groups.length?(a,b)=>a.missing.length-b.missing.length||
+    hits(b)-hits(a)||b.score-a.score:(a,b)=>b.score-a.score
   function assemble(base) {
     let looks=[start]
     for (const key of [...base,...categories]) {
@@ -722,7 +762,7 @@ export function suggest(items,context={}) {
         })
         if(key==='knit')return []
         return extras.includes(key) ? [look] : [{...look,missing:[...look.missing,labels[key==='base'?'top':key]],score:look.score-1000}]
-      }).sort((a,b)=>b.score-a.score)
+      }).sort(compare)
       // Ne pas écarter la seule base compatible avant l'ajout de la maille.
       if(key!=='bottom'||!base.includes('knit'))looks=looks.slice(0,64)
     }
@@ -734,18 +774,46 @@ export function suggest(items,context={}) {
     for(const l of layered)looks.push({...l,score:l.score+(c.temp<13?17:7)})
   }
   if (pools.dress.length) looks.push(...assemble(['dress']))
-  looks.sort((a,b)=>b.score-a.score)
+  // If a protective layer is available in the rain, a request for a
+  // different layer must not suppress it.
+  if(groups.length&&c.wet&&looks.some(l=>!l.missing.length&&l.pieces.some(p=>p.shell&&p.category==='outer'))){
+    const protectedLook=l=>l.pieces.some(p=>p.shell&&p.category==='outer')
+    looks.sort((a,b)=>Number(protectedLook(b))-Number(protectedLook(a))||compare(a,b))
+  }else looks.sort(compare)
   const best=looks[0]
   // Varier d’abord la base, sans échanger un imperméable contre un manteau en daim.
   const options=[], bases=new Set(), alternates=[]
   for (const look of looks) {
     if (look.missing.length!==best.missing.length || look.coverage.size<best.coverage.size) continue
+    if (groups.length&&hits(look)<hits(best))continue
     if (look.score<best.score-(dressed(c)?16:22)) continue
     if (c.wet && best.pieces.some(p=>p.shell && p.category==='outer') &&
         !look.pieces.some(p=>p.shell && p.category==='outer')) continue
     const key=JSON.stringify(look.pieces.filter(p=>['top','bottom','knit','dress'].includes(p.category)).map(p=>p.id))
     if (bases.has(key)) alternates.push(look)
     else { bases.add(key); options.push(look) }
+  }
+  // Prefer a visibly different second idea to a different reference in the
+  // same colour. Only reorder candidates already qualified above.
+  if(context.offerChoices&&options.length>2){
+    const distance=(look,prior)=>look.pieces.reduce((score,p)=>{
+      if(!['top','bottom','knit','dress'].includes(p.category))return score
+      const q=prior.pieces.find(x=>x.category===p.category)
+      if(q?.id===p.id)return score
+      return score+1+Number(!q||q.hue!==p.hue)*2+Number(!!p.pattern!==!!q?.pattern)+
+        Number(q?.base!==p.base||q?.neck!==p.neck)
+    },0)
+    for(let i=1;i<Math.min(6,options.length);i++){
+      let bestIdx=i,weight=-Infinity
+      for(let j=i;j<options.length;j++){
+        const next=options[j]
+        let spread=Infinity
+        for(let k=0;k<i;k++)spread=Math.min(spread,distance(next,options[k]))
+        const merit=spread*3+(next.score-best.score)*.45
+        if(merit>weight){bestIdx=j;weight=merit}
+      }
+      if(bestIdx!==i)options.splice(i,0,...options.splice(bestIdx,1))
+    }
   }
   options.push(...alternates)
   if(Array.isArray(context.candidates)){
@@ -762,7 +830,8 @@ export function suggest(items,context={}) {
   const chosen=options[variant%options.length] || best
   const missing=[...chosen.missing]
   if (c.wet && !chosen.pieces.some(p=>(p.category==='outer' && p.shell) || umbrella.test(p.name))) missing.push('Parapluie')
-  return {ids:chosen.pieces.map(p=>p.id),reason:explain(chosen,c),missing}
+  return {ids:chosen.pieces.map(p=>p.id),reason:explain(chosen,c),missing,
+    ...(context.offerChoices?{choices:options.length}:{} )}
 }
 
 export function eventStyle(title){

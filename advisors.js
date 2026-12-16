@@ -1,24 +1,27 @@
-import {icon} from './icons.js?opa=419750518c174c0d';
-import {esc as e,day} from './local.js?opa=419750518c174c0d';
-import {account} from './account.js?opa=419750518c174c0d';
-import {analyse,recordDate} from './wardrobe-talk.js?opa=419750518c174c0d';
-import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=419750518c174c0d';
+import {icon} from './icons.js?opa=5899d3cecf24aa29';
+import {esc as e,day} from './local.js?opa=5899d3cecf24aa29';
+import {account} from './account.js?opa=5899d3cecf24aa29';
+import {analyse,recordDate} from './wardrobe-talk.js?opa=5899d3cecf24aa29';
+import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=5899d3cecf24aa29';
 const modes={
- compose:['Composer','Déjeuner pro, un peu de couleur…','Chercher une tenue'],
+ compose:['Composer','Que porter avec mon chino au bureau ?','Chercher une tenue'],
  record:['J’ai porté','Chino beige, pull gris et bottines…','Retrouver mes pièces'],
  usage:['Bilan','','Voir mon bilan'],gaps:['À compléter','','Analyser le dressing'],
  consult:['Question','Comment porter un chino beige au bureau ?','Demander à OpenAI']
 };
 export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountView,when,sitePanel}){
- let result=null,controller=null,question='',mode='compose',remote=false,notes=false;
+ let result=null,controller=null,question='',mode='compose',remote=false,notes=false,version=0;
  const find=id=>get().items.find(i=>i.id===id);
- function cancel(){controller?.abort();controller=null;result=null;question='';notes=remote=false}
+ function cancel(){version=0;controller?.abort();controller=null;result=null;question='';notes=remote=false}
  function open(initial='compose'){
   cancel();mode=initial;render();
  }
  function access(info){
   const issue=accessText(info);
-  if(issue)remote=false;
+  if(issue){
+   remote=false;
+   if(get().assistantMode!=='studio'&&mode!=='consult')return `<div class="adv-local"><span class="adv-status">${icon('spark')} Sur cet appareil</span>${btn('assistant','Mon IA','Mon IA','link')}</div>`;
+  }
   return `<span class="adv-status">${icon('spark')} ${issue?'Sur cet appareil':'OpenAI disponible'}</span>
   ${issue?`<p class="fine">${e(issue)}</p>${row('assistant','Mon IA','chat','ChatGPT et OpenAI')}`:
    `<label class="check"><input type="checkbox" name="remote" ${remote?'checked':''} ${mode==='consult'?'checked disabled':''}> Utiliser OpenAI</label>
@@ -69,9 +72,11 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
    <p class="adv-status">${icon('spark')} ${r.generated?'OpenAI':'Sur cet appareil'} · ${e(when(r.date))}</p>
    ${report}${r.answer?`<p class="adv-answer">${e(r.answer)}</p>`:''}
    ${r.samples?.length&&r.stats[0]?'<h3>À redécouvrir</h3>'+r.samples.map(mini).join(''):''}
-   ${list?list.map(matched).join(''):items.map(mini).join('')}
-   ${list||items.length?'<button class="primary" type="submit">Voir et ajuster la tenue</button><p class="fine">Tu pourras ensuite la valider sur l’écran Tenue.</p>':''}
-   ${btn('adv-again','Modifier la demande','Modifier la demande','quiet')}
+   ${list?list.map(matched).join(''):items.length?`<div class="adv-composition" aria-label="Pièces proposées">${items.map(mini).join('')}</div>`:''}
+   ${list||items.length?'<button class="primary" type="submit">Voir et ajuster la tenue</button>':''}
+   ${list?'<p class="fine">Tu pourras ensuite la valider sur l’écran Tenue.</p>':''}
+   <div class="adv-actions">${mode==='compose'&&r.choices>1&&!r.generated?btn('adv-next','Une autre idée','Une autre idée','quiet'):''}
+   ${btn('adv-again','Modifier la demande','Modifier la demande','link')}</div>
    </form>`,'advisors');
   const form=document.querySelector('#adv-result');
   form.onchange=({target:el})=>{
@@ -87,6 +92,11 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
    if(!Object.hasOwn(modes,id))return;
    question=mode===id?document.querySelector('#adv-form textarea')?.value||'':'';mode=id;
    remote=id==='consult'||remote;render();
+  }
+  if(a==='adv-next'&&mode==='compose'&&result?.choices>1&&!result.generated){
+   version=(version+1)%result.choices;
+   result=analyse(get(),mode,question,{...context(result.date),offerChoices:true,variant:version});
+   output();return;
   }
   if(a==='adv-again')render();
  }
@@ -114,7 +124,8 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
     result=request.resolve(reply);
    }finally{submit.textContent=was;submit.classList.remove('adv-thinking');submit.disabled=false;controller=null}
   }else{
-   result=analyse(get(),mode,question,ctx);
+   version=0;
+   result=analyse(get(),mode,question,{...ctx,variant:0,offerChoices:mode==='compose'});
    if(result.matches&&(!result.matches.length||result.matches.length>16))throw Error('Décris 1 à 16 pièces séparées par des virgules.');
   }
   output();

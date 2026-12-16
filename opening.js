@@ -16,7 +16,7 @@
  observer.observe(splash.parentNode,{childList:true});
  retry.hidden=true;
  retry.addEventListener('click',event=>{event.preventDefault();location.reload()});
- import('./main.js?opa=419750518c174c0d').then(()=>{
+ import('./main.js?opa=5899d3cecf24aa29').then(()=>{
   if(splash.isConnected)label.textContent='Ouverture du dressing…';
  },()=>{
   unblock();

@@ -1,35 +1,36 @@
-import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=419750518c174c0d';
-import {forecast,due,followDate} from './weather.js?opa=419750518c174c0d';
-import {program,occasion} from './programme.js?opa=419750518c174c0d';
-import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=419750518c174c0d';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=419750518c174c0d';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=419750518c174c0d';
-import {icon as ic} from './icons.js?opa=419750518c174c0d';
-import {garment} from './illustrations.js?opa=419750518c174c0d';
-import {suggest,infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=419750518c174c0d';
-import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js?opa=419750518c174c0d';
-import {community} from './circle.js?opa=419750518c174c0d';
-import {advisors} from './advisors.js?opa=419750518c174c0d';
-import {siteTools} from './site-tools.js?opa=419750518c174c0d';
-import {ticketImport,ticketButton} from './receipts.js?opa=419750518c174c0d';
-import {journalEditor} from './journal.js?opa=419750518c174c0d';
-import {fitting} from './fitting.js?opa=419750518c174c0d';
-import {composition,previewFor} from './arrangement.js?opa=419750518c174c0d';
-import {pieceTools} from './piece-tools.js?opa=419750518c174c0d';
-import {retouch} from './retouch.js?opa=419750518c174c0d';
-import {reminders} from './push.js?opa=419750518c174c0d';
-import {welcome,tourLength} from './welcome.js?opa=419750518c174c0d';
-import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=419750518c174c0d';
-import {availability} from './intelligence.js?opa=419750518c174c0d';
-import {auth,account,connect,rpc} from './account.js?opa=419750518c174c0d';
-import {privacyPanel} from './privacy.js?opa=419750518c174c0d';
+import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=5899d3cecf24aa29';
+import {composeLook} from './wardrobe-talk.js?opa=5899d3cecf24aa29';
+import {forecast,due,followDate} from './weather.js?opa=5899d3cecf24aa29';
+import {program,occasion} from './programme.js?opa=5899d3cecf24aa29';
+import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=5899d3cecf24aa29';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=5899d3cecf24aa29';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=5899d3cecf24aa29';
+import {icon as ic} from './icons.js?opa=5899d3cecf24aa29';
+import {garment} from './illustrations.js?opa=5899d3cecf24aa29';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=5899d3cecf24aa29';
+import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js?opa=5899d3cecf24aa29';
+import {community} from './circle.js?opa=5899d3cecf24aa29';
+import {advisors} from './advisors.js?opa=5899d3cecf24aa29';
+import {siteTools} from './site-tools.js?opa=5899d3cecf24aa29';
+import {ticketImport,ticketButton} from './receipts.js?opa=5899d3cecf24aa29';
+import {journalEditor} from './journal.js?opa=5899d3cecf24aa29';
+import {fitting} from './fitting.js?opa=5899d3cecf24aa29';
+import {composition,previewFor} from './arrangement.js?opa=5899d3cecf24aa29';
+import {pieceTools} from './piece-tools.js?opa=5899d3cecf24aa29';
+import {retouch} from './retouch.js?opa=5899d3cecf24aa29';
+import {reminders} from './push.js?opa=5899d3cecf24aa29';
+import {welcome,tourLength} from './welcome.js?opa=5899d3cecf24aa29';
+import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=5899d3cecf24aa29';
+import {availability} from './intelligence.js?opa=5899d3cecf24aa29';
+import {auth,account,connect,rpc} from './account.js?opa=5899d3cecf24aa29';
+import {privacyPanel} from './privacy.js?opa=5899d3cecf24aa29';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=419750518c174c0d';
-import {readCloset} from './relecture.js?opa=419750518c174c0d';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=419750518c174c0d';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=5899d3cecf24aa29';
+import {readCloset} from './relecture.js?opa=5899d3cecf24aa29';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=5899d3cecf24aa29';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 let preparing=null;
@@ -111,13 +112,13 @@ function styleContext(){
  // The unconfirmed suggestion is only a preference. Never write it to history.
  if(date===shift(today,1)&&!fake()&&!history.some(h=>h.date===today)){
   const now=occasion(s,today);
-  const prior=suggest(active(),{...common,date:today,temp:now.temp,min:now.min,rain:!!now.rain,event:now.event||'',mood:now.mood||'',variant:0});
+  const prior=composeLook(active(),{...common,date:today,temp:now.temp,min:now.min,rain:!!now.rain,event:now.event||'',mood:now.mood||'',variant:0});
   if(!prior.missing.length)common.preview=prior.ids;
  }
  return {...common,date,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event??record?.event??'',mood:c.mood??record?.mood??'',variant};
 }
 function plan(keep=[]){
- return {...suggest(active(),{...styleContext(),keep}),automatic:true};
+ return {...composeLook(active(),{...styleContext(),keep}),automatic:true};
 }
 function withLayers(ids,reason,complete=true,removed=''){
  const retained=ids.map(find).filter(i=>i&&!items().includes(i)).map(i=>({...i,archived:true}));
@@ -279,7 +280,7 @@ const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,site
  preview(result){
   changeDay(result.date);
   const manual=['match','record'].includes(result.action);
-  look={ids:result.ids.slice(),manualIDs:manual?result.ids.slice():[],reason:result.answer||'Ta sélection à vérifier.',custom:manual,missing:result.missing||[]};
+  look={ids:result.ids.slice(),manualIDs:manual?result.ids.slice():(result.manualIDs||[]).filter(id=>result.ids.includes(id)),reason:result.answer||'Ta sélection à vérifier.',custom:manual,missing:result.missing||[]};
   navigate('home');
  }
 });

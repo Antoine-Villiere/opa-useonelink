@@ -1,8 +1,8 @@
 // WebMCP is optional. The browser can discover help, but receives no wardrobe
 // data before a local, time-limited opt-in. No provider credential lives here.
-import {day,shift,clean} from './local.js?opa=419750518c174c0d';
-import {analyse,recordDate} from './wardrobe-talk.js?opa=419750518c174c0d';
-import {suggest,outfitSlot,outfitTip} from './stylist.js?opa=419750518c174c0d';
+import {day,shift,clean} from './local.js?opa=5899d3cecf24aa29';
+import {analyse,recordDate,composeLook} from './wardrobe-talk.js?opa=5899d3cecf24aa29';
+import {outfitSlot,outfitTip} from './stylist.js?opa=5899d3cecf24aa29';
 
 const lifetime=20*60*1000;
 const object=(properties={},required=[])=>({type:'object',properties,required,additionalProperties:false});
@@ -94,15 +94,14 @@ export function siteTools({get,identity,context,review,fit,available,free,notify
    object({envie:string(250,'Style ou occasion, sans données personnelles.'),jour:dateChoice}),({envie='',jour},s)=>{
     const date=optionalDay(jour),ctx=context(date);
     const seen=new Set(),tenues=[],active=s.items.filter(i=>i.available!==false);
-    const wanted=analyse(s,'record',envie,ctx).matches.map(m=>m.selected).filter(Boolean);
     for(let variant=0;variant<4&&tenues.length<3;variant++){
-     const c={...ctx,mood:[ctx.mood,envie].filter(Boolean).join('. '),variant,weights:Object.fromEntries(wanted.map(id=>[id,22]))};
-     const look=suggest(active,c);
+     const c={...ctx,variant,offerChoices:true};
+     const look=composeLook(s.items,c,envie);
      const sign=[...look.ids].sort().join('|');
      if(!sign||seen.has(sign))continue;
      seen.add(sign);
      const selected=look.ids.map(id=>active.find(i=>i.id===id)).filter(Boolean);
-     tenues.push({pieces:selected.map(item),manque:look.missing,conseil:outfitTip(selected,c)});
+     tenues.push({pieces:selected.map(item),manque:look.missing,conseil:look.adjustedRequest&&!ctx.mood?look.reason:outfitTip(selected,c)});
     }
     return {date,tenues};
    });
