@@ -1,6 +1,6 @@
-import {clean,categories,uid} from './local.js?opa=e9f2f87b3901e0ec';
-import {infer} from './stylist.js?opa=e9f2f87b3901e0ec';
-import {sameCode} from './read-code.js?opa=e9f2f87b3901e0ec';
+import {clean,categories,uid} from './local.js?opa=8268af50cc5b6abe';
+import {infer} from './stylist.js?opa=8268af50cc5b6abe';
+import {sameCode} from './read-code.js?opa=8268af50cc5b6abe';
 
 // Only retain clothing terms. A line can also contain an address, a payment
 // number or a customer name. Those strings never become a wardrobe field.

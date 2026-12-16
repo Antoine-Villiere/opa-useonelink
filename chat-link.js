@@ -1,11 +1,12 @@
-import {edge,account} from './account.js?opa=e9f2f87b3901e0ec';
-import {version,digest,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=e9f2f87b3901e0ec';
-import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=e9f2f87b3901e0ec';
-import {esc as e,clean,day,shift} from './local.js?opa=e9f2f87b3901e0ec';
-import {icon} from './icons.js?opa=e9f2f87b3901e0ec';
-import {assessLook} from './stylist.js?opa=e9f2f87b3901e0ec';
-import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=e9f2f87b3901e0ec';
-import {copyIndex} from './photos.js?opa=e9f2f87b3901e0ec';
+import {edge,account} from './account.js?opa=8268af50cc5b6abe';
+import {version,digest,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=8268af50cc5b6abe';
+import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=8268af50cc5b6abe';
+import {esc as e,clean,day,shift} from './local.js?opa=8268af50cc5b6abe';
+import {icon} from './icons.js?opa=8268af50cc5b6abe';
+import {assessLook} from './stylist.js?opa=8268af50cc5b6abe';
+import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=8268af50cc5b6abe';
+import {copyIndex} from './photos.js?opa=8268af50cc5b6abe';
+import {catalogData,catalogMatches,validRows} from './chat-catalog.js?opa=8268af50cc5b6abe';
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
 const approved=x=>typeof x==='string'&&/^https:\/\/opa-mon-styliste\.[a-z0-9-]+\.chatgpt\.site$/.test(x);
@@ -61,13 +62,14 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
  function messageValid(v){
   if(!v||!/^[a-f0-9]{64}$/.test(v.id)||!live(v.until)||!Number.isFinite(Date.parse(v.sent)))return false;
   const n=v.note;
+  if(n&&Object.hasOwn(n,'pieces')&&(!validRows(n.pieces)||n.action==='fiche'&&n.pieces.length!==1))return false;
   if(n?.action==='fiche')return ['top','bottom','shoes','outer','dress','accessory'].includes(n.categorie)&&
    typeof n.nom==='string'&&!!n.nom.trim()&&n.nom.length<=90&&
    Object.entries({couleur:48,marque:65,matiere:85,coupe:70,taille:24}).every(([k,max])=>!(k in n)||typeof n[k]==='string'&&n[k].length<=max);
   return ['journal','tenue','essayer','conseil'].includes(n?.action)&&typeof n.commentaire==='string'&&n.commentaire.length<=420&&
    (!('jour' in n)||typeof n.jour==='string'&&/^20\d\d-\d\d-\d\d$/.test(n.jour)&&shift(n.jour,0)===n.jour);
  }
- const titleOf=n=>({conseil:'Conseil',journal:'Tenue portée',tenue:'Idée de tenue',essayer:'Essayage',fiche:'Nouvelle pièce'})[n.action];
+ const titleOf=n=>n.pieces&&n.action==='fiche'?'Fiche à revoir':({conseil:'Conseil',journal:'Tenue portée',tenue:'Idée de tenue',essayer:'Essayage',fiche:'Nouvelle pièce'})[n.action];
  async function messages(){
   if(!state()||!info?.linked||!uuid(info.link))return setup();
   const link=info.link,origin=visible()||document.querySelector('[data-chat-slot]');
@@ -98,13 +100,25 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   const {note:n,sent,until}=value;
   const card=n.action==='fiche',date=noteDay(n,sent);
   const valid=day()>=date||n.action!=='journal';
-  const label=card?'Vérifier la fiche':n.action==='journal'?'Vérifier les pièces':'Trouver dans mon dressing';
-  const permitted=ready()&&valid&&(card||get().items.length>0);
+  const label=card?'Vérifier la fiche':n.action==='journal'||n.pieces?'Vérifier les pièces':'Trouver dans mon dressing';
+  const matches=n.pieces?catalogMatches(get().items,n.pieces,n.action==='journal'):null;
+  const items=matches?.map(m=>get().items.find(i=>i.id===m.selected)).filter(Boolean)||[];
+  const ambiguous=matches&&items.length!==matches.length;
+  const permitted=ready()&&valid&&(card?!ambiguous:get().items.length>0);
+  const missing=ambiguous?(card?'La pièce a changé ou existe en plusieurs exemplaires. Vérifie la fiche dans ton dressing.':'Certaines pièces restent à préciser. Tu pourras les choisir.'):'';
+  const warnings=matches&&!ambiguous&&['tenue','essayer'].includes(n.action)?assessLook(items,context(date)):[];
+  const pictures=matches?`<div class="chatPieces">${matches.map(m=>{
+    const found=items.find(i=>i.id===m.selected);
+    return found?preview(found):`<div class="chatPiece">${icon('search')}<span>${e(m.phrase)}<small>À préciser</small></span></div>`;
+   }).join('')}</div>`:'';
   const details=card?[n.marque,n.couleur,n.matiere,n.coupe,n.taille].filter(Boolean).join(' · '):'';
   const limit=new Date(until).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
   present('note',titleOf(n),`<div class="chatKicker">${icon('chat')} ChatGPT · ${e(when(date))}</div>
    <p class="chatAdvice">${e(card?n.nom:n.commentaire)}</p>${details?'<p>'+e(details)+'</p>':''}
-   ${permitted?primary('chat-use',label,card?'next':'search'):`<p>${valid?'Termine la configuration du dressing pour utiliser ce message.':'Tu pourras confirmer les pièces le jour venu.'}</p>`}
+   ${pictures}
+   ${warnings.length?`<div class="chatCaution"><strong>À vérifier</strong>${warnings.map(v=>`<p>${e(v)}</p>`).join('')}</div>`:''}
+   ${missing&&permitted?`<p>${e(missing)}</p>`:''}
+   ${permitted?primary('chat-use',label,card?'next':'search'):`<p>${valid?e(missing||'Termine la configuration du dressing pour utiliser ce message.'):'Tu pourras confirmer les pièces le jour venu.'}</p>`}
    <div class="chatLinks">${waiting.length>1?btn('chat-messages','Tous les messages','Tous les messages','link'):''}
    ${btn('chat-seen','Marquer comme lu','Marquer comme lu','link')}</div>
    <small>Disponible jusqu’au ${e(limit)} à ${time(until)}. Marquer comme lu le retire de la liste.</small>`);
@@ -135,7 +149,13 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   const date=noteDay(note,fresh.sent);
   if(note.action==='journal'&&date>day())throw Error('Attends le jour venu pour noter la tenue.');
   dismissed=arrival();badge();
-  await openDraft({draft:note,date,direct:true});
+  const matches=note.pieces?catalogMatches(get().items,note.pieces,note.action==='journal'):null;
+  let item;
+  if(matches&&note.action==='fiche'){
+   item=get().items.find(i=>i.id===matches[0].selected);
+   if(!item)throw Error('Aucune fiche unique ne correspond. Vérifie ton dressing.');
+  }
+  await openDraft({draft:note,date,direct:true,target:item,matches});
   if(state()&&!section.isConnected)resetView();
  }
  function badge(){
@@ -154,10 +174,65 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
  function stopWatching(){
   clearTimeout(timer);clearTimeout(expires);
  }
+ function catalog(){
+  const g=info?.catalog;
+  if(!info?.linked||!g||!uuid(g.bundle)||!live(g.until)||!Number.isInteger(g.quantity)||g.quantity<1||g.quantity>120)return null;
+  return g;
+ }
+ function catalogSummary(){
+  const grant=catalog();
+  if(!grant)return '';
+  const date=new Date(grant.until).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  return grant.quantity+' fiche'+(grant.quantity>1?'s':'')+' · jusqu’au '+date+' à '+time(grant.until);
+ }
+ function accessLink(){
+  if(catalog())return btn('chat-catalog-stop','Couper l’accès aux fiches','Couper l’accès aux fiches','link');
+  if(!ready()||!get().items.some(i=>i.available!==false&&!i.archived))return '';
+  return btn('chat-catalog','Choisir mes fiches pour sept jours','Accès aux fiches · 7 jours','link');
+ }
+ async function shareCatalog(form,current){
+  if(catalog())return status();
+  const button=form.querySelector('button[type=submit]'),title=button.innerHTML;
+  const rows=current.all.filter(i=>current.chosen.has(i.id));
+  if(rows.length!==current.chosen.size||!rows.every(i=>get().items.includes(i)))throw endError();
+  const library=catalogData(rows,get().trouserLimit);
+  const link=info.link;
+  button.disabled=true;button.classList.add('chatWorking');button.textContent='Chiffrement des fiches…';
+  try{
+   await locked(async check=>{
+    const {bundle,packet}=await sealSelection(info.seal,library);
+    if(!check()||plan!==current||!form.isConnected||info.link!==link)throw interrupted();
+    const now=current.all.filter(i=>current.chosen.has(i.id));
+    if(!now.every(i=>get().items.includes(i))||JSON.stringify(catalogData(now,get().trouserLimit))!==JSON.stringify(library))
+     throw Error('Les fiches ont changé. Vérifie ta sélection.');
+    const res=await call('catalog',{link,bundle,packet,quantity:rows.length});
+    if(!check())throw interrupted();
+    if(!res?.ok||res.catalog?.bundle!==bundle||!live(res.catalog.until))throw Error('Accès à vérifier dans Mon IA.');
+    info={...info,catalog:res.catalog};
+   });
+   if(state()&&plan===current&&form.isConnected){resetView();status()}
+  }finally{
+   if(form.isConnected){button.disabled=false;button.classList.remove('chatWorking');button.innerHTML=title}
+  }
+ }
+ async function cutCatalog(){
+  const current=catalog();
+  if(!current)return setup();
+  const section=visible()||document.querySelector('[data-chat-slot]'),link=info.link;
+  await locked(async check=>{
+   const r=await call('withdraw',{link,bundle:current.bundle});
+   if(!check())throw interrupted();
+   if(!r?.ok)throw Error('Accès à vérifier dans Mon IA.');
+   info={...info,catalog:null};
+  });
+  if(!state()||link!==info.link||section&&!section.isConnected)return;
+  if(visible())status();
+  notify('Accès aux fiches fermé.'+(info.active?' La sélection de 20 minutes reste ouverte.':''));
+ }
  function schedule(){
   stopWatching();
   if(!state())return;
-  const until=info?.active?info.until:info?.pending?info.waiting:local?.until;
+  const until=[info?.active&&info.until,info?.pending&&info.waiting,local?.until,info?.catalog?.until].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b))[0];
   if(!live(until))return;
   expires=setTimeout(()=>expire().catch(()=>{}),Math.min(1250000,Date.parse(until)-Date.now()+30));
   if(document.hidden||!navigator.onLine||!info?.pending&&!info?.active)return;
@@ -177,6 +252,10 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
  async function expire(){
   if(!state()||push)return;
   if(info?.active&&!live(info.until)){info={...info,active:false,count:0,bundle:null};noLonger()}
+  if(info?.catalog&&!live(info.catalog.until)){
+   info={...info,catalog:null};
+   if(visible()&&['manage','active'].includes(view))status();
+  }
   if(info?.pending&&!live(info.waiting))info={...info,pending:null,waiting:null};
   if(local&&!live(local.until))await forget(local);
   paint();schedule();
@@ -186,7 +265,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    slot.hidden=true;slot.replaceChildren();return;
   }
   const initial=!get().assistantMode||!get().onboarded&&!get().items.length;
-  const key=[initial,view,available,checking&&!info,navigator.onLine,info?.enabled,info?.pending,info?.link,info?.called,info?.count,info?.messages,info?.bundle,!!selected()].join('/');
+  const key=[initial,view,available,checking&&!info,navigator.onLine,info?.enabled,info?.pending,info?.link,info?.called,info?.count,info?.messages,info?.catalog?.bundle,info?.bundle,!!selected()].join('/');
   if(slot.dataset.key===key)return;
   slot.dataset.key=key;
   slot.hidden=false;
@@ -207,10 +286,12 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    ${primary('chat-begin','Relier ChatGPT','chat')}`;
   else if(info.active)body=`<p>Ta sélection reste accessible jusqu’à ${time(info.until)}.</p>
    ${info.count&&selected()?primary('chat-inbox',hint(info.count),'chat'):primary('chat-status','Voir le partage','chat')}`;
+  else if(catalog())body=`<p>${e(catalogSummary())}</p>
+   ${initial?primary('chat-continue','Continuer vers mon dressing','check'):primary('chat-status','Mon accès ChatGPT','chat')}`;
   else body=`<p>${initial?'Aucune photo envoyée. Sélectionne les pièces après l’import.':'Choisis les pièces que tu veux montrer à ChatGPT.'}</p>
    ${initial?primary('chat-continue','Continuer vers mon dressing','check'):primary('chat-choose','Choisir des pièces','chat')}`;
   slot.innerHTML=`<div class="chatCard"><div class="chatTitle">${icon('chat')}<strong>ChatGPT</strong><small>${status}</small></div>
-   ${messageLink()}${body}${connected&&!info.active?btn('chat-status','Gérer la liaison','Gérer la liaison','link'):''}</div>`;
+   ${available?messageLink():''}${body}${connected&&!info.active&&available?`<div class="chatLinks">${initial&&!catalog()?'':accessLink()}${initial||!catalog()?btn('chat-status','Gérer la liaison','Gérer la liaison','link'):''}</div>`:''}</div>`;
  }
  function paint(){
   for(const slot of document.querySelectorAll('[data-chat-slot]'))card(slot);
@@ -301,14 +382,15 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     ${btn('chat-unlink','Délier ChatGPT','Délier ChatGPT','danger')}</details>`;
   present(active?'active':'manage','ChatGPT',`
    <div class="chatKicker">${icon('chat')}${active?'Accès jusqu’à '+time(info.until):'Compte relié'}</div>
+   ${catalog()?`<div class="catalogSummary"><strong>${e(catalogSummary())}</strong><p>${active?'Cette liste reprendra après le partage en cours.':'Dans ChatGPT, choisis @OPA! · Mon styliste. Tes fiches sont accessibles même si OPA! est fermée.'}</p>${accessLink()}</div>`:''}
    ${active?`<h3>Ta sélection est prête.</h3>
    ${selected()?`<p>${countLine(local)} · ${e(when(local.date))}</p>`:''}
    <p>Dans une nouvelle discussion, tape <strong>@</strong> et choisis <strong>OPA! · Mon styliste</strong>. ${selected()&&local.asked?'Ta demande accompagne la sélection.':'Indique ce que tu veux porter.'}</p>
    ${link('https://chatgpt.com/','Ouvrir ChatGPT')}
    <div data-delivery aria-live="polite">${delivery()}</div>
    <div class="chatLinks">${btn('chat-refresh','Actualiser les résultats','Actualiser','link')}${btn('chat-stop','Arrêter le partage','Arrêter le partage','link')}</div>`:
-   `<p>Ta liaison est prête. Choisis ce que le plugin pourra lire pendant ta conversation.</p>
-   ${get().assistantMode?primary('chat-choose','Choisir des pièces','chat'):btn('assistant','Mon IA','Continuer','primary')}`}
+   `${catalog()?link('https://chatgpt.com/','Ouvrir ChatGPT'):'<p>Choisis ce que le plugin pourra lire. Tu peux aussi lui envoyer un message depuis ChatGPT.</p>'}
+   ${get().assistantMode?catalog()?btn('chat-choose','Partager pendant vingt minutes','Partager 20 minutes','secondary'):primary('chat-choose','Choisir des pièces','chat'):btn('assistant','Mon IA','Continuer','primary')}${catalog()?'':accessLink()}`}
    ${messageLink()}${management}`);
  }
  function countLine(data){
@@ -319,12 +401,15 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   if(!info?.linked||!get()?.assistantMode)return setup();
   if(info.active)return status();
   const editor=document.getElementById('editor');
+  const week=kind==='catalog';
+  if(week&&catalog())return status();
   const task=document.getElementById('adv-form')?.dataset.mode||'';
   const typed=document.querySelector('#adv-form textarea')?.value||'';
   const initialDate=context().date;
   const ctx=context(recordDate(typed,initialDate));
   const id=kind==='piece'?editor?.dataset.id:null;
-  const list=get().items.filter(i=>i.available!==false||i.id===id);
+  const list=get().items.filter(i=>i.available!==false&&!i.archived||i.id===id);
+  if(week&&!list.length)throw Error('Ajoute une pièce disponible avant de continuer.');
   const ids=new Set(list.map(i=>i.id));
   const dated=['general','choose'].includes(kind);
   const forDate=(d,q)=>{
@@ -336,17 +421,17 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   if(editor?.dataset.dirty||editor&&kind==='piece'&&photo())throw Error('Enregistre tes changements pour les proposer à ChatGPT.');
   if(editor&&kind==='new'&&photo())current.length=0;
   const single=id&&ids.has(id);
-  const chosen=single?[id]:['new','portrait'].includes(kind)?[]:current;
+  const chosen=week?[]:single?[id]:['new','portrait'].includes(kind)?[]:current;
   const source=single?list.find(i=>i.id===id):null;
   const avatar=get().avatar;
   const snapshot=plan={all:list,chosen:new Set(chosen),current,ctx,avatar:avatar?.hash,kind,limit:28,sourceId:source?.id,photo:kind==='new'&&editor?photo():null};
   const isNew=kind==='new';
-  const label=kind==='portrait'?'Ma silhouette':single?'Améliorer cette pièce':isNew?'Identifier une pièce':kind==='fit'?'Essayer ma tenue':'Ma sélection';
+  const label=week?'Mes fiches':kind==='portrait'?'Ma silhouette':single?'Améliorer cette pièce':isNew?'Identifier une pièce':kind==='fit'?'Essayer ma tenue':'Ma sélection';
   const wanted=typed||({record:'Prépare un brouillon de journal avec les pièces que je décris.',usage:'Analyse ma rotation et les pièces que j’oublie.',gaps:'Quels basiques compléteraient ma garde-robe sans doublon ?'}[task]||'');
   const purpose=kind==='portrait'?'Vérifie les proportions et la fidélité de ma silhouette.':single?'Vérifie cette fiche et les détails de la pièce.':isNew?'Identifie cette pièce et prépare une fiche.':kind==='fit'?'Essaie cette tenue sur ma silhouette en respectant chaque pièce.':wanted;
-  present('choose',label,`<form id="chat-share">
-   <div class="chatKicker">${icon('chat')} ChatGPT · <span data-target>${e(when(ctx.date))}</span></div>
-   <label>Ma demande<textarea name="question" rows="2" maxlength="360" placeholder="Un bureau décontracté, sans logo…">${e(purpose)}</textarea></label>
+  present('choose',label,`<form id="chat-share"${week?' class="catalogForm"':''}>
+   ${week?`<div class="chatKicker">${icon('chat')} ChatGPT · 7 jours</div><p>Choisis les pièces à retrouver dans ChatGPT quand OPA! est fermée.</p>`:`<div class="chatKicker">${icon('chat')} ChatGPT · <span data-target>${e(when(ctx.date))}</span></div>
+   <label>Ma demande<textarea name="question" rows="2" maxlength="360" placeholder="Un bureau décontracté, sans logo…">${e(purpose)}</textarea></label>`}
    ${list.length?`<details class="chatPicker" ${!chosen.length&&!isNew?'open':''}>
     <summary><span data-total></span><span data-strip></span></summary>
     <label class="chatSearch"><span class="visually">Chercher une pièce</span><input name="query" type="search" placeholder="Nom, marque, couleur" autocomplete="off" maxlength="100"></label>
@@ -355,7 +440,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     ${list.length<=120?btn('chat-all','Tout le dressing disponible','Tout ('+list.length+')','chip'):''}
     ${btn('chat-none','Aucune pièce','Aucune','chip')}</div>
     <div data-pick></div></details>`:''}
-   <div class="chatChoices">
+   ${week?`<p class="catalogScope">Noms, marques, catégories, couleurs et limites par semaine. Aucune photo, note ou date de ton journal.</p>`:`<div class="chatChoices">
     ${list.length?opt('photos','Photos des pièces','Visuels réduits · 10 maximum'):''}
     ${source?.sourceHash&&source.sourceHash!==source.imageHash?opt('original','Utiliser la photo d’origine','Une copie réduite remplacera le visuel de cette pièce'):''}
     ${avatar?.hash?opt('portrait','Ma silhouette','Photo réduite de ta référence actuelle'):''}
@@ -366,10 +451,10 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     ${opt('details','Matières, coupes et tailles')}
     ${opt('stats','Fréquence de port','Nombre de jours confirmés, sans les dates')}
     <div data-journal ${ctx.date>day()?'hidden':''}>${opt('journal','Proposer un brouillon de journal','Il faudra le valider dans OPA!.')}</div>
-    </div></details>`:''}
-   <div class="chatRecap" aria-live="polite" data-recap></div>
-   <button class="primary" type="submit">${icon('chat')}Partager 20 minutes</button>
-   <small>Les fichiers originaux et tes notes restent ici. Les messages lus par ChatGPT peuvent rester dans la conversation.</small>
+    </div></details>`:''}`}
+   <div class="chatSubmit"><div class="chatRecap" aria-live="polite" data-recap></div>
+   <button class="primary" type="submit">${icon('chat')}${week?'Autoriser 7 jours':'Partager 20 minutes'}</button></div>
+   <small>${week?'Liste fixe et révocable dans Mon IA. Aucun renouvellement automatique.':'Tes originaux et tes notes restent ici.'} Les messages lus peuvent rester dans ta conversation ChatGPT.</small>
    </form>`);
   const form=document.getElementById('chat-share');
   const el=n=>form.elements.namedItem(n);
@@ -381,6 +466,14 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     if(back)back.hidden=!snapshot.current.length;
     form.querySelector('[data-total]').textContent=count?count+' pièce'+(count>1?'s':''):'Choisir les pièces';
     form.querySelector('[data-strip]').innerHTML=chosen.slice(0,4).map(i=>`<span>${pic(i)}</span>`).join('');
+   }
+   if(week){
+    const invalid=!count||count>120;
+    const recap=form.querySelector('[data-recap]');
+    recap.classList.toggle('chatIssue',count>120);
+    recap.textContent=count>120?'Choisis 120 pièces au maximum.':count?count+' fiche'+(count>1?'s':'')+' · sans photo':'';
+    form.querySelector('button[type=submit]').disabled=invalid;
+    return;
    }
    const withPictures=el('photos')?.checked?chosen.filter(i=>i.imageHash).length:0;
    const plus=!!(el('nouvelle').files?.length||snapshot.photo),portrait=!!el('portrait')?.checked;
@@ -466,6 +559,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   if(!form.isConnected||!plan||!info?.linked||info.active||!state())throw endError();
   if(!navigator.onLine)throw Error('Reviens en ligne pour partager ta sélection.');
   const current=plan,linkID=info.link;
+  if(current.kind==='catalog')return shareCatalog(form,current);
   const fields=new FormData(form),button=form.querySelector('button[type=submit]'),copy=button.innerHTML;
   const list=[...current.chosen].map(id=>current.all.find(i=>i.id===id));
   const upload=form.elements.nouvelle.files[0]||current.photo;
@@ -661,6 +755,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   if(verb==='refresh'){attempt=0;return refresh(true)}
   if(!info?.enabled)return setup();
   if(verb==='status')return status();
+  if(verb==='catalog-stop')return cutCatalog();
   if(verb==='continue'){
    await refresh(true);
    if(!available||!info?.linked)throw Error('Confirme d’abord ton compte ChatGPT.');
@@ -669,7 +764,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   if(verb==='inbox')return inbox();
   if(verb==='apply'||verb==='skip')return decide(verb==='apply');
   if(verb==='detail')return;
-  if(['choose','general','piece','new','fit','portrait'].includes(verb))return choosePieces(verb);
+  if(['choose','general','piece','new','fit','portrait','catalog'].includes(verb))return choosePieces(verb);
   if(['all','none','look','more'].includes(verb))return plan?.toggle(verb);
   if(verb==='drop'){
    const input=document.querySelector('#chat-share [name=nouvelle]');
@@ -702,12 +797,13 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   if(verb==='stop'||verb==='unlink'){resetView();setup();notify(verb==='stop'?'Accès aux pièces fermé.':'ChatGPT délié.')}
  }
  async function beforeLogout(){
-  if(!state()||!selected()&&!info?.pending)return;
+  if(!state()||!selected()&&!info?.pending&&!catalog())return;
   try{
+   if(catalog())await call('withdraw',{link:info.link,bundle:catalog().bundle});
    if(selected()){
     await call('stop',keys());
     if(state())await forget(local);
-   }else await call('cancel',{ticket:info.pending});
+   }else if(info?.pending)await call('cancel',{ticket:info.pending});
   }catch{
    if(!confirm('Le partage peut rester accessible jusqu’à son expiration. Te déconnecter quand même ?'))throw interrupted();
   }
