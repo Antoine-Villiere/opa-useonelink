@@ -1,5 +1,5 @@
-import { createClient } from './supabase.js?opa=6640b3263e0d41c8';
-import { config } from './public-config.js?opa=6640b3263e0d41c8';
+import { createClient } from './supabase.js?opa=e9f2f87b3901e0ec';
+import { config } from './public-config.js?opa=e9f2f87b3901e0ec';
 let api;
 export const account={id:'',email:'',google:false,pending:''};
 export async function connect(onUpdate){

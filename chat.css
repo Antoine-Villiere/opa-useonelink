@@ -92,3 +92,8 @@ body.modal #chat-arrival{display:none}
 .aiSetup:has(.chatCard) .aiOnline:has([data-access="disabled"],[data-access="denied"]){display:none}
 .chatRoom .chatPicker [data-strip] span{flex:none}
 .chatRoom [data-target]{overflow-wrap:anywhere}
+.chatCard .directButton,.chatRoom .directButton{display:flex;align-items:center;justify-content:center;min-height:48px;font-size:15px;gap:9px}
+.chatRoom .directGroup .row span{min-width:0;overflow-wrap:anywhere}
+.chatRoom .directGroup .row small{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chatRoom[data-chat-view="note"] p{overflow-wrap:anywhere}
+

@@ -1,5 +1,5 @@
 // Decoding stays on the device. A label can propose a reference, never a navigation.
-import {checkedImage} from './vault.js?opa=6640b3263e0d41c8';
+import {checkedImage} from './vault.js?opa=e9f2f87b3901e0ec';
 function gtin(digits){
  if(!/^(?:\d{8}|\d{12,14})$/.test(digits))return false;
  return [...digits].reverse().reduce((a,b,i)=>a+Number(b)*(i%2?3:1),0)%10===0;
@@ -58,7 +58,7 @@ export async function readCode(file,onlyQR=false){
   if(list.length)return list[0];
   const {data:pixels,width,height}=ctx.getImageData(0,0,canvas.width,canvas.height);
   return await new Promise((resolve,reject)=>{
-   worker=new Worker(new URL('./read-code.js?opa=6640b3263e0d41c8',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./read-code.js?opa=e9f2f87b3901e0ec',import.meta.url),{type:'module'});
    const timer=setTimeout(()=>done(),8000);
    function done(value){
     clearTimeout(timer);
@@ -74,7 +74,7 @@ export async function readCode(file,onlyQR=false){
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
  self.onmessage=async ev=>{
   try{
-   const {default:decode}=await import('./jsqr.js?opa=6640b3263e0d41c8');
+   const {default:decode}=await import('./jsqr.js?opa=e9f2f87b3901e0ec');
    const {pixels,width,height}=ev.data;
    self.postMessage(decode(pixels,width,height)?.data||'');
   }catch{self.postMessage('')}

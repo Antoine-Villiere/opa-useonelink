@@ -1,11 +1,11 @@
-import {edge,account} from './account.js?opa=6640b3263e0d41c8';
-import {version,digest,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=6640b3263e0d41c8';
-import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=6640b3263e0d41c8';
-import {esc as e,clean,day} from './local.js?opa=6640b3263e0d41c8';
-import {icon} from './icons.js?opa=6640b3263e0d41c8';
-import {assessLook} from './stylist.js?opa=6640b3263e0d41c8';
-import {recordDate,requestContext} from './wardrobe-talk.js?opa=6640b3263e0d41c8';
-import {copyIndex} from './photos.js?opa=6640b3263e0d41c8';
+import {edge,account} from './account.js?opa=e9f2f87b3901e0ec';
+import {version,digest,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=e9f2f87b3901e0ec';
+import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=e9f2f87b3901e0ec';
+import {esc as e,clean,day,shift} from './local.js?opa=e9f2f87b3901e0ec';
+import {icon} from './icons.js?opa=e9f2f87b3901e0ec';
+import {assessLook} from './stylist.js?opa=e9f2f87b3901e0ec';
+import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=e9f2f87b3901e0ec';
+import {copyIndex} from './photos.js?opa=e9f2f87b3901e0ec';
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
 const approved=x=>typeof x==='string'&&/^https:\/\/opa-mon-styliste\.[a-z0-9-]+\.chatgpt\.site$/.test(x);
@@ -40,7 +40,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
  const selected=()=>!!(info?.active&&local&&live(info.until)&&local.bundle===info.bundle&&local.link===info.link);
  const visible=()=>document.querySelector('#sheet[open] [data-chat-view]');
  function resetView(){
-  view='';plan=null;batch=[];only=null;
+  waiting=[];picked=null;view='';plan=null;batch=[];only=null;
  }
  function reset(){
   owner=-1;epoch++;checking=false;info=null;push=available=false;local=null;attempt=0;dismissed='';
@@ -51,16 +51,104 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   view=next;
   sheet(title,`<section class="chatRoom" data-chat-view="${next}">${body}</section>`,'chat');
  }
+ // Direct messages are addressed to our signed account. Never mix their
+ // natural-language suggestions with a selection's device-only photo keys.
+ const directCount=()=>state()&&info?.linked&&Number.isInteger(info.messages)&&info.messages>=1&&info.messages<=12?info.messages:0;
+ const directHint=()=>directCount()>1?directCount()+' messages de ChatGPT':'Un message de ChatGPT';
+ const messageLink=()=>directCount()?btn('chat-messages',directHint(),icon('chat')+e(directHint()),'secondary directButton'):'';
+ const arrival=()=>selected()&&info.count?'p'+info.bundle+':'+info.count:directCount()?'m'+info.latest+':'+info.messages:'';
+ let waiting=[],picked=null;
+ function messageValid(v){
+  if(!v||!/^[a-f0-9]{64}$/.test(v.id)||!live(v.until)||!Number.isFinite(Date.parse(v.sent)))return false;
+  const n=v.note;
+  if(n?.action==='fiche')return ['top','bottom','shoes','outer','dress','accessory'].includes(n.categorie)&&
+   typeof n.nom==='string'&&!!n.nom.trim()&&n.nom.length<=90&&
+   Object.entries({couleur:48,marque:65,matiere:85,coupe:70,taille:24}).every(([k,max])=>!(k in n)||typeof n[k]==='string'&&n[k].length<=max);
+  return ['journal','tenue','essayer','conseil'].includes(n?.action)&&typeof n.commentaire==='string'&&n.commentaire.length<=420&&
+   (!('jour' in n)||typeof n.jour==='string'&&/^20\d\d-\d\d-\d\d$/.test(n.jour)&&shift(n.jour,0)===n.jour);
+ }
+ const titleOf=n=>({conseil:'Conseil',journal:'Tenue portée',tenue:'Idée de tenue',essayer:'Essayage',fiche:'Nouvelle pièce'})[n.action];
+ async function messages(){
+  if(!state()||!info?.linked||!uuid(info.link))return setup();
+  const link=info.link,origin=visible()||document.querySelector('[data-chat-slot]');
+  let list;
+  await locked(async check=>{
+   const answer=await call('messages',{link});
+   if(!check()||origin&&!origin.isConnected)throw interrupted();
+   if(!Array.isArray(answer.messages)||answer.messages.length>12||!answer.messages.every(messageValid))
+    throw Error('Impossible de vérifier ces messages.');
+   list=answer.messages;
+  });
+  if(!state()||!info?.linked||info.link!==link||origin&&!origin.isConnected||!list)return;
+  waiting=list;picked=null;
+  if(!waiting.length){status();notify('Tous les messages ont été lus.');return}
+  if(waiting.length===1)return showMessage(waiting[0].id);
+  present('messages','De ChatGPT',`<div class="group directGroup">${waiting.map(({id,note:n})=>
+   row('chat-note',titleOf(n),'chat',(n.nom||n.commentaire).slice(0,100),id)).join('')}</div>
+   <small>Les messages restent disponibles sept jours. Rien n’est inscrit dans ton journal automatiquement.</small>`);
+ }
+ function noteDay(note,sent){
+  const origin=day(new Date(sent));
+  return note.jour||recordDate(note.commentaire||'',origin,origin);
+ }
+ function showMessage(id){
+  const value=waiting.find(x=>x.id===id);
+  if(!state()||!info?.linked||!messageValid(value))throw Error('Ce message n’est plus disponible.');
+  picked=value;
+  const {note:n,sent,until}=value;
+  const card=n.action==='fiche',date=noteDay(n,sent);
+  const valid=day()>=date||n.action!=='journal';
+  const label=card?'Vérifier la fiche':n.action==='journal'?'Vérifier les pièces':'Trouver dans mon dressing';
+  const permitted=ready()&&valid&&(card||get().items.length>0);
+  const details=card?[n.marque,n.couleur,n.matiere,n.coupe,n.taille].filter(Boolean).join(' · '):'';
+  const limit=new Date(until).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+  present('note',titleOf(n),`<div class="chatKicker">${icon('chat')} ChatGPT · ${e(when(date))}</div>
+   <p class="chatAdvice">${e(card?n.nom:n.commentaire)}</p>${details?'<p>'+e(details)+'</p>':''}
+   ${permitted?primary('chat-use',label,card?'next':'search'):`<p>${valid?'Termine la configuration du dressing pour utiliser ce message.':'Tu pourras confirmer les pièces le jour venu.'}</p>`}
+   <div class="chatLinks">${waiting.length>1?btn('chat-messages','Tous les messages','Tous les messages','link'):''}
+   ${btn('chat-seen','Marquer comme lu','Marquer comme lu','link')}</div>
+   <small>Disponible jusqu’au ${e(limit)} à ${time(until)}. Marquer comme lu le retire de la liste.</small>`);
+ }
+ async function useMessage(read){
+  const target=picked,section=visible(),link=info?.link;
+  if(!state()||!info.linked||!messageValid(target)||view!=='note'||!section)throw Error('Ce message n’est plus disponible.');
+  if(read){
+   await locked(async check=>{
+    await call('seen',{link,id:target.id});
+    if(!check())throw interrupted();
+   });
+   if(!state()||!info?.linked||info.link!==link||!section.isConnected)return;
+   waiting=[];picked=null;
+   return directCount()?messages():status();
+  }
+  // Verify again after a delayed resume, revocation on a different device
+  // or an intervening change to the active user.
+  let fresh;
+  await locked(async check=>{
+   const data=await call('messages',{link});
+   if(!check()||!section.isConnected)throw interrupted();
+   fresh=data.messages?.find(row=>row.id===target.id);
+  });
+  if(!state()||!section.isConnected||!ready()||!info?.linked||link!==info.link)throw interrupted();
+  if(!messageValid(fresh))throw Error('Ce message a déjà été lu ou a expiré.');
+  const note=fresh.note;
+  const date=noteDay(note,fresh.sent);
+  if(note.action==='journal'&&date>day())throw Error('Attends le jour venu pour noter la tenue.');
+  dismissed=arrival();badge();
+  await openDraft({draft:note,date,direct:true});
+  if(state()&&!section.isConnected)resetView();
+ }
  function badge(){
-  const total=selected()?info.count:0;
+  const total=selected()&&info.count?info.count:directCount();
+  const tag=arrival(),direct=tag.startsWith('m'),label=direct?directHint():hint(total);
   const old=document.getElementById('chat-arrival');
   if(!total)dismissed='';
-  if(!total||!ready()||dismissed===info.bundle+'-'+total){old?.remove();return}
-  if(old?.dataset.count===String(total))return;
+  if(!total||!ready()||dismissed===tag){old?.remove();return}
+  if(old?.dataset.arrival===tag)return;
   old?.remove();
   const badge=document.createElement('aside');
-  badge.id='chat-arrival';badge.dataset.count=String(total);badge.setAttribute('aria-live','polite');
-  badge.innerHTML=btn('chat-inbox',hint(total),icon('chat')+`<span>${hint(total)}</span>`+icon('next'),'chatJump')+btn('chat-hide','Masquer le rappel',icon('x'),'chatHide');
+  badge.id='chat-arrival';badge.dataset.arrival=tag;badge.dataset.count=String(total);badge.setAttribute('aria-live','polite');
+  badge.innerHTML=btn(direct?'chat-messages':'chat-inbox',label,icon('chat')+`<span>${e(label)}</span>`+icon('next'),'chatJump')+btn('chat-hide','Masquer le rappel',icon('x'),'chatHide');
   document.body.append(badge);
  }
  function stopWatching(){
@@ -98,7 +186,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    slot.hidden=true;slot.replaceChildren();return;
   }
   const initial=!get().assistantMode||!get().onboarded&&!get().items.length;
-  const key=[initial,view,available,checking&&!info,navigator.onLine,info?.enabled,info?.pending,info?.link,info?.called,info?.count,info?.bundle,!!selected()].join('/');
+  const key=[initial,view,available,checking&&!info,navigator.onLine,info?.enabled,info?.pending,info?.link,info?.called,info?.count,info?.messages,info?.bundle,!!selected()].join('/');
   if(slot.dataset.key===key)return;
   slot.dataset.key=key;
   slot.hidden=false;
@@ -122,7 +210,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   else body=`<p>${initial?'Aucune photo envoyée. Sélectionne les pièces après l’import.':'Choisis les pièces que tu veux montrer à ChatGPT.'}</p>
    ${initial?primary('chat-continue','Continuer vers mon dressing','check'):primary('chat-choose','Choisir des pièces','chat')}`;
   slot.innerHTML=`<div class="chatCard"><div class="chatTitle">${icon('chat')}<strong>ChatGPT</strong><small>${status}</small></div>
-   ${body}${connected&&!info.active?btn('chat-status','Gérer la liaison','Gérer la liaison','link'):''}</div>`;
+   ${messageLink()}${body}${connected&&!info.active?btn('chat-status','Gérer la liaison','Gérer la liaison','link'):''}</div>`;
  }
  function paint(){
   for(const slot of document.querySelectorAll('[data-chat-slot]'))card(slot);
@@ -162,7 +250,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    info=valid?current:{enabled:false};available=valid;
    if(previous?.pending&&info.linked)notify('Ton compte ChatGPT est relié.');
    if(previous?.active&&previous.bundle!==info.bundle)noLonger();
-   if(previous?.linked&&(!info.linked||previous.link!==info.link)&&visible()&&['choose','manage'].includes(view)){
+   if(previous?.linked&&(!info.linked||previous.link!==info.link)&&visible()&&['choose','manage','messages','note'].includes(view)){
     resetView();present('ended','Liaison modifiée',btn('assistant','Vérifier la liaison','Vérifier la liaison','primary'));
    }
    const saved=await chatSession(owner);
@@ -188,7 +276,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
  function resume(){
   if(document.hidden){clearTimeout(timer);return}
   if(!state())return;
-  if(info?.pending||info?.active||local||!available||document.querySelector('[data-chat-slot]'))refresh(true);
+  if(info?.linked||info?.pending||info?.active||local||!available||document.querySelector('[data-chat-slot]'))refresh(true);
  }
  function entry(kind='general'){
   if(!state()||!info?.enabled)return '';
@@ -221,7 +309,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    <div class="chatLinks">${btn('chat-refresh','Actualiser les résultats','Actualiser','link')}${btn('chat-stop','Arrêter le partage','Arrêter le partage','link')}</div>`:
    `<p>Ta liaison est prête. Choisis ce que le plugin pourra lire pendant ta conversation.</p>
    ${get().assistantMode?primary('chat-choose','Choisir des pièces','chat'):btn('assistant','Mon IA','Continuer','primary')}`}
-   ${management}`);
+   ${messageLink()}${management}`);
  }
  function countLine(data){
   const length=Object.keys(data.refs).length,n=data.photoRefs.length;
@@ -238,7 +326,13 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   const id=kind==='piece'?editor?.dataset.id:null;
   const list=get().items.filter(i=>i.available!==false||i.id===id);
   const ids=new Set(list.map(i=>i.id));
-  const current=[...new Set(((kind==='fit'?fitIds():look())||[]).filter(k=>ids.has(k)))];
+  const dated=['general','choose'].includes(kind);
+  const forDate=(d,q)=>{
+   const base=kind==='fit'?fitIds():dated&&task==='record'&&q.trim()&&d<=day()?
+    matchPhrases(get(),q,d).map(m=>m.selected):look(d,q);
+   return [...new Set((base||[]).filter(k=>ids.has(k)))];
+  };
+  const current=forDate(ctx.date,typed);
   if(editor?.dataset.dirty||editor&&kind==='piece'&&photo())throw Error('Enregistre tes changements pour les proposer à ChatGPT.');
   if(editor&&kind==='new'&&photo())current.length=0;
   const single=id&&ids.has(id);
@@ -257,7 +351,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     <summary><span data-total></span><span data-strip></span></summary>
     <label class="chatSearch"><span class="visually">Chercher une pièce</span><input name="query" type="search" placeholder="Nom, marque, couleur" autocomplete="off" maxlength="100"></label>
     <div class="chatOptions">
-    ${current.length?btn('chat-look','Ma tenue','Ma tenue','chip'):''}
+    ${dated||current.length?btn('chat-look','Ma tenue','Ma tenue','chip'):''}
     ${list.length<=120?btn('chat-all','Tout le dressing disponible','Tout ('+list.length+')','chip'):''}
     ${btn('chat-none','Aucune pièce','Aucune','chip')}</div>
     <div data-pick></div></details>`:''}
@@ -283,6 +377,8 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    const count=snapshot.chosen.size;
    const chosen=Array.from(snapshot.chosen).map(k=>list.find(i=>i.id===k)).filter(Boolean);
    if(list.length){
+    const back=form.querySelector('[data-a="chat-look"]');
+    if(back)back.hidden=!snapshot.current.length;
     form.querySelector('[data-total]').textContent=count?count+' pièce'+(count>1?'s':''):'Choisir les pièces';
     form.querySelector('[data-strip]').innerHTML=chosen.slice(0,4).map(i=>`<span>${pic(i)}</span>`).join('');
    }
@@ -312,15 +408,24 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   }
   snapshot.toggle=kind=>{
    if(kind==='more')snapshot.limit+=32;
-   else snapshot.chosen=new Set(kind==='look'?current:kind==='all'&&list.length<=120?ids:[]);
+   else{
+    snapshot.manual=true;
+    snapshot.chosen=new Set(kind==='look'?snapshot.current:kind==='all'&&list.length<=120?ids:[]);
+   }
    summary();paintList();
   };
   form.oninput=ev=>{
    if(ev.target.name==='query'){snapshot.limit=28;paintList()}
-   if(ev.target.name==='question'&&!['fit','portrait','piece','new'].includes(kind)){
+   if(ev.target.name==='question'&&dated){
     const target=recordDate(ev.target.value,initialDate);
-    if(snapshot.ctx.date!==target){
+    if(snapshot.ctx.date!==target||task==='record'){
      snapshot.ctx=context(target);
+     snapshot.current=forDate(target,ev.target.value);
+     // Never extend a photo grant to a new selection or undo manual picks.
+     if(!snapshot.manual&&!el('photos')?.checked){
+      snapshot.chosen=new Set(snapshot.current);
+      paintList();
+     }
      form.querySelector('[data-target]').textContent=when(target);
      const block=form.querySelector('[data-journal]');
      if(block){block.hidden=target>day();if(block.hidden)el('journal').checked=false}
@@ -331,6 +436,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   form.onchange=ev=>{
    const input=ev.target;
    if(input.name==='original'&&input.checked&&el('photos'))el('photos').checked=true;
+   if(input.name==='photos'||input.name==='piece')snapshot.manual=true;
    if(input.name==='piece'){
     if(input.checked)snapshot.chosen.add(input.value);else snapshot.chosen.delete(input.value);
    }
@@ -549,7 +655,9 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
  async function action(a){
   const verb=a.slice(5);
   if(!state())return setup();
-  if(verb==='hide'){dismissed=info?.bundle+'-'+info?.count;badge();return}
+  if(verb==='hide'){dismissed=arrival();badge();return}
+  if(verb==='messages')return messages();
+  if(verb==='use'||verb==='seen')return useMessage(verb==='seen');
   if(verb==='refresh'){attempt=0;return refresh(true)}
   if(!info?.enabled)return setup();
   if(verb==='status')return status();
@@ -568,7 +676,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    if(input){if(plan)plan.photo=null;input.value='';input.dispatchEvent(new Event('change',{bubbles:true}))}
    return;
   }
-  const prompt=verb==='unlink'?'Délier ce compte ChatGPT et fermer le partage en cours ?':
+  const prompt=verb==='unlink'?'Délier ChatGPT et fermer les partages et messages en attente ?':
    verb==='stop'&&info.count?'Arrêter le partage et fermer les propositions en attente ?':'';
   if(prompt&&!confirm(prompt))return;
   const previous=info;
@@ -609,11 +717,12 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   const before=owner;
   await refresh(true);
   if(!state()||before!==owner||document.querySelector('dialog[open]'))return;
+  if(available&&directCount()&&!(selected()&&info?.count))return messages();
   if(available&&info?.active){
    status();
    if(selected()&&info.count)await inbox();
   }else if(!document.querySelector('[data-assistant]'))setup();
  }
  return {boot,reset,resume,resetView,refresh,shortcut,send,beforeLogout,returnToApp,panel:force=>{paint();if(!checking||force&&!info)refresh()},
-  async action(a,id){if(a==='chat-detail')return detail(id);return action(a)}};
+  async action(a,id){if(a==='chat-detail')return detail(id);if(a==='chat-note')return showMessage(id);return action(a)}};
 }

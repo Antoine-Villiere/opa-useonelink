@@ -1,6 +1,6 @@
-import {esc as e} from './local.js?opa=6640b3263e0d41c8';
-import {auth,account,edge} from './account.js?opa=6640b3263e0d41c8';
-import {eraseCurrentVault} from './vault.js?opa=6640b3263e0d41c8';
+import {esc as e} from './local.js?opa=e9f2f87b3901e0ec';
+import {auth,account,edge} from './account.js?opa=e9f2f87b3901e0ec';
+import {eraseCurrentVault} from './vault.js?opa=e9f2f87b3901e0ec';
 
 export function privacyPanel({sheet,row,btn,primary,scope,finalize}){
  let owner=null,inProgress=false;

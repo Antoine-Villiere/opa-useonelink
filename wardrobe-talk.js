@@ -1,5 +1,5 @@
-import {clean,day,shift} from './local.js?opa=6640b3263e0d41c8';
-import {suggest,outfitSlot,selectionLimit,officeCoverage,trouserLimit,eventStyle} from './stylist.js?opa=6640b3263e0d41c8';
+import {clean,day,shift} from './local.js?opa=e9f2f87b3901e0ec';
+import {suggest,outfitSlot,selectionLimit,officeCoverage,trouserLimit,eventStyle} from './stylist.js?opa=e9f2f87b3901e0ec';
 
 export function counts(state){
  const uses=new Map(),dates=new Set();
@@ -22,8 +22,8 @@ const stop=new Set('la le les cette ces ce mon ma mes de des du a en aux et ou a
 const tokens=t=>cleanWords(t).split(/\s+/).filter(k=>k&&!stop.has(k));
 const general={pantalon:'bottom',chaussure:'shoes',veste:'outer',pull:'knit',haut:'top'};
 const focus=/\b(?:pull|tshirt|chino|pantalon|veste|jean|bonnet|chemise|manteau|doudoune|polo|montre|basket|bottine|chaussure|casquette|jupe|robe|short|sweat|bague|sac|echarpe|lunettes|chemisiers?|gilet|chaussures|blouson|mocassin|parka|bottes?|sandale)\b/;
-export function recordDate(prompt,selected){
- const p=clean(prompt),now=day();
+export function recordDate(prompt,selected,now=day()){
+ const p=clean(prompt);
  if(/\bavant[ -]hier\b/.test(p))return shift(now,-2);
  if(/\bapres[ -]demain\b/.test(p))return shift(now,2);
  if(/\bhier\b/.test(p))return shift(now,-1);

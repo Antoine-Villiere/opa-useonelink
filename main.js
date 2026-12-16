@@ -1,37 +1,37 @@
-import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=6640b3263e0d41c8';
-import {composeLook} from './wardrobe-talk.js?opa=6640b3263e0d41c8';
-import {forecast,due,followDate} from './weather.js?opa=6640b3263e0d41c8';
-import {program,occasion} from './programme.js?opa=6640b3263e0d41c8';
-import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=6640b3263e0d41c8';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=6640b3263e0d41c8';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=6640b3263e0d41c8';
-import {icon as ic} from './icons.js?opa=6640b3263e0d41c8';
-import {garment} from './illustrations.js?opa=6640b3263e0d41c8';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=6640b3263e0d41c8';
-import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=6640b3263e0d41c8';
-import {community} from './circle.js?opa=6640b3263e0d41c8';
-import {advisors} from './advisors.js?opa=6640b3263e0d41c8';
-import {siteTools} from './site-tools.js?opa=6640b3263e0d41c8';
-import {ticketImport,ticketButton} from './receipts.js?opa=6640b3263e0d41c8';
-import {journalEditor} from './journal.js?opa=6640b3263e0d41c8';
-import {fitting} from './fitting.js?opa=6640b3263e0d41c8';
-import {composition,previewFor} from './arrangement.js?opa=6640b3263e0d41c8';
-import {pieceTools} from './piece-tools.js?opa=6640b3263e0d41c8';
-import {retouch} from './retouch.js?opa=6640b3263e0d41c8';
-import {reminders} from './push.js?opa=6640b3263e0d41c8';
-import {welcome,tourLength} from './welcome.js?opa=6640b3263e0d41c8';
-import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=6640b3263e0d41c8';
-import {availability} from './intelligence.js?opa=6640b3263e0d41c8';
-import {auth,account,connect,rpc} from './account.js?opa=6640b3263e0d41c8';
-import {privacyPanel} from './privacy.js?opa=6640b3263e0d41c8';
-import {chatLink} from './chat-link.js?opa=6640b3263e0d41c8';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=e9f2f87b3901e0ec';
+import {analyse,composeLook} from './wardrobe-talk.js?opa=e9f2f87b3901e0ec';
+import {forecast,due,followDate} from './weather.js?opa=e9f2f87b3901e0ec';
+import {program,occasion} from './programme.js?opa=e9f2f87b3901e0ec';
+import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=e9f2f87b3901e0ec';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=e9f2f87b3901e0ec';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=e9f2f87b3901e0ec';
+import {icon as ic} from './icons.js?opa=e9f2f87b3901e0ec';
+import {garment} from './illustrations.js?opa=e9f2f87b3901e0ec';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=e9f2f87b3901e0ec';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=e9f2f87b3901e0ec';
+import {community} from './circle.js?opa=e9f2f87b3901e0ec';
+import {advisors} from './advisors.js?opa=e9f2f87b3901e0ec';
+import {siteTools} from './site-tools.js?opa=e9f2f87b3901e0ec';
+import {ticketImport,ticketButton} from './receipts.js?opa=e9f2f87b3901e0ec';
+import {journalEditor} from './journal.js?opa=e9f2f87b3901e0ec';
+import {fitting} from './fitting.js?opa=e9f2f87b3901e0ec';
+import {composition,previewFor} from './arrangement.js?opa=e9f2f87b3901e0ec';
+import {pieceTools} from './piece-tools.js?opa=e9f2f87b3901e0ec';
+import {retouch} from './retouch.js?opa=e9f2f87b3901e0ec';
+import {reminders} from './push.js?opa=e9f2f87b3901e0ec';
+import {welcome,tourLength} from './welcome.js?opa=e9f2f87b3901e0ec';
+import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=e9f2f87b3901e0ec';
+import {availability} from './intelligence.js?opa=e9f2f87b3901e0ec';
+import {auth,account,connect,rpc} from './account.js?opa=e9f2f87b3901e0ec';
+import {privacyPanel} from './privacy.js?opa=e9f2f87b3901e0ec';
+import {chatLink} from './chat-link.js?opa=e9f2f87b3901e0ec';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=6640b3263e0d41c8';
-import {readCloset} from './relecture.js?opa=6640b3263e0d41c8';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=6640b3263e0d41c8';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=e9f2f87b3901e0ec';
+import {readCloset} from './relecture.js?opa=e9f2f87b3901e0ec';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=e9f2f87b3901e0ec';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 let preparing=null;
@@ -106,17 +106,17 @@ function report(err){
  if(dialog.open&&dialog.querySelector('.msg'))dialog.querySelector('.msg').textContent=message;
  else notify(message);
 }
-function styleContext(){
- const c=ctx();
+function styleContext(target=date){
+ const c=occasion(s,target);
  const history=hist(),today=day(),common={history,today,trouserLimit:s.trouserLimit,routine:s.routine};
- const record=history.find(h=>h.date===date);
+ const record=history.find(h=>h.date===target);
  // The unconfirmed suggestion is only a preference. Never write it to history.
- if(date===shift(today,1)&&!fake()&&!history.some(h=>h.date===today)){
+ if(target===shift(today,1)&&!fake()&&!history.some(h=>h.date===today)){
   const now=occasion(s,today);
   const prior=composeLook(active(),{...common,date:today,temp:now.temp,min:now.min,rain:!!now.rain,event:now.event||'',mood:now.mood||'',variant:0});
   if(!prior.missing.length)common.preview=prior.ids;
  }
- return {...common,date,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event??record?.event??'',mood:c.mood??record?.mood??'',variant};
+ return {...common,date:target,temp:c.temp,min:c.min,rain:!!c.rain,event:c.event??record?.event??'',mood:c.mood??record?.mood??'',variant:target===date?variant:0};
 }
 function plan(keep=[]){
  return {...composeLook(items(),{...styleContext(),keep}),automatic:true};
@@ -269,9 +269,14 @@ async function chooseAssistant(mode){
  else if(s.onboarded)notify(mode==='studio'?'OpenAI sélectionné.':'Mode local sélectionné.');
 }
 function adviceContext(target=date){
-  if(target===date)return styleContext();
-  const c=occasion(s,target);
-  return {...c,date:target,history:hist(),today:day(),trouserLimit:s.trouserLimit,routine:s.routine};
+ return target===date?styleContext():{...occasion(s,target),...styleContext(target)};
+}
+function chatLook(target=date,request=''){
+ if(fake())return [];
+ // The active screen may contain uncommitted manual changes. A different
+ // day starts with that day's journal or a fresh, read-only suggestion.
+ if(target===date&&look?.ids?.length)return look.ids.slice();
+ return hist().find(r=>r.date===target)?.ids?.slice()||composeLook(active(),adviceContext(target),request).ids||[];
 }
 const browserTools=siteTools({get:()=>s,identity:()=>scope,context:adviceContext,notify,
  available:()=>!!s&&scope!==null&&scope===(account.id||'')&&readyView()&&!fake(),
@@ -279,7 +284,7 @@ const browserTools=siteTools({get:()=>s,identity:()=>scope,context:adviceContext
  review:(...args)=>advice.review(...args),fit:ids=>fittings.start(ids)
 });
 const chat=chatLink({get:()=>s,scope:()=>scope,context:adviceContext,ready:readyView,when,
- look:()=>fake()?[]:look?.ids?.slice()||[],sheet,btn,row,primary,pic,setup:setupAssistant,notify,
+ look:chatLook,sheet,btn,row,primary,pic,setup:setupAssistant,notify,
  choose:()=>chooseAssistant(s?.assistantMode==='vision'?'vision':'chat'),openDraft:openChatDraft,
  photo:()=>pendingSource,fitIds:()=>fittings.selection()});
 const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,sitePanel:browserTools.panel,chat:chat.shortcut,
@@ -639,10 +644,17 @@ function accountView(){
 
 const field=(title,name,val='',hint='',size=100)=>`<label>${title}<input name="${name}" value="${e(val)}" placeholder="${e(hint)}" maxlength="${size}"></label>`;
 const select=(title,name,values,current)=>`<label>${title}<select name="${name}">${Object.entries(values).map(([k,v])=>`<option value="${k}" ${k===current?'selected':''}>${e(v)}</option>`).join('')}</select></label>`;
-async function openChatDraft({draft,target,pieces,file,source,date:targetDate}){
- const bundle=scope,state=s,prior=dialog.querySelector('[data-chat-view="detail"]');
+async function openChatDraft({draft,target,pieces,file,source,date:targetDate,direct=false}){
+ const bundle=scope,state=s,prior=dialog.querySelector(direct?'[data-chat-view="note"]':'[data-chat-view="detail"]');
  const check=()=>{if(scope!==bundle||s!==state||account.id!==bundle||!prior?.isConnected)throw new DOMException('Interrompu','AbortError')};
  check();
+ if(direct&&draft.action!=='fiche'){
+  const mode=draft.action==='journal'?'record':'compose';
+  const question=draft.commentaire;
+  const result=analyse(s,mode,question,{...adviceContext(targetDate),variant:0,offerChoices:mode==='compose'});
+  if(result.matches&&(!result.matches.length||result.matches.length>16))throw Error('Choisis une description de 1 à 16 pièces pour le journal.');
+  return advice.review(result,mode,question);
+ }
  if(draft.action==='essayer')return fittings.start(pieces.map(i=>i.id));
  if(draft.action==='tenue'||draft.action==='journal'){
   const record=draft.action==='journal';
@@ -650,7 +662,7 @@ async function openChatDraft({draft,target,pieces,file,source,date:targetDate}){
    generated:true,answer:draft.commentaire},record?'record':'compose','');
  }
  if(draft.action==='image'&&['portrait','essayage'].includes(draft.ref))return fittings.fromChat(file,draft.ref,pieces);
- if(!['image','fiche'].includes(draft.action)||!target&&!source)throw Error('Cette fiche n’est plus disponible.');
+ if(!['image','fiche'].includes(draft.action)||!direct&&!target&&!source)throw Error('Cette fiche n’est plus disponible.');
  if(source){
   const duplicate=copyIndex([...s.items,...s.trash]).get(await digest(source));
   if(duplicate){
@@ -862,7 +874,7 @@ async function sharing(){
   </div>`,'share');
  const box=dialog.querySelector('.appShare .f-qr');
  try{
-  const {default:qrcode}=await import('./qrcode.js?opa=6640b3263e0d41c8');
+  const {default:qrcode}=await import('./qrcode.js?opa=e9f2f87b3901e0ec');
   if(!box.isConnected)return;
   const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
   box.innerHTML=qr.createSvgTag(7,28);
