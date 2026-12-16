@@ -12,11 +12,16 @@ export function renderInputs(avatar,pieces){
  const ids=pieces.map(g=>g.id);
  if(new Set(ids).size!==ids.length)return null;
  const refs=[...new Set([avatar.hash,...(avatar.refs||[])])].slice(0,3);
- return {ids,anchors:refs.length,sources:[...refs,...pieces.map(g=>g.imageHash)],items:pieces.map((p,n)=>summary(p,n))};
+ // Historical renders can use a smaller copy of the same references.
+ // Require the complete ordered set and the same primary anchor.
+ const reduced=avatar.reduced?.length===avatar.refs?.length&&avatar.reduced?.length?
+   [...new Set([avatar.hash,...avatar.reduced])].slice(0,3):null;
+ return {ids,anchors:refs.length,reduced,sources:[...refs,...pieces.map(g=>g.imageHash)],items:pieces.map((p,n)=>summary(p,n))};
 }
 export function upToDate(record,params){
  if(!params||!same(record.ids,params.ids)||record.sources.length!==params.sources.length)return false;
- if(!params.sources.slice(0,params.anchors).every((h,n)=>record.sources[n]===h))return false;
+ const sameAnchors=a=>a?.length===params.anchors&&a.every((h,n)=>record.sources[n]===h);
+ if(!sameAnchors(params.sources.slice(0,params.anchors))&&!sameAnchors(params.reduced))return false;
  return params.ids.every((id,n)=>record.sources[params.anchors+record.ids.indexOf(id)]===params.sources[params.anchors+n]);
 }
 // A layer can only open an independently saved, current render of the exact
@@ -146,7 +151,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(generated)assets.set(hash,candidate);
   if(!hash||now!==page)return;
   const old=get().avatar;
-  const previous=[...new Set([...(old?.previous||[]),old?.hash,...(old?.refs||[])].filter(k=>k&&hash!==k&&!refs.includes(k)))];
+  const previous=[...new Set([...(old?.previous||[]),old?.hash,old?.portrait,...(old?.refs||[]),...(old?.reduced||[])].filter(k=>k&&hash!==k&&!refs.includes(k)))];
   const avatar={hash,refs,generated,previous,verified:!generated,partial:false};
   await update({avatar},assets);retainStorage().catch(()=>{});
   if(page!==now)return;
@@ -191,20 +196,29 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    '<p>Les photos et les rendus que tu gardes apparaîtront ici.</p>');
  }
 
- function display(v,focus=0,keepLayers=false){
+ function display(v,focus=0,keepLayers=false,detail='body',original=false){
   if(!keepLayers)layers=v?layerOptions(get(),v.ids.map(find),v):[];
   const reduced=keepLayers&&v!==layers[0]?.view;
   const canTry=!!v&&!!preview&&(!openedFromLook||reduced)&&v.ids.every(id=>get().items.some(g=>g.id===id));
   const group=layers.length?`<div class="fit-layers" role="group" aria-label="Changer les couches">${layers.map(o=>`<button data-a="fit-layer" data-id="${e(o.view.id)}" aria-pressed="${o.view===v}">${e(o.label)}</button>`).join('')}</div>`:'';
-  const full=!v,data=v||{frames:[{hash:get().avatar.hash,angle:0}]};
+  const full=!v,person=full?get().avatar:null;
+  const head=detail==='face'&&!!person?.portrait;
+  const model=head?person.portrait:person?.hash;
+  const reference=person?.refs?.[head?1:0];
+  const canCompare=!!reference&&reference!==model;
+  const data=v||{frames:[{hash:canCompare&&original?reference:model,angle:0}]};
+  const detailTabs=person?.portrait?`<div class="fit-layers" role="group" aria-label="Détail de la silhouette">
+   <button type="button" data-a="fit-detail" data-id="body" aria-pressed="${!head}">En pied</button>
+   <button type="button" data-a="fit-detail" data-id="face" aria-pressed="${head}">Visage</button></div>`:'';
+  const flip=canCompare?btn('fit-compare',original?'Revoir l’avatar':'Voir ma photo',original?'Revoir l’avatar':'Voir ma photo','quiet',(head?'face':'body')+(original?'':'-raw')):'';
   record=v;room=v?.studio||room;
   angle=focus;
   const canSpin=data.frames.length>1;
   const local=v?.origin==='photo';
   const canAdd=!full&&!local&&openedFromLook&&upToDate(v,selected())&&directions.some(k=>!data.frames.some(f=>f.angle===k));
   const ctrl=(key,title,html)=>`<button type="button" data-move="${key}" aria-label="${title}">${html}</button>`;
-  present(full?'Ma silhouette':local?'Ma photo':studios[v.studio],()=>`
-   ${group}
+  present(full?original?'Ma photo':head?'Mon portrait':'Ma silhouette':local?'Ma photo':studios[v.studio],()=>`
+   ${group}${detailTabs}
    <div class="fit-view">
     ${data.frames.length>=6?`<button data-orbit type="button" aria-label="Lancer un tour complet" aria-pressed="false">${icon('repeat')}</button>`:''}
     <div class="fit-stage" data-stage tabindex="0" aria-label="Pince ou touche deux fois pour agrandir${canSpin?'. Glisse pour tourner.':'.'}"></div>
@@ -215,9 +229,9 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
      ${canSpin?ctrl('next','Vue suivante',icon('next')):''}
     </div>
    </div>
-   <div class="fit-caption">${canSpin?'<span>Glisse pour tourner · '+data.frames.length+' vues</span>':'<span>Pince pour zoomer</span>'}
+   <div class="fit-caption">${flip||(canSpin?'<span>Glisse pour tourner · '+data.frames.length+' vues</span>':'<span>Pince pour zoomer</span>')}
     ${btn(full?'fit-avatar':openedFromLook?'fit-try':'fit-library',full?'Référence':openedFromLook?'Autres options':'Retour',full?'Référence':openedFromLook?'Options':'Retour','quiet')}</div>
-   ${(full?get().avatar.partial:data.partial)?'<p class="fine fit-warning">Silhouette provisoire · corps en partie estimé</p>':''}
+   ${!original&&!head&&(full?get().avatar.partial:data.partial)?'<p class="fine fit-warning">Silhouette provisoire · corps en partie estimé</p>':''}
    ${canTry?row('fit-preview','Essayer cette sélection','shirt','Aperçu sans modifier le journal'):''}
    ${canAdd?`<div data-requires="image" hidden>${row('fit-angle','Créer un autre angle','repeat')}</div>`:''}
    ${!full?`<details><summary>${data.ids.length} pièces</summary><p>${data.ids.map(id=>e(find(id)?.name||'Pièce retirée')).join(' · ')}</p></details>`:''}`,'fit-full');
@@ -320,6 +334,10 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
     if(!get().avatar||get().avatar.partial)return;
     await update({avatar:{...get().avatar,verified:true}});return avatarPage();
    case 'fit-full':return display(null);
+   case 'fit-detail':case 'fit-compare':
+    if(!get().avatar||record||!['body','face','body-raw','face-raw'].includes(id))return;
+    display(null,0,false,id.split('-')[0],id.endsWith('-raw'));
+    ready().querySelector(a==='fit-detail'?'[data-a="fit-detail"][aria-pressed="true"]':'[data-a="fit-compare"]')?.focus({preventScroll:true});return;
    case 'fit-try':prompt='';return tryOn();
    case 'fit-room':
     if(!Object.hasOwn(studios,id))return;

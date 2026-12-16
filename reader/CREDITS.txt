@@ -1,0 +1,23 @@
+OPA! • Lecture des tickets sur l’appareil
+L’interface, le moteur OCR et le lecteur PDF sont distribués avec les avis de licence ci-joints.
+Le modèle de reconnaissance du français est issu de Tesseract OCR (Apache License 2.0) via @tesseract.js-data/fra.
+https://github.com/tesseract-ocr/tessdata_fast
+https://github.com/naptha/tesseract.js
+https://github.com/mozilla/pdf.js
+Les modules PDF ont une extension JavaScript pour la compatibilité du type MIME.
+
+tesseract.js-7.0.0
+https://registry.npmjs.org/tesseract.js/-/tesseract.js-7.0.0.tgz
+sha512-exPBkd+z+wM1BuMkx/Bjv43OeLBxhL5kKWsz/9JY+DXcXdiBjiAch0V49QR3oAJqCaL5qURE0vx9Eo+G5YE7mA==
+
+tesseract.js-core-7.0.0
+https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-7.0.0.tgz
+sha512-WnNH518NzmbSq9zgTPeoF8c+xmilS8rFIl1YKbk/ptuuc7p6cLNELNuPAzcmsYw450ca6bLa8j3t0VAtq435Vw==
+
+pdfjs-dist-6.5.438
+https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz
+sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==
+
+fra-1.0.0
+https://registry.npmjs.org/@tesseract.js-data/fra/-/fra-1.0.0.tgz
+sha512-pp58gMaoyidoBBLd5y5rnf0WW0Y1994QrGqZrYatITqIU/AReUJMykD+YY3JDgvnmgz7uAx1UmhjjuyEmV8JEA==

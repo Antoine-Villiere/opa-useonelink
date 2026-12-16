@@ -9,7 +9,7 @@ const modes={
  usage:['Bilan','','Voir mon bilan'],gaps:['À compléter','','Analyser le dressing'],
  consult:['Question','Comment porter un chino beige au bureau ?','Demander à OpenAI']
 };
-export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountView,when}){
+export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountView,when,sitePanel}){
  let result=null,controller=null,question='',mode='compose',remote=false,notes=false;
  const find=id=>get().items.find(i=>i.id===id);
  function cancel(){controller?.abort();controller=null;result=null;question='';notes=remote=false}
@@ -34,8 +34,9 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
    <div class="adv-access">${access(online)}</div>
    <button class="primary" type="submit">${e(m[2])}</button>
    <p class="fine adv-private">${mode==='record'?'Tu valides chaque tenue avant tout changement du journal.':mode==='usage'?'Seules les tenues confirmées sont comptées.':''}</p>
+   <div data-site-tools>${sitePanel?.()||''}</div>
    <details><summary>Quels comptes puis-je utiliser ?</summary>
-    <p>Le conseil en ligne dépend de l’accès OpenAI de ton compte OPA!. Aucun abonnement ChatGPT, Claude ou Gemini n’est relié ici.</p>
+    <p>Dans OPA!, le conseil en ligne dépend de l’accès OpenAI du compte. Dans le navigateur de ChatGPT sur ordinateur, ouvre OPA! puis autorise l’assistant ici si l’option est disponible. Chaque navigateur garde son propre dressing.</p>
     <a href="https://developers.openai.com/siwc/token-sharing-open-source" rel="noopener noreferrer" target="_blank">Accès ChatGPT pour les applications</a></details>
    </form>`,'advisors');
   const form=document.querySelector('#adv-form');
@@ -120,5 +121,8 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
   }
   output();
  }
- return {open,action,submit,cancel};
+ function review(next,which,text){
+  cancel();result=next;mode=which;question=text;output();
+ }
+ return {open,action,submit,cancel,review};
 }

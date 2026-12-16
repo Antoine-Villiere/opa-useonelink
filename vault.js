@@ -347,3 +347,19 @@ export async function privateJPEG(blob){
  }
  throw error();
 }
+
+export async function eraseCurrentVault(scope,blocked=()=>{}){
+ // The target must be the currently open database, even if an auth callback
+ // changed the active profile while the confirmation sheet was visible.
+ const target=db,now=generation;
+ const name=scope?'opa-local-'+scope:'opa-dressing-v1';
+ if(!target||target.name!==name)throw error();
+ await queue.catch(()=>{});
+ if(db!==target||generation!==now)throw error();
+ closeVault();
+ await new Promise((resolve,reject)=>{
+  const r=indexedDB.deleteDatabase(name);
+  r.onsuccess=()=>resolve();r.onerror=()=>reject(error());
+  r.onblocked=blocked;
+ });
+}

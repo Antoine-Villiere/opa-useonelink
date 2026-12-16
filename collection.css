@@ -34,10 +34,27 @@
 #sheet:has(#optionsGrid) .search{margin:3px 0 10px}
 #sheet:has(#optionsGrid) .chips{margin:0 0 8px}
 #sheet:has(#optionsGrid) .gallery{gap:14px 12px}
-[data-theme=dark] :is(.tile .thumb,.smallArt,.take #preview,.photo-check .fit-stage,.dressed .part,.starterPiece>div,.fit-line>div,.pickSummary .smallArt){background:#44444a;border-radius:17px}
-[data-theme=dark] .board:not(:has(.dressed))>.composition{border-radius:20px;background:#44444a;padding:9px;margin:12px 0}
-[data-theme=dark] .record .mini{background:#44444a;padding:4px;border-radius:14px}
-[data-theme=dark] .thumb .no-photo{color:#dddde4}
+[data-theme=dark] :is(.tile .thumb,.smallArt,.take #preview,.photo-check .fit-stage,.dressed .part,.starterPiece>div,.fit-line>div,.pickSummary .smallArt){background:var(--photo-ground);border-radius:17px}
+[data-theme=dark] .board:not(:has(.dressed))>.composition{border-radius:20px;background:var(--photo-ground);padding:9px;margin:12px 0}
+[data-theme=dark] .record .mini{background:var(--photo-ground);padding:4px;border-radius:14px}
+[data-theme=dark]{--photo-ground:linear-gradient(154deg,#b4b3b5,#98999f)}
+[data-theme=dark] :is(.thumb,.smallArt,.part,.fit-line) .no-photo{color:#242429}
+[data-theme=dark] :is(.thumb,.smallArt,.part,.fit-line,.starterPiece>div):has(>.no-photo){background:var(--art)}
+[data-theme=dark] :is(.thumb,.smallArt,.part,.fit-line,.starterPiece>div):has(>.no-photo) .no-photo{color:var(--muted)}
+[data-theme=dark] .dressed .art{filter:drop-shadow(0 3px 3px #15151938)}
+.boardTop :is(.sample,.aiEntry),.boardBottom :is(.mood,.quiet){min-height:42px}
+.boardTop .sample,.boardBottom .mood{min-width:0}
+.boardTop .sample{overflow:hidden;text-overflow:ellipsis}
+.boardTop :is(.aiEntry,.circle),.boardBottom .quiet,.boardBottom .mood .ico{flex-shrink:0}
+.boardBottom .mood{color:var(--ink);background:var(--bg)}
+@media(max-width:354px){
+ .boardTop .aiEntry span,.boardTop .sample:has(.ico):first-child[data-a=import] .ico{display:none}
+ .boardTop .aiEntry{min-width:42px}
+ .board .boardBottom :is(.mood,.quiet){padding:0 8px;font-size:13px}
+}
+@media(max-width:419px){
+ .boardTop:has([data-a=import]) .aiEntry span{display:none}
+}
 .sheetHead button:focus:not(:focus-visible){outline:none}
 @media(max-height:700px){
  .board:has(.composition){padding:9px 11px 11px}
@@ -84,3 +101,9 @@ label.scan-qr .ico{width:19px;height:19px}
 .evening .composition.balanced .piece-accessory .art{padding:6% 17%}
 .evening .composition .piece-accessory:not(:last-child) .art{max-height:min(12dvh,110px);max-width:86px}
 @media(max-height:680px){.evening{gap:7px}.eveningNote p{font-size:16px}.eveningDate h2{font-size:clamp(30px,5.6dvh,38px)}}
+
+/* A light knit should not disappear into the same grey as its backdrop. */
+:is(.thumb,.smallArt,.dressed .part,.starterPiece>div):has(img[data-pale]){background:linear-gradient(155deg,#edecea,#dedddb)}
+[data-theme=dark] :is(.thumb,.smallArt,.dressed .part,.starterPiece>div):has(img[data-pale]){background:linear-gradient(155deg,#69696f,#59595f)}
+.piece-source{font-weight:440;color:var(--muted);font-size:13px;border-inline-start:2px solid var(--line);padding-inline-start:11px;margin:14px 0;overflow-wrap:anywhere}
+[data-theme=dark] .composition:not(.beside) .art img[data-pale]{filter:drop-shadow(0 3px 4px #1112)}

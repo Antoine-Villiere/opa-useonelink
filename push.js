@@ -3,8 +3,8 @@ import {icon} from './icons.js';
 const tz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Zurich';
 const iOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 const supported=()=>'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
-const apple=sub=>/^https:\/\/[a-z0-9-]+\.push\.apple\.com\//.test(sub?.endpoint||'');
-const statuses={pending:'Le test est en cours…',accepted:'Apple a accepté le test. Vérifie le centre de notifications.',gone:'Cet abonnement a expiré. Réactive les rappels.',invalid:'iOS a refusé cet abonnement.',refused:'Le relais a refusé la notification.',unknown:'La réception n’a pas pu être vérifiée.'};
+const canTest=p=>p.canTest??!p.testStatus;
+const statuses={pending:'Le test est en cours…',accepted:'Le service a accepté le test. Vérifie tes notifications.',gone:'Cet abonnement a expiré. Réactive les rappels.',invalid:'Cet abonnement est invalide.',refused:'Le relais a refusé la notification.',unknown:'La réception n’a pas pu être vérifiée.'};
 function keyBytes(v){
  if(!/^B[-_a-zA-Z0-9]{86}$/.test(v))throw Error('Le service de rappels est en cours de préparation.');
  return Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
@@ -18,19 +18,19 @@ export function reminders({sheet,btn,row,primary,standalone,account,rpc,accountV
   const p=preferences;
   const active=!!sub&&!!p.enabled&&Notification.permission==='granted';
   const denied=Notification.permission==='denied';
-  const test=!!p.testStatus;
+  const test=active&&!!p.testStatus&&!canTest(p);
   display(`<div class="pushClock">${icon('bell')}<span>${active?'Rappel activé':'Ma tenue de demain'}</span></div>
-   <p>${denied?'Les notifications sont bloquées. Autorise OPA! dans Réglages → Notifications.':'Chaque soir, ouvre la notification pour découvrir ta tenue du lendemain et le conseil du styliste.'}</p>
+   <p>${denied?(iOS()?'Autorise OPA! dans Réglages → Notifications.':'Autorise les notifications pour OPA! dans les réglages de ce navigateur.'):'Chaque soir, ouvre la notification pour découvrir ta tenue du lendemain et le conseil du styliste.'}</p>
    ${denied?'':`<label>Chaque soir à<input id="push-time" type="time" value="${esc(p.time||'22:00')}" required></label>
-   <p class="fine">Heure locale · ${esc(tz())}</p>
+   <p class="fine">Heure locale · ${esc(tz())}${active&&p.timezone&&p.timezone!==tz()?' · Enregistre pour remplacer '+esc(p.timezone):''}</p>
    ${primary('push-enable',active?'Enregistrer l’heure':'Activer les rappels','bell')}`}
-   ${active&&apple(sub)&&!test?row('push-test','Tester sur cet iPhone','bell','Une seule notification'):''}
-   ${test?`<p role="status" class="fine" data-test-status="${esc(p.testStatus)}">${esc(statuses[p.testStatus]||'Vérifie ton iPhone.')}</p>`:''}
+   ${active&&canTest(p)?row('push-test','Tester sur cet appareil','bell','Une seule notification'):''}
+   ${test?`<p role="status" class="fine" data-test-status="${esc(p.testStatus)}">${esc(statuses[p.testStatus]||'Vérifie tes notifications.')}</p>`:''}
    ${p.enabled&&sub?btn('push-off','Désactiver les rappels','Désactiver les rappels','link'):''}`);
  }
  async function open(){
   if(iOS()&&!standalone)return display('<p>Installe OPA! sur l’écran d’accueil, puis ouvre l’app depuis son icône pour activer les rappels.</p>'+primary('install','Comment installer OPA!','down'));
-  if(!supported())return display('<p>Ce navigateur ne permet pas les notifications. Sur iPhone, ouvre OPA! depuis l’écran d’accueil.</p>');
+  if(!supported())return display('<p>Les notifications ne sont pas disponibles dans ce navigateur.</p>');
   if(!account.email)return display('<p>Connecte-toi pour programmer ton rappel personnel.</p>'+primary('account','Me connecter','me'));
   display('<p role="status">Vérification des rappels…</p>');
   const view=panel();
@@ -54,7 +54,7 @@ export function reminders({sheet,btn,row,primary,standalone,account,rpc,accountV
     if(!view.isConnected)return;
     if(p.testStatus!=='pending'){
      const status=view.querySelector('[data-test-status]');
-     if(status){status.dataset.testStatus=p.testStatus;status.textContent=document.documentElement.dataset.opaTest==='displayed'?'Test reçu sur cet appareil.':statuses[p.testStatus]||'Vérifie ton iPhone.'}
+     if(status){status.dataset.testStatus=p.testStatus;status.textContent=document.documentElement.dataset.opaTest==='displayed'?'Test reçu sur cet appareil.':statuses[p.testStatus]||'Vérifie tes notifications.'}
      return;
     }
    }catch{return}
@@ -75,12 +75,13 @@ export function reminders({sheet,btn,row,primary,standalone,account,rpc,accountV
   if(a==='push')return open();
   const view=panel();if(!view||!preferences||!reg)return;
   if(a==='push-off'&&sub){await turnOff(sub);if(view.isConnected)draw();return}
-  if(a==='push-test'&&apple(sub)&&preferences.enabled&&!preferences.testStatus){
+  if(a==='push-test'&&sub&&preferences.enabled&&canTest(preferences)){
    node.disabled=true;
    try{
+    delete document.documentElement.dataset.opaTest;
     preferences=await ask('test',{subscription:sub.toJSON()});
     if(view.isConnected){draw();if(preferences.testStatus==='pending')poll(panel())}
-   }catch{throw Error('Test non confirmé. Rouvre Notifications pour vérifier son état.')}
+   }catch{node.disabled=false;throw Error('Test non confirmé. Rouvre Notifications pour vérifier son état.')}
    return;
   }
   if(a!=='push-enable')return;

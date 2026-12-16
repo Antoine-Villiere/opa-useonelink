@@ -1,4 +1,4 @@
-import {categories,styles,seasons,day,shift,validId,stringField as str,readBackup} from './local.js';
+import {clean,categories,styles,seasons,day,shift,validId,stringField as str,readBackup} from './local.js';
 import {readRules,trouserLimit} from './stylist.js';
 import {media,digest,digestPattern,checkedImage} from './vault.js';
 
@@ -19,7 +19,7 @@ export function references(data){
  for(const piece of [...data.items,...data.trash]){
   for(const k of [piece.imageHash,piece.sourceHash,...(piece.previous||[])])if(k)keys.add(k);
  }
- if(data.avatar)for(const k of [data.avatar.hash,...(data.avatar.refs||[]),...(data.avatar.previous||[])])if(k)keys.add(k);
+ if(data.avatar)for(const k of [data.avatar.hash,data.avatar.portrait,...(data.avatar.refs||[]),...(data.avatar.reduced||[]),...(data.avatar.previous||[])])if(k)keys.add(k);
  for(const render of data.renders||[]){
   for(const frame of render.frames)keys.add(frame.hash);
   for(const k of render.sources||[])keys.add(k);
@@ -34,7 +34,7 @@ function garment(g){
  if(g.image&&!imageHash)reject();
  return {id:idOf(g.id),name:str(g.name,130),brand:str(g.brand,100),color:str(g.color,80),
   size:str(g.size,64),material:str(g.material,256),model:str(g.model,180),fit:str(g.fit,160),sku:str(g.sku,130),
-  fingerprint:str(g.fingerprint,96),features:str(g.features,310),aliases:str(g.aliases,290),category:g.category,imageHash,sourceHash:oneHash(g.sourceHash)||imageHash,image:!!imageHash,
+  provenance:str(g.provenance,520),fingerprint:str(g.fingerprint,96),features:str(g.features,310),aliases:str(g.aliases,290),category:g.category,imageHash,sourceHash:oneHash(g.sourceHash)||imageHash,image:!!imageHash,
   previous,studio:g.studio===true,proposal,photoReview:proposal?str(g.photoReview,420):'',
   style:typeof g.style==='string'&&Object.hasOwn(styles,g.style)?g.style:'',
   notes:str(g.notes,4000),seasons:bounded(g.seasons||[],4).filter(x=>typeof x==='string'&&Object.hasOwn(seasons,x)),
@@ -71,7 +71,10 @@ export function validateState(raw){
    ...(typeof c.event==='string'?{event:str(c.event,150)}:{}),...(typeof c.mood==='string'?{mood:str(c.mood,180)}:{})};
  }
  const avatar=raw.avatar?{hash:oneHash(raw.avatar.hash),refs:hashes(raw.avatar.refs),previous:hashes(raw.avatar.previous),verified:raw.avatar.verified===true,
-  generated:raw.avatar.generated===true,partial:raw.avatar.partial===true}:null;
+  generated:raw.avatar.generated===true,partial:raw.avatar.partial===true,
+  ...(raw.avatar.portrait?{portrait:oneHash(raw.avatar.portrait)}:{}),
+  ...(raw.avatar.reduced?.length?{reduced:hashes(raw.avatar.reduced)}:{})}:null;
+ if(avatar?.reduced&&(avatar.refs.length!==avatar.reduced.length||avatar.reduced.length>4))reject();
  if(avatar&&!avatar.hash)reject();
  const renders=bounded(raw.renders||[],5000).map(v=>{
   const frames=bounded(v.frames,72).map(f=>{
@@ -188,6 +191,8 @@ function mergeBackup(data,state,assets){
  const items=data.items.filter(i=>{
   const old=known.get(i.id);
   if(!old)return true;
+  const extraSource=i.provenance&&!old.provenance&&clean(old.name)===clean(i.name)&&
+   (!old.brand||!i.brand||clean(old.brand)===clean(i.brand));
   const hasProposal=i.proposal&&!old.previous?.includes(i.proposal)&&old.imageHash!==i.proposal;
   if(i.imageHash&&((!i.proposal&&i.imageHash!==old.imageHash)||hasProposal)&&state.items.includes(old)){
    const chosen=hasProposal?old.imageHash||i.imageHash:i.imageHash;
@@ -195,15 +200,24 @@ function mergeBackup(data,state,assets){
     photoReview:hasProposal?i.photoReview:'',proposal:hasProposal?i.proposal:'',
     previous:[...new Set([...(old.previous||[]),old.imageHash,i.imageHash,i.sourceHash,...i.previous].filter(k=>k&&k!==chosen))],
     studio:chosen===old.imageHash?old.studio:i.studio,model:old.model||i.model,material:old.material||i.material,fit:old.fit||i.fit,
-    sku:old.sku||i.sku,aliases:old.aliases||i.aliases,features:old.features||i.features,
+    provenance:old.provenance||(extraSource?i.provenance:''),sku:old.sku||i.sku,aliases:old.aliases||i.aliases,features:old.features||i.features,
     wearRules:unionRules(old.wearRules,i.wearRules)});
-  }
+  }else if(extraSource&&state.items.includes(old))updates.push({...old,provenance:i.provenance});
   return false;
  });
  const union=(a,b,key)=>{const seen=new Set(a.map(key));return a.concat(b.filter(x=>{const k=key(x);if(seen.has(k))return false;seen.add(k);return true}))};
+ // Upgrade only the same avatar and the same, ordered photo sources.
+ // An unrelated import must never substitute someone else's face.
+ let avatar=state.avatar||data.avatar;
+ const addition=data.avatar;
+ if(avatar&&addition&&avatar!==addition&&avatar.hash===addition.hash){
+  const identical=refs=>!!refs&&refs.length===avatar.refs.length&&refs.every((h,n)=>avatar.refs[n]===h);
+  if(identical(addition.reduced))avatar={...avatar,refs:addition.refs,reduced:addition.reduced};
+  if(identical(addition.refs)&&!avatar.portrait&&addition.portrait)avatar={...avatar,portrait:addition.portrait};
+ }
  const incoming={trash:union(state.trash,data.trash,x=>x.id).filter(x=>!state.items.some(g=>g.id===x.id)),
   contexts:{...data.contexts,...state.contexts},agenda:{...data.agenda,...state.agenda},
-  renders:union(state.renders||[],data.renders,x=>x.id),avatar:state.avatar||data.avatar,
+  renders:union(state.renders||[],data.renders,x=>x.id),avatar,
   revisions:union(state.revisions||[],data.revisions,v=>v.id),
   ...(!inventory.length?{theme:data.theme,reminders:data.reminders,routine:data.routine}:{})};
  return {items,incoming,assets,updates,skipped:data.items.length-items.length,

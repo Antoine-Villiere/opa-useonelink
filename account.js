@@ -24,6 +24,12 @@ export async function auth(type,value){
  if(!api||!navigator.onLine)throw Error('Une connexion internet est nécessaire.');
  let res;
  if(type==='logout')res=await api.auth.signOut({scope:'local'});
+ if(type==='renew'&&account.email)res=await api.auth.signInWithOtp({email:account.email,options:{shouldCreateUser:false}});
+ if(type==='confirmLogin'&&account.email){
+  const owner=account.id;
+  res=await api.auth.verifyOtp({email:account.email,token:value.trim(),type:'email'});
+  if(res.data?.user?.id!==owner)throw Error('Code invalide ou expiré.');
+ }
  if(type==='google'&&account.google)res=await api.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});
  if(type==='otp'){
   const email=value.trim().toLowerCase();
@@ -71,7 +77,8 @@ export async function edge(name,{payload,photo,query,signal,method='POST',binary
     size:'Le fichier est trop volumineux.',photo:'La photo ne peut pas être utilisée.',not_found:'Cette tenue n’est plus disponible.',
     stale:'La tenue a changé.',provider:'Le fournisseur IA ne peut pas traiter cette demande pour le moment.',
     incomplete:'La réponse reste incertaine. Précise la demande ou choisis toi-même les pièces.',
-    invalid:'Vérifie ta demande et réessaie.',fresh:'Reconnecte-toi avant cette action.'})[code]||'Service indisponible. Réessaie plus tard.');
+    invalid:'Vérifie ta demande et réessaie.',fresh:'Reconnecte-toi avant cette action.',
+    closing:'La fermeture reste à terminer. Réessaie avec une connexion stable.'})[code]||'Service indisponible. Réessaie plus tard.');
   failure.permanent=[400,403,404,409,413,422].includes(response.status);
   failure.code=code;throw failure;
  }

@@ -273,7 +273,7 @@ function officeCue(item,p){
   const declared=clean(item.color)
   const color=declared&&firstHue(p.name)!==p.hue?declared:declared+' '+p.name
   const darkShade=p.role===blackBottom||dark.has(p.hue)||/\b(anthracite|charbon|charcoal|graphite|marengo|fonce|sombre|foret|sapin|forest|olive|nuit)\b/.test(color)
-  const lightShade=!darkShade&&(['blanc','écru','bleu ciel','beige','rose'].includes(p.hue)||/\b(clair|pastel|pale|light|gris naturel|perle)\b/.test(color))
+  const lightShade=!darkShade&&(['blanc','écru','bleu ciel','beige','rose'].includes(p.hue)||/\b(clair|pastel|pale|light|perle)\b/.test(color))
   const preferredKnit=p.hue==='bleu marine'||/\b(foret|forest|olive|sapin)\b/.test(color)
   const leather=/\b(cuir|leather)\b/.test(words)
   const dressShoe=/\b(derb(?:y|ies)|mocassins?|richelieus?|loafers?|oxfords?|chelsea|bottines?)\b/.test(p.name)

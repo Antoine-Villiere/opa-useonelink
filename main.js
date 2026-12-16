@@ -10,6 +10,8 @@ import {suggest,infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft
 import {createPicker,journalSelection} from './selection.js';
 import {community} from './circle.js';
 import {advisors} from './advisors.js';
+import {siteTools} from './site-tools.js';
+import {ticketImport,ticketButton} from './receipts.js';
 import {journalEditor} from './journal.js';
 import {fitting} from './fitting.js';
 import {composition,previewFor} from './arrangement.js';
@@ -18,6 +20,7 @@ import {retouch} from './retouch.js';
 import {reminders} from './push.js';
 import {welcome,tourLength} from './welcome.js';
 import {auth,account,connect,rpc} from './account.js';
+import {privacyPanel} from './privacy.js';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -45,7 +48,8 @@ const btn=(action,title,html,cl='circle',id='')=>`<button type="button" class="$
 const round=(action,txt,icon,id)=>btn(action,txt,ic(icon),'circle',id);
 const primary=(a,t,icon='',id='')=>btn(a,t,(icon?ic(icon):'')+e(t),'primary',id);
 const row=(a,t,icon,hint='',id='')=>btn(a,t,ic(icon)+`<span>${e(t)}${hint?' <small>'+e(hint)+'</small>':''}</span>`+ic('next'),'row',id);
-const pic=i=>i.imageHash?`<img data-asset="${e(i.imageHash)}" decoding="async" alt="" draggable="false">`:
+const paleItem=i=>{const tone=clean(i.color);return !/anthracite|fonce|marengo|naturel|noir|marine|charbon/.test(tone)&&/blanc|ecru|gris|creme|beige|argente|ivoire|clair|pale|sable/.test(tone)};
+const pic=i=>i.imageHash?`<img data-asset="${e(i.imageHash)}" decoding="async" alt="" draggable="false"${paleItem(i)?' data-pale=""':''}>`:
  typeof i.image==='string'&&i.image.startsWith('data:image/')?`<img src="${e(i.image)}" loading="lazy" alt="" draggable="false">`:demo.includes(i)?garment(i,outfitSlot(i)):`<span class="no-photo">${ic('photo')}<span>Sans photo</span></span>`;
 const pieceName=i=>[i.name,i.color].filter(Boolean).join(' · ');
 const tag=(v,txt,sel,act='filter')=>btn(act,txt,e(txt),'chip '+(sel===v?'selected':''),v);
@@ -55,6 +59,7 @@ function notify(msg,undo,action='restore'){
 }
 function save(changes=[]){
  const snapshot=structuredClone(s);
+ if(changes.length)browserTools.clear();
  const task=persist(snapshot,changes);
  saveQueue=task.catch(()=>{});
  return task;
@@ -65,7 +70,8 @@ function theme(){
  $('meta[name=theme-color]').content=dark?'#131316':'#f6f5f2';
 }
 function close(){
- studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
+ if(currentSheet==='private'&&privacy.busy()&&scope!==null)return;
+ tickets.clear();studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
  pendingSource=null;pendingPic='';originalPic='';incoming=null;importFile=null;download=null;currentSheet='';
  dialog.close();dialog.innerHTML='';dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
  document.body.classList.remove('modal');
@@ -161,12 +167,18 @@ function stage(){
  return s.touring&&s.items.length>=3?'tour':'collection';
 }
 function readyView(){return !stage()}
-const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,
- context:(target=date)=>{
+function adviceContext(target=date){
   if(target===date)return styleContext();
   const c=occasion(s,target);
   return {...c,date:target,history:hist(),today:day(),trouserLimit:s.trouserLimit,routine:s.routine};
- },
+}
+const browserTools=siteTools({get:()=>s,identity:()=>scope,context:adviceContext,notify,
+ available:()=>!!s&&scope!==null&&scope===(account.id||'')&&readyView()&&!fake(),
+ free:read=>!busy&&(read||!dialog.open),
+ review:(...args)=>advice.review(...args),fit:ids=>fittings.start(ids)
+});
+const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,sitePanel:browserTools.panel,
+ context:adviceContext,
  preview(result){
   changeDay(result.date);
   const manual=['match','record'].includes(result.action);
@@ -191,6 +203,15 @@ const fittings=fitting({get:()=>s,find,sheet,btn,row,primary,notify,edit,
   if(before!==scope)throw Error('Compte déconnecté.');
   s=next;
  }});
+const tickets=ticketImport({get:()=>s,sheet,row,async save(batch){
+ const before=scope,prior=s,next={...s,started:true,items:[...batch,...s.items]};
+ if(next.items.length>5000)throw Error('Vérifie la taille de la collection.');
+ await persist(next,batch);
+ if(before!==scope||s!==prior)return;
+ s=next;filter=tabFilter='';variant=0;if(!editing)look=null;
+ retainStorage().catch(()=>{});navigate('dressing');
+ notify(batch.length===1?'Nouvelle pièce ajoutée !':batch.length+' pièces ajoutées !');
+}});
 const studio=retouch({notify});
 const tools=pieceTools({btn,items,find,edit,retouch:studio,source:()=>pendingSource,show:showPhoto});
 const reminder=reminders({sheet,btn,row,primary,standalone,account,rpc,accountView,notify});
@@ -283,15 +304,15 @@ function home(){
  if(!ids.length)return datebar+`<section class="empty hero">${ic('shirt')}<h2>Ta première pièce</h2><p>Photographie un vêtement ou importe ton dressing.</p>${primary('add','Ajouter une pièce','plus')}${row('import','Importer mon dressing','upload')}</section>`;
  return datebar+`<section class="board">
  <div class="boardTop">${fake()?btn('import','Importer mon dressing',ic('upload')+'Importer mon dressing','sample'):btn('fitting',rendered?'Voir l’essayage':'Essayer la tenue',(rendered?.frames.length>1?ic('repeat')+rendered.frames.length+' vues':ic('shirt')+(rendered?'Essayage':'Essayer')),'sample')}
- ${btn('ai','Assistants IA',ic('spark')+'IA','aiEntry')}${btn('bookmark',liked?'Retirer des favoris':'Garder la tenue',ic('bookmark',liked),'circle')}</div>
+ ${btn('ai','Mon styliste',ic('spark')+'<span>Styliste</span>','aiEntry')}${btn('bookmark',liked?'Retirer des favoris':'Garder la tenue',ic('bookmark',liked),'circle')}</div>
  ${rendered&&ids.length<=8?`<div class="dressed">${btn('fitting','Agrandir l’essayage',`<img data-asset="${e(rendered.frames[0].hash)}" alt="Ma tenue en pied">`,'look-photo')}${flat(ids,false,true)}</div>`:flat(ids)}
- <div class="boardBottom">${btn('context','Mon envie et mon programme',ic('spark')+'<span>'+e(c.mood||c.event||'Une envie ?')+'</span>','mood')}
+ <div class="boardBottom">${btn('context','Mon envie et mon programme',ic('chat')+'<span>'+e(c.mood||c.event||'Une envie ?')+'</span>','mood')}
  ${btn('details',fake()?'Voir la tenue exemple':'Modifier la tenue',fake()?'Exemple':ic('edit')+'Modifier','quiet')}</div>
  </section>
  ${!saved?friends.check({date,private:rec?.private}):''}
  <div class="decide">${btn('other','Autre tenue',ic('repeat'),'another')}${primary(saved?'details':'confirm',saved?(date>day()?'Tenue prévue':'Tenue validée'):rec?.worn===false&&date<=day()?'Je l’ai portée':editing?'Enregistrer les changements':date>day()?'Prévoir cette tenue':'Valider ma tenue','check')}</div>
  <button class="explain" data-a="details"><span>${e(saved?outfitTip(chosen,styleContext()):look.reason||'Une sélection à personnaliser.')}</span>${ic('next')}</button>
- ${look.missing?.length?btn('add','Compléter la tenue','À compléter · '+e(look.missing.join(', ')),'link'):''}`;
+ ${look.missing?.length?btn('more','Compléter la tenue','À compléter · '+e(look.missing.join(', ')),'link'):''}`;
 }
 function gallery(list,mode='edit'){
  return `<div class="gallery">${list.map(i=>btn(mode,pieceName(i),`<span class="thumb">${pic(i)}${i.favorite?ic('bookmark',true):''}</span><strong>${e(i.name)}</strong><small>${e([i.brand,i.color].filter(Boolean).join(' · ')||categories[i.category])}</small>`,'tile '+(i.available===false?'off':''),i.id)).join('')}</div>`;
@@ -418,10 +439,24 @@ function install(){
 function importView(){
  sheet('Mon dressing',`<p>Choisis ta sauvegarde <b>.opa</b> ou ton ancien fichier JSON. Tes photos restent sur cet appareil.</p>
  <label class="primary local-file">${ic('upload')} Choisir le fichier<input type="file" aria-label="Choisir le fichier" id="backup" ${isAndroid?'accept="application/octet-stream,application/json"':''}></label>
- ${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()&&readyView()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
+ ${ticketButton()}${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()&&readyView()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
 }
+const privacy=privacyPanel({sheet,row,btn,primary,scope:()=>scope,finalize:async removed=>{
+ pendingWeather?.abort();clearTimeout(dayTimer);
+ friends.reset();
+ try{sessionStorage.setItem('opa-after-privacy',removed?'closed':'cleared')}catch{}
+ if(removed){
+  try{
+   const sub=await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
+   await sub?.unsubscribe();
+  }catch{}
+  accountPreference('account');
+  await auth('logout').catch(()=>{});
+ }
+ location.replace(location.pathname);
+}});
 function accountView(){
- if(account.email)return sheet('Mon compte',`<p>${e(account.email)}</p><p class="fine">Le dressing reste sur cet appareil.</p>${primary('logout','Me déconnecter')}`,'account');
+ if(account.email)return sheet('Mon compte',`<p>${e(account.email)}</p><p class="fine">Le dressing reste sur cet appareil.</p>${primary('logout','Me déconnecter')}${btn('privacy-account','Supprimer mon compte','Supprimer mon compte','quiet')}`,'account');
  sheet('Mon compte',account.pending?`<form id="verify"><p>Ouvre le message envoyé à <b>${e(account.pending)}</b> et recopie le code ici.</p><label>Code reçu<input name="value" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6,10}" maxlength="10"></label><button class="primary">Valider</button></form>${btn('email','Modifier l’adresse','Changer d’adresse','link')}`:
  `<p>Connecte-toi pour retrouver tes amis et tes rappels. Chaque compte a son propre dressing sur cet appareil.</p>${s.items.length?row('export','Sauvegarder avant de me connecter','down','Tu pourras importer le fichier après connexion.'):''}<form id="otp"><label>Adresse e-mail<input name="value" type="email" required autocomplete="email" placeholder="ton@adresse.ch"></label><button class="primary">Recevoir un code</button></form><small>Si tu débutes, cette action crée ton compte OPA!.</small>${account.google?primary('google','Continuer avec Google'):''}`,'account');
 }
@@ -437,14 +472,16 @@ async function edit(i={},fromLook=false){
  sheet(id?'Ma pièce':'Nouvelle pièce',`<form id="editor" data-id="${e(id)}">
  <label class="take"><div id="preview">${id?pic(i):ic('photo')}</div><span>${id?'Changer la photo':'Photo ou appareil photo'}</span><input type="file" accept="image/*" id="pieceFile" class="visually"></label>
  ${tools.controls(i)}
- <label class="scan-qr">${ic('photo')} Lire le QR code d’une étiquette<input type="file" class="visually" id="piece-code" accept="image/*"></label>
+ <div class="${!id&&!fromLook?'scan-choices':''}"><label class="scan-qr">${ic('photo')} Étiquette QR<input type="file" class="visually" id="piece-code" accept="image/*" aria-label="Lire le QR code d’une étiquette"></label>
+ ${!id&&!fromLook?ticketButton(true):''}</div>
  <label>Nom<input name="name"  maxlength="130" placeholder="Chemise en lin…" value="${e(i.name)}" required></label>
  <div class="pair">${select('Catégorie','category',categories,i.category)}${field('Couleur','color',i.color,'Écru',80)}</div>
  <label>Mon commentaire<textarea name="notes" maxlength="4000" rows="2" placeholder="Je la porte en été, plutôt casual…">${e(i.notes)}</textarea></label>
  <p class="fine" id="classify">Les commentaires guident les propositions.</p>
  ${ruleEditor(i)}
  <details ${id?'open':''}><summary>Détails et préférences</summary>
- <div class="pair">${field('Marque','brand',i.brand)}${field('Taille','size',i.size)}</div>
+ ${i.provenance?`<p class="piece-source">${e(i.provenance)}</p>`:''}
+ <div class="pair">${field('Marque','brand',i.brand)} ${field('Taille','size',i.size)}</div>
  <div class="pair">${field('Matière','material',i.material,'Laine mérinos',256)}${field('Coupe','fit',i.fit,'Droite',160)}</div>
  <div class="pair">${field('Modèle','model',i.model,'',180)}${field('Référence','sku',i.sku,'',130)}</div>
  ${field('Détails visuels','features',i.features,'Logo, motif, col…',310)}
@@ -646,11 +683,12 @@ async function prepareImport(input,file,pass){
  const n=incoming.items.length,count=incoming.history.length-s.history.length;
  sheet('Importer mon dressing',`<p>${n} nouvelle${n>1?'s':''} pièce${n>1?'s':''} · ${count} tenue${count>1?'s':''} à ajouter</p>
   ${incoming.skipped?`<p>${incoming.skipped} pièces déjà enregistrées.</p>`:''}
-  ${incoming.updates.length?`<label class="check"><input type="checkbox" id="updatePhotos">Actualiser ${incoming.updates.length} photos, leurs détails manquants et leurs critères</label>`:''}
+  ${incoming.updates.length?`<label class="check"><input type="checkbox" id="updatePhotos">Mettre à jour ${incoming.updates.length} fiches existantes (photos, détails ou critères)</label>`:''}
   <p class="fine">Tes corrections et tes photos d’origine sont conservées. Le partage reste inchangé.</p>
   ${primary('commitImport','Importer','check')}`,'archive');
 }
 async function action(a,id,node){
+ if(a.startsWith('privacy-'))return privacy.action(a,node);
  if(a==='plan'||a.startsWith('plan-'))return planner.action(a);
  if(a==='adv-log')return advice.open('record');
  if(a.startsWith('adv-'))return advice.action(a,id);
@@ -700,7 +738,7 @@ async function action(a,id,node){
    const info=await storageStatus();
    sheet('Sur cet appareil',`<div class="group"><p>${info.offline?'Hors ligne disponible':'Préparation hors ligne en attente'}</p>
    <p>${info.safe?'Stockage persistant accordé':'Stockage géré par le navigateur'}${info.size?' · '+info.size+' Mo':''}</p></div>
-   ${references(s).size?row('health','Vérifier mes images','check'):''}<p>Exporte une copie pour retrouver ton dressing sur un autre appareil.</p>${primary('export','Faire une sauvegarde','down')}${row('import','Restaurer un fichier','upload')}`);
+   ${references(s).size?row('health','Vérifier mes images','check'):''}<p>Exporte une copie pour retrouver ton dressing sur un autre appareil.</p>${primary('export','Faire une sauvegarde','down')}${row('import','Restaurer un fichier','upload')}${btn('privacy-local','Effacer ce dressing de l’appareil','Effacer ce dressing de l’appareil','quiet')}`);
    return;
  }
  case 'health':{
@@ -786,7 +824,7 @@ async function action(a,id,node){
    try{await persist(next,incoming.items,incoming.assets,{onprogress})}
    finally{if(node.isConnected){node.disabled=false;node.textContent='Importer'}}
    if(owner!==scope)return;
-   s=next;incoming=null;
+   browserTools.stop();s=next;incoming=null;
    filter='';tabFilter='';variant=0;changeDay(date);
    retainStorage().catch(()=>{});
    navigate('dressing');if(readyView())notify(added?added+' pièces ajoutées !':'Dressing à jour.');return;
@@ -817,12 +855,16 @@ document.addEventListener('click',ev=>{
  const b=ev.target.closest('button[data-a]');if(!b)return;
  ev.preventDefault();if(b.dataset.a==='close')return close();
  if(b.dataset.a==='savePiece')return $('#editor')?.requestSubmit();
+ if(b.dataset.a==='site-start')return browserTools.allow(ev);
+ if(b.dataset.a==='site-stop')return browserTools.stop(true);
  guarded(()=>action(b.dataset.a,b.dataset.id,b));
 });
 document.addEventListener('submit',ev=>{
  ev.preventDefault();const form=ev.target;
  guarded(async()=>{
   const data=new FormData(form),f=Object.fromEntries(data);
+  if(form.id==='receipt-results')return tickets.submit(form);
+  if(form.id.startsWith('private-'))return privacy.submit(form,f);
   if(form.id.startsWith('plan-'))return planner.submit(form.id,f);
   if(form.id.startsWith('adv-'))return advice.submit(form);
   if(form.id.startsWith('f-'))return friends.submit(form,f);
@@ -885,6 +927,7 @@ document.addEventListener('input',ev=>{
  if(t.name==='sendLook'){for(const b of document.querySelectorAll('[name=sendLook]'))b.checked=t.checked;return}
  if(t.id==='search'){filter=t.value;$('#cards').innerHTML=subset();return}
  const form=t.form;if(form?.id!=='editor')return;
+ if(t.id!=='receipt-file')form.dataset.changed='true';
  const el=form.elements;
  if(['color','style','category','season'].includes(t.name))t.dataset.manual='1';
  if(['notes','name'].includes(t.name)){
@@ -905,6 +948,7 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{
  const input=ev.target,file=input.files?.[0];if(!file)return;
  guarded(async()=>{
+  if(input.id==='receipt-file')return tickets.start(input,file);
   if(input.id==='invite-code')return friends.readInvite(input,file);
   if(input.id==='piece-code')return tools.label(input,file);
   if(input.id==='plan-upload')return planner.upload(input,file);
@@ -952,7 +996,11 @@ async function start(){
     s.onboarded=!!(s.started&&s.items.length>=3);
     await save();
    }
-   changeDay(pendingEvening||day());render();friends.start();resumeDay();
+   changeDay(pendingEvening||day());render();friends.start();resumeDay();browserTools.boot();
+   try{
+    const done=sessionStorage.getItem('opa-after-privacy');
+    if(done){sessionStorage.removeItem('opa-after-privacy');notify(done==='closed'?'Compte supprimé.':'Dressing effacé sur cet appareil.')}
+   }catch{}
  }
  catch(error){app.innerHTML='<section class="boot"><h2>Impossible d’ouvrir ton dressing</h2><p>Vérifie les autorisations de stockage de ton navigateur.</p><a href="/">Réessayer</a></section>';throw error}
  installWorker({btn,changed:ok=>{document.body.dataset.offline=ok?'ready':'failed'}});
@@ -963,7 +1011,7 @@ function accountChanged(event){
   // wardrobe synchronously before loading the other user's private vault.
   accountPreference('account');
   pendingWeather?.abort();clearTimeout(dayTimer);
-  scope=null;s=null;look=null;pendingEvening='';friends.reset();close();closeVault();app.replaceChildren();
+  browserTools.stop();scope=null;s=null;look=null;pendingEvening='';friends.reset();close();closeVault();app.replaceChildren();
   status.replaceChildren();status.classList.remove('show');
   location.replace(location.pathname);
   return;
