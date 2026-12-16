@@ -32,3 +32,18 @@
 @media(max-width:355px){.fit-layers button{font-size:13px;padding-inline:4px}}
 @media(prefers-reduced-motion:reduce){.fit-layers button{transition:none}}
 
+
+[data-volume]{position:absolute;inset:8px auto auto 8px;display:grid;place-items:center;z-index:2;min-height:44px;min-width:44px;padding-inline:12px;border-radius:25px;background:#fffe;color:#19181b;font-size:14px;font-weight:620;box-shadow:0 1px 10px #1111}
+[data-volume][aria-busy=true]{font-size:0}
+[data-volume][aria-busy=true]::before{content:"";display:block;width:15px;height:15px;border:2px solid #18191b30;border-top-color:currentColor;border-radius:50%;animation:fit-spin .85s linear infinite}
+.fit-stage .fit-volume{position:absolute;inset:0;pointer-events:none;transform:translate3d(var(--dx,0px),var(--dy,0px),0) scale(var(--zoom,1));background:radial-gradient(ellipse at 30% 22%,#f2e5dc,#dcc7be);isolation:isolate}
+.fit-volume::before,.fit-volume::after{content:"";position:absolute;left:calc(50% + var(--step) + var(--foot));top:var(--ground);width:calc(var(--size) * 1.55);height:3%;background:radial-gradient(ellipse at center,#3523228c,#61443152 37%,transparent 72%);transform:translate(-50%,-54%);pointer-events:none}
+.fit-volume::after{left:calc(50% + var(--step) - var(--foot))}
+.fit-volume canvas{display:block;width:100%;height:100%;position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){[data-volume][aria-busy=true]::before{animation:none}}
+.fit-stage,.fit-stage *,.fit-rotate{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.fit-turn-hint{display:grid;gap:10px;text-align:center;padding:10px 7px 12px}
+.fit-turn-hint span{display:grid;place-items:center;background:var(--art);border-radius:50%;width:58px;height:58px;margin:0 auto 4px}
+.fit-turn-hint p{color:var(--muted);font-size:15px;line-height:1.4;text-wrap:pretty}
+.fit.fit-movie .fit-stage{height:clamp(190px,calc(85dvh - 305px - env(safe-area-inset-bottom)),550px)}
+.fit-movie .fit-caption{margin-block:-8px}

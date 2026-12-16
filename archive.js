@@ -1,5 +1,6 @@
-import {clean,categories,styles,seasons,day,shift,validId,stringField as str,readBackup} from './local.js';
+import {clean,categories,styles,seasons,day,shift,validId,stringField as str,readBackup,uid} from './local.js';
 import {readRules,trouserLimit} from './stylist.js';
+import {captures,switchAvatar} from './silhouettes.js';
 import {media,digest,digestPattern,checkedImage} from './vault.js';
 
 // OPA2: header, manifest checksum, manifest size, UTF-8 JSON and original blobs
@@ -19,7 +20,10 @@ export function references(data){
  for(const piece of [...data.items,...data.trash]){
   for(const k of [piece.imageHash,piece.sourceHash,...(piece.previous||[])])if(k)keys.add(k);
  }
- if(data.avatar)for(const k of [data.avatar.hash,data.avatar.portrait,...(data.avatar.refs||[]),...(data.avatar.reduced||[]),...(data.avatar.previous||[])])if(k)keys.add(k);
+ if(data.avatar){
+  for(const record of [data.avatar,...(data.avatar.versions||[])])for(const k of captures(record))keys.add(k);
+  for(const k of data.avatar.previous||[])keys.add(k);
+ }
  for(const render of data.renders||[]){
   for(const frame of render.frames)keys.add(frame.hash);
   for(const k of render.sources||[])keys.add(k);
@@ -70,12 +74,17 @@ export function validateState(raw){
   contexts[d]={...(c.manualWeather===true?{manualWeather:true}:{}),temp:temp(c.temp),min:temp(c.min),rain:c.rain===true,stamp:Number.isFinite(c.stamp)?c.stamp:0,
    ...(typeof c.event==='string'?{event:str(c.event,150)}:{}),...(typeof c.mood==='string'?{mood:str(c.mood,180)}:{})};
  }
- const avatar=raw.avatar?{hash:oneHash(raw.avatar.hash),refs:hashes(raw.avatar.refs),previous:hashes(raw.avatar.previous),verified:raw.avatar.verified===true,
-  generated:raw.avatar.generated===true,partial:raw.avatar.partial===true,
-  ...(raw.avatar.portrait?{portrait:oneHash(raw.avatar.portrait)}:{}),
-  ...(raw.avatar.reduced?.length?{reduced:hashes(raw.avatar.reduced)}:{})}:null;
- if(avatar?.reduced&&(avatar.refs.length!==avatar.reduced.length||avatar.reduced.length>4))reject();
- if(avatar&&!avatar.hash)reject();
+ function person(a){
+  if(!a?.hash)reject();
+  const record={hash:oneHash(a.hash),refs:hashes(a.refs),verified:a.verified===true,
+   generated:a.generated===true,partial:a.partial===true,
+   ...(a.portrait?{portrait:oneHash(a.portrait)}:{}),
+   ...(a.reduced?.length?{reduced:hashes(a.reduced)}:{})};
+  if(record.refs.length>4||record.reduced&&record.refs.length!==record.reduced.length)reject();
+  return record;
+ }
+ const avatar=raw.avatar?{...person(raw.avatar),previous:hashes(raw.avatar.previous)}:null;
+ if(avatar&&raw.avatar.versions?.length)avatar.versions=bounded(raw.avatar.versions,100).map(person);
  const renders=bounded(raw.renders||[],5000).map(v=>{
   const frames=bounded(v.frames,72).map(f=>{
    if(!isHash(f.hash)||!Number.isInteger(f.angle)||f.angle<0||f.angle>=360)reject();
@@ -185,27 +194,76 @@ function unionRules(primary,secondary){
  for(const entry of readRules(secondary))if(!rules.some(r=>r.kind===entry.kind&&r.value===entry.value))rules.push(entry);
  return rules.slice(0,256);
 }
-function mergeBackup(data,state,assets){
+// Frames with a common origin can gain angles in different copies of
+// the archive. Only subsume an older series if every frame is unchanged.
+function mergeRenders(local,incoming){
+ const group=r=>JSON.stringify([r.origin,r.studio,r.ids,r.sources]);
+ const look=r=>JSON.stringify([r.origin,r.studio,[...r.ids].sort(),r.sources[0]]);
+ const stored=new Set(local.map(look));
+ const groups=new Map(),order=[],used=new Set(),promotions=new Set();
+ const covers=(a,b)=>a.frames.length>=b.frames.length&&b.frames.every(f=>a.frames.some(p=>p.angle===f.angle&&p.hash===f.hash));
+ function push(v,imported){
+  const k=group(v);
+  if(!groups.has(k))groups.set(k,new Set());
+  const indexes=groups.get(k);
+  if(imported){
+   for(const index of indexes)if(covers(order[index],v))return;
+   for(const index of indexes)if(covers(v,order[index])){
+    order[index]={...order[index],frames:v.frames,partial:order[index].partial||v.partial};return;
+   }
+  }
+  if(used.has(v.id))v={...v,id:uid()};
+  used.add(v.id);
+  if(imported&&stored.has(look(v)))promotions.add(v.id);
+  indexes.add(order.length);order.push(v);
+ }
+ local.forEach(v=>push(v,false));incoming.forEach(v=>push(v,true));
+ return {renders:order,promotions};
+}
+const union=(a,b,key)=>{
+ const seen=new Set(a.map(key));
+ return a.concat(b.filter(x=>{const k=key(x);if(seen.has(k))return false;seen.add(k);return true}));
+};
+function avoidIdCollisions(rows){
+ const seen=new Set();
+ return rows.map(r=>{
+  const row=seen.has(r.id)?{...r,id:uid()}:r;
+  seen.add(row.id);return row;
+ });
+}
+export function mergeBackup(data,state,assets=new Map()){
  const inventory=[...state.items,...state.trash],known=new Map(inventory.map(i=>[i.id,i]));
- const updates=[];
+ const updates=[],live=new Set(state.items.map(g=>g.id));
  const items=data.items.filter(i=>{
   const old=known.get(i.id);
   if(!old)return true;
-  const extraSource=i.provenance&&!old.provenance&&clean(old.name)===clean(i.name)&&
-   (!old.brand||!i.brand||clean(old.brand)===clean(i.brand));
-  const hasProposal=i.proposal&&!old.previous?.includes(i.proposal)&&old.imageHash!==i.proposal;
-  if(i.imageHash&&((!i.proposal&&i.imageHash!==old.imageHash)||hasProposal)&&state.items.includes(old)){
-   const chosen=hasProposal?old.imageHash||i.imageHash:i.imageHash;
-   updates.push({...old,image:true,imageHash:chosen,sourceHash:old.sourceHash||i.sourceHash,
-    photoReview:hasProposal?i.photoReview:'',proposal:hasProposal?i.proposal:'',
-    previous:[...new Set([...(old.previous||[]),old.imageHash,i.imageHash,i.sourceHash,...i.previous].filter(k=>k&&k!==chosen))],
-    studio:chosen===old.imageHash?old.studio:i.studio,model:old.model||i.model,material:old.material||i.material,fit:old.fit||i.fit,
-    provenance:old.provenance||(extraSource?i.provenance:''),sku:old.sku||i.sku,aliases:old.aliases||i.aliases,features:old.features||i.features,
-    wearRules:unionRules(old.wearRules,i.wearRules)});
-  }else if(extraSource&&state.items.includes(old))updates.push({...old,provenance:i.provenance});
+  if(!live.has(i.id))return false;
+  const samePiece=old.category===i.category&&(clean(old.name)===clean(i.name)||
+    !!i.sourceHash&&i.sourceHash===old.sourceHash)&&(!old.brand||!i.brand||clean(old.brand)===clean(i.brand));
+  const improved={...old};
+  if(samePiece){
+   for(const k of ['provenance','brand','size','color','model','material','fit','sku','aliases','features']){
+    if(!old[k]&&i[k])improved[k]=i[k];
+   }
+   const rules=unionRules(old.wearRules,i.wearRules);
+   if(rules.length>(old.wearRules||[]).length)improved.wearRules=rules;
+   const proposal=i.proposal&&i.proposal!==old.imageHash&&!old.previous?.includes(i.proposal);
+   // An archive made before a manual retouch must not undo it.
+   const fresh=i.imageHash&&i.imageHash!==old.imageHash&&!old.previous?.includes(i.imageHash)&&i.imageHash!==old.sourceHash;
+   if((!i.proposal&&fresh)||proposal||(!old.imageHash&&i.imageHash)){
+    const chosen=proposal?old.imageHash||i.imageHash:i.imageHash;
+    const previous=[...new Set([...(old.previous||[]),old.imageHash,i.imageHash,i.sourceHash,...i.previous].filter(k=>k&&k!==chosen))];
+    Object.assign(improved,{image:true,imageHash:chosen,sourceHash:old.sourceHash||i.sourceHash,
+     photoReview:proposal?i.photoReview:'',proposal:proposal?i.proposal:'',previous,
+     studio:chosen===old.imageHash?old.studio:i.studio});
+   }
+  }
+  if(Object.keys(improved).some(k=>improved[k]!==old[k]))updates.push(improved);
   return false;
  });
- const union=(a,b,key)=>{const seen=new Set(a.map(key));return a.concat(b.filter(x=>{const k=key(x);if(seen.has(k))return false;seen.add(k);return true}))};
+ const byDate=new Map(state.history.map(r=>[r.date,r]));
+ const confirmed=data.history.filter(r=>r.worn&&byDate.get(r.date)?.worn===false);
+ const local=state.renders||[];
  // Upgrade only the same avatar and the same, ordered photo sources.
  // An unrelated import must never substitute someone else's face.
  let avatar=state.avatar||data.avatar;
@@ -215,17 +273,45 @@ function mergeBackup(data,state,assets){
   if(identical(addition.reduced))avatar={...avatar,refs:addition.refs,reduced:addition.reduced};
   if(identical(addition.refs)&&!avatar.portrait&&addition.portrait)avatar={...avatar,portrait:addition.portrait};
  }
- const incoming={trash:union(state.trash,data.trash,x=>x.id).filter(x=>!state.items.some(g=>g.id===x.id)),
+ const replacement=addition&&avatar?.hash!==addition.hash?addition:null;
+ // Keep an unrelated face and its generated series out unless selected.
+ const visible=replacement?data.renders.filter(r=>r.origin==='photo'||r.sources[0]===avatar.hash):data.renders;
+ const {renders,promotions}=mergeRenders(local,visible);
+ const incoming={trash:union(state.trash,data.trash,x=>x.id).filter(x=>!live.has(x.id)),
   contexts:{...data.contexts,...state.contexts},agenda:{...data.agenda,...state.agenda},
-  renders:union(state.renders||[],data.renders,x=>x.id),avatar,
+  renders,avatar,
   revisions:union(state.revisions||[],data.revisions,v=>v.id),
   ...(!inventory.length?{theme:data.theme,reminders:data.reminders,routine:data.routine}:{})};
- return {items,incoming,assets,updates,skipped:data.items.length-items.length,
-  history:union(state.history,data.history,x=>x.date),likes:union(state.likes,data.likes,x=>[...x.ids].sort().join('|')),
-  trouserLimit:trouserLimit(state.trouserLimit??data.trouserLimit)};
+ return {items,incoming,assets,updates,confirmed,promotions,replacement,
+  alternate:replacement?mergeRenders(local,data.renders):null,skipped:data.items.length-items.length,
+  history:avoidIdCollisions(union(state.history,data.history,x=>x.date)),likes:avoidIdCollisions(union(state.likes,data.likes,x=>[...x.ids].sort().join('|'))),
+  trouserLimit:trouserLimit(inventory.length?state.trouserLimit??data.trouserLimit:data.trouserLimit)};
 }
-export function commitState(result,state,includeUpdates=false){
+export function commitState(result,state,includeUpdates=false,{acceptWorn=false,preferRenders=false,restoreAvatar=false}={}){
  const changed=includeUpdates?new Map(result.updates.map(i=>[i.id,i])):new Map();
- return {...state,...result.incoming,started:true,items:[...result.items,...state.items.map(g=>changed.get(g.id)||g)],
+ const next={...state,...result.incoming,started:true,items:[...result.items,...state.items.map(g=>changed.get(g.id)||g)],
   history:result.history,likes:result.likes,trouserLimit:result.trouserLimit};
+ if(acceptWorn&&result.confirmed?.length){
+  const received=new Map(result.confirmed.map(r=>[r.date,r]));
+  const versions=[];
+  next.history=avoidIdCollisions(next.history.map(h=>{
+   if(h.worn!==false||!received.has(h.date))return h;
+   versions.push({...h,id:uid(),private:true});
+   return {...received.get(h.date),private:true};
+  }));
+  next.revisions=[...versions,...next.revisions];
+ }
+ const replace=restoreAvatar&&result.replacement;
+ if(replace){
+  next.avatar=switchAvatar(state.avatar,replace);
+  next.renders=result.alternate.renders;
+ }
+ const preferred=replace?result.alternate.promotions:result.promotions;
+ if(preferRenders&&preferred?.size){
+  const first=r=>preferred.has(r.id);
+  next.renders=[...next.renders.filter(first),...next.renders.filter(r=>!first(r))];
+ }
+ // Reject over-capacity merges before a single asset has been written.
+ if(result.incoming.renders)validateState(next);
+ return next;
 }

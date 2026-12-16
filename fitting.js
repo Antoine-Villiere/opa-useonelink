@@ -3,10 +3,11 @@ import {icon} from './icons.js';
 import {media,checkedImage,digest,retainStorage,thumbnail} from './vault.js';
 import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js';
 import {outfitSlot} from './stylist.js';
+import {switchAvatar} from './silhouettes.js';
 import {turntable} from './turntable.js';
 const studios={studio:'Studio',inside:'Intérieur',street:'En ville'};
 const hashImage=(hash,alt='')=>`<img data-asset="${e(hash)}" alt="${e(alt)}" decoding="async">`;
-const directions=[0,45,90,135,180,225,270,315,15,30,60,75,105,120,150,165,195,210,240,255,285,300,330,345];
+const directions=[0,90,180,270,45,135,225,315,15,30,60,75,105,120,150,165,195,210,240,255,285,300,330,345];
 export function renderInputs(avatar,pieces){
  if(!avatar?.hash||!pieces.length||pieces.length>12||pieces.some(i=>!i?.imageHash))return null;
  const ids=pieces.map(g=>g.id);
@@ -45,6 +46,7 @@ export function layerOptions(state,items,root){
 }
 export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,preview}){
  let layers=[],pieces=[],room='studio',kind='avatar',chosen=null,record=null,viewer=null,controller=null,anchor=null;
+ let filmed=null;
  let editsStarted=false,source=[],candidate=null,prompt='',angle=0,sourcesForReview=[],page=0,urls=[],openedFromLook=false;
  const ready=()=>document.getElementById('fit');
  const selected=()=>renderInputs(get().avatar,pieces);
@@ -55,7 +57,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   urls=[];
  }
  function reset(){
-  nextPage();editsStarted=false;source=[];layers=[];pieces=[];record=anchor=chosen=candidate=null;
+  nextPage();filmed=null;editsStarted=false;source=[];layers=[];pieces=[];record=anchor=chosen=candidate=null;
   prompt='';angle=0;sourcesForReview=[];kind='avatar';room='studio';openedFromLook=false;
  }
  function photo(blob,alt){
@@ -98,6 +100,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
     ${btn('fit-full','Agrandir','Agrandir','quiet')}</div></div>
    ${openedFromLook?primary('fit-try','Essayer ma tenue','shirt'):''}
    ${row('fit-references','Mes photos','photo',a.refs.length+' référence'+(a.refs.length>1?'s':''))}
+   ${a.versions?.length?row('fit-versions','Versions précédentes','repeat',String(a.versions.length)):''}
    ${!a.verified&&!a.partial?row('fit-verify','Je me reconnais','check'):''}
    ${row('fit-library','Mes essayages','closet',((get().renders||[]).length||'Aucun')+' sur cet appareil')}
    <p class="fine">Ta silhouette et tes photos restent privées. Le cercle reçoit uniquement les tenues que tu choisis de partager.</p>`);
@@ -123,6 +126,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   const files=[...input.files];input.value='';
   const current=page;
   if(!files.length||!ready())return;
+  if(input.id==='fit-film')return scanMovie(files[0]);
   if(input.id==='fit-input'){
    if(files.length+source.length>4)throw Error('Sélectionne jusqu’à quatre photos.');
    const keys=new Set(await Promise.all(source.map(f=>typeof f==='string'?f:digest(f))));
@@ -151,12 +155,23 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(generated)assets.set(hash,candidate);
   if(!hash||now!==page)return;
   const old=get().avatar;
-  const previous=[...new Set([...(old?.previous||[]),old?.hash,old?.portrait,...(old?.refs||[]),...(old?.reduced||[])].filter(k=>k&&hash!==k&&!refs.includes(k)))];
-  const avatar={hash,refs,generated,previous,verified:!generated,partial:false};
+  const avatar=switchAvatar(old,{hash,refs,generated,previous:[],verified:!generated,partial:false});
   await update({avatar},assets);retainStorage().catch(()=>{});
   if(page!==now)return;
   candidate=null;prompt='';source=[];
   if(openedFromLook)tryOn();else avatarPage();
+ }
+ function chooseVersion(id){
+  const version=get().avatar?.versions?.[Number(id)];
+  if(!version)return;
+  const current=get().avatar,all=current.versions;
+  present('Versions précédentes',()=>`
+   <div class="fit-compare"><div>${hashImage(current.hash,'Silhouette actuelle')}<small>Actuelle</small></div>
+    <div>${hashImage(version.hash,'Version précédente')}<small>Version ${Number(id)+1} sur ${all.length}</small></div></div>
+   ${all.length>1?`<div class="chips">${all.map((v,i)=>btn('fit-version','Version '+(i+1),String(i+1),'chip '+(String(i)===id?'selected':''),String(i))).join('')}</div>`:''}
+   <p class="fine">Ses photos et ses essayages redeviendront actifs. Tu pourras revenir à la silhouette actuelle.</p>
+   ${primary('fit-restore','Reprendre cette version','check',id)}
+   ${btn('fit-avatar','Retour','Retour','quiet')}`);
  }
  function avatarPage(){source=[];editsStarted=false;avatar()}
  function matching(){
@@ -172,7 +187,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   tryOn();
  }
  function tryOn(){
-  kind='fit';candidate=null;record=null;
+  kind='fit';candidate=null;record=null;filmed=null;
   const a=get().avatar,missing=pieces.filter(p=>!p.imageHash);
   const existing=matching(),params=selected();
   const alternatives=existing.filter(v=>v.origin!=='photo'&&v.studio===room);
@@ -187,8 +202,70 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
     <div data-requires="image" hidden>${promptBox()}
     <p class="fine">OpenAI recevra ${params.anchors} photo${params.anchors>1?'s':''} de référence et les ${params.ids.length} pièces sélectionnées. Le tombé et la taille restent estimés.</p>${primary('fit-generate','Générer l’essayage','spark')}</div>${online}`:''}
    ${photoInput('Ajouter ma photo de cette tenue','fit-personal')}
+   ${row('fit-film-start','Filmer cette tenue à 360°','repeat','Un tour sur toi-même')}
    ${existing.length?row('fit-library','Mes essayages','closet'):''}`);
   if(params)checkOnline();
+ }
+ function moviePage(){
+  filmed=null;
+  present('Une tenue à 360°',()=>`<div class="fit-turn-hint"><span>${icon('repeat')}</span>
+   <strong>Un seul tour en 6 à 18 secondes</strong>
+   <p>Pose le téléphone à la verticale. Cadre-toi des pieds à la tête devant un fond uni.</p>
+   <p>Commence de face, tourne à vitesse régulière vers ta gauche et termine de face.</p></div>
+   <label class="fit-photo">${icon('photo')}<span>Choisir ou filmer une vidéo</span>
+    <input type="file" id="fit-film" accept="video/*" class="visually" aria-label="Vidéo de ma tenue"></label>
+   <p class="fine">La vidéo reste privée. Si tu valides, OPA! garde 24 vues sur cet appareil, sans son.</p>
+   ${btn('fit-try','Revenir à l’essayage','Retour','link')}`);
+ }
+ async function scanMovie(file){
+  const now=page;
+  await working('Préparation des vues',async signal=>{
+   const {captureTurn,orderTurn}=await import('./orbit-capture.js');
+   if(now!==page)return;
+   const photos=await captureTurn(file,signal,n=>{
+    const status=ready()?.querySelector('.fit-working small');
+    if(status&&now===page)status.textContent='Vue '+n+' sur 24 · sur cet appareil';
+   });
+   if(now!==page)return;
+   const assets=new Map(photos.map(i=>[i.hash,i.image]));
+   const ids=pieces.map(i=>i.id);
+   if(!ids.length||ids.some(id=>!get().items.some(i=>i.id===id)))throw Error('Sélectionne une tenue de ton dressing.');
+   filmed={assets,photos,orderTurn,ids,reverse:false};
+   previewMovie();
+  });
+ }
+ function previewMovie(){
+  if(!filmed)return;
+  const clip=filmed;
+  const frames=clip.orderTurn(clip.photos,clip.reverse);
+  present('Ton tour',()=>`<div class="fit-view">
+    <button data-orbit type="button" aria-label="Lancer un tour complet" aria-pressed="false">${icon('repeat')}</button>
+    <div class="fit-stage" data-stage tabindex="0" aria-label="Glisse pour tourner ou pince pour agrandir"></div>
+    <div class="fit-rotate" role="slider" tabindex="0" data-position aria-label="Tourner" aria-valuemin="0" aria-valuemax="345"></div>
+   </div>
+   <div class="fit-caption"><span>Glisse pour tourner</span>${btn('fit-reverse','Inverser le sens','Inverser le sens','quiet')}</div>
+   ${primary('fit-film-save','Garder les 24 vues','check')}
+   ${btn('fit-film-start','Changer de vidéo','Changer de vidéo','link')}`,'fit-full fit-movie');
+  viewer=turntable(ready(),frames,{read:hash=>clip.assets.get(hash)});
+ }
+ async function saveMovie(){
+  const now=page,clip=filmed;
+  if(!clip||clip.saving)return;
+  const {ids,photos,assets,reverse,orderTurn}=clip;
+  if(!same(ids,pieces.map(p=>p.id))||!ids.every(id=>get().items.some(i=>i.id===id)))throw Error('La tenue a changé. Reprends ton essayage.');
+  const frames=orderTurn(photos,reverse);
+  const renders=get().renders||[];
+  const match=renders.find(r=>r.origin==='photo'&&same(r.ids,ids)&&r.frames.length===frames.length&&r.frames.every(f=>frames.some(v=>v.hash===f.hash)));
+  if(match){
+   filmed=null;display(match);return;
+  }
+  const addition={id:uid(),ids,frames,sources:[],origin:'photo',studio:'studio',created:day(),partial:false};
+  clip.saving=true;
+  try{
+   await update({renders:[addition,...renders]},assets);
+   retainStorage().catch(()=>{});
+   if(now===page){filmed=null;display(addition)}
+  }finally{clip.saving=false}
  }
  function library(){
   const data=get().renders||[];
@@ -196,7 +273,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    '<p>Les photos et les rendus que tu gardes apparaîtront ici.</p>');
  }
 
- function display(v,focus=0,keepLayers=false,detail='body',original=false){
+ function display(v,focus=0,keepLayers=false,detail='body',original=false,resumeVolume=false){
   if(!keepLayers)layers=v?layerOptions(get(),v.ids.map(find),v):[];
   const reduced=keepLayers&&v!==layers[0]?.view;
   const canTry=!!v&&!!preview&&(!openedFromLook||reduced)&&v.ids.every(id=>get().items.some(g=>g.id===id));
@@ -214,13 +291,15 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   record=v;room=v?.studio||room;
   angle=focus;
   const canSpin=data.frames.length>1;
+  const canReconstruct=[0,90,180,270].every(n=>data.frames.some(f=>f.angle===n))&&new Set(data.frames.map(f=>f.hash)).size===data.frames.length&&!!window.WebGL2RenderingContext&&!!window.Worker;
   const local=v?.origin==='photo';
   const canAdd=!full&&!local&&openedFromLook&&upToDate(v,selected())&&directions.some(k=>!data.frames.some(f=>f.angle===k));
   const ctrl=(key,title,html)=>`<button type="button" data-move="${key}" aria-label="${title}">${html}</button>`;
-  present(full?original?'Ma photo':head?'Mon portrait':'Ma silhouette':local?'Ma photo':studios[v.studio],()=>`
+  present(full?original?'Ma photo':head?'Mon portrait':'Ma silhouette':local?(canSpin?'Mon tour':'Ma photo'):studios[v.studio],()=>`
    ${group}${detailTabs}
    <div class="fit-view">
-    ${data.frames.length>=6?`<button data-orbit type="button" aria-label="Lancer un tour complet" aria-pressed="false">${icon('repeat')}</button>`:''}
+    ${canReconstruct?'<button data-volume type="button" aria-pressed="false" aria-label="Voir en trois dimensions">3D</button>':''}
+    ${data.frames.length>=6||canReconstruct?`<button data-orbit ${data.frames.length<6?'hidden':''} type="button" aria-label="Lancer un tour complet" aria-pressed="false">${icon('repeat')}</button>`:''}
     <div class="fit-stage" data-stage tabindex="0" aria-label="Pince ou touche deux fois pour agrandir${canSpin?'. Glisse pour tourner.':'.'}"></div>
     ${canSpin?`<div class="fit-rotate" role="slider" tabindex="0" data-position aria-label="Tourner" aria-valuemin="0" aria-valuemax="${Math.max(...data.frames.map(f=>f.angle))}"></div>`:''}
     <div class="fit-controls">
@@ -229,13 +308,16 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
      ${canSpin?ctrl('next','Vue suivante',icon('next')):''}
     </div>
    </div>
-   <div class="fit-caption">${flip||(canSpin?'<span>Glisse pour tourner · '+data.frames.length+' vues</span>':'<span>Pince pour zoomer</span>')}
+   <div class="fit-caption">${flip||(canSpin?'<span data-motion aria-live="polite">Glisse pour tourner · '+data.frames.length+' vues</span>':'<span>Pince pour zoomer</span>')}
     ${btn(full?'fit-avatar':openedFromLook?'fit-try':'fit-library',full?'Référence':openedFromLook?'Autres options':'Retour',full?'Référence':openedFromLook?'Options':'Retour','quiet')}</div>
    ${!original&&!head&&(full?get().avatar.partial:data.partial)?'<p class="fine fit-warning">Silhouette provisoire · corps en partie estimé</p>':''}
    ${canTry?row('fit-preview','Essayer cette sélection','shirt','Aperçu sans modifier le journal'):''}
    ${canAdd?`<div data-requires="image" hidden>${row('fit-angle','Créer un autre angle','repeat')}</div>`:''}
    ${!full?`<details><summary>${data.ids.length} pièces</summary><p>${data.ids.map(id=>e(find(id)?.name||'Pièce retirée')).join(' · ')}</p></details>`:''}`,'fit-full');
-  viewer=turntable(ready(),data.frames,{initial:focus,onTurn:f=>angle=f.angle});
+  viewer=turntable(ready(),data.frames,{initial:focus,volume:canReconstruct&&resumeVolume,onTurn:f=>angle=f.angle,notify:message=>{
+   const slot=ready()?.closest('dialog')?.querySelector('.msg');
+   if(slot)slot.textContent=message;else notify(message);
+  }});
   if(canAdd)checkOnline();
  }
  function addAngle(){
@@ -243,8 +325,10 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   const remaining=directions.filter(a=>!record.frames.some(f=>f.angle===a));
   if(!remaining.length)return;
   kind='fit';angle=remaining[0];prompt='';
-  present('Autre angle',()=>`<div class="fit-overview">${hashImage(record.frames[0].hash)}<p>Un nouveau point de vue sera ajouté à la rotation.</p></div>
-   <label>Angle<select id="fit-angle">${remaining.map(a=>`<option value="${a}">${a}°</option>`).join('')}</select></label>
+  const needed=remaining.filter(a=>a%90===0);
+  const names={0:'Face',90:'Profil',180:'Dos',270:'Autre profil'};
+  present('Autre angle',()=>`<div class="fit-overview">${hashImage(record.frames[0].hash)}<p>${needed.length?needed.length===1?'Dernière vue pour essayer la rotation 3D.':needed.length+' vues à ajouter pour essayer la rotation 3D.':'Ajoute une vue pour affiner la rotation.'}</p></div>
+   <label>Angle<select id="fit-angle">${remaining.map(a=>`<option value="${a}">${names[a]||a+'°'}</option>`).join('')}</select></label>
    <p class="fine">Pour créer cette vue, OpenAI recevra tes références, la première vue et les pièces de la tenue.</p>
    ${primary('fit-generate','Créer cette vue','spark')}
    ${btn('fit-open','Revenir','Revenir','quiet',record.id)}`);
@@ -324,8 +408,20 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(a==='fit-input'||a==='fit-personal')return;
   if(!ready())return;
   switch(a){
+   case 'fit-film-start':if(pieces.length)return moviePage();return;
+   case 'fit-reverse':if(filmed&&!filmed.saving){filmed.reverse=!filmed.reverse;previewMovie()}return;
+   case 'fit-film-save':return saveMovie();
    case 'fit-avatar':prompt='';candidate=null;return avatarPage();
    case 'fit-references':candidate=null;return references();
+   case 'fit-versions':return chooseVersion('0');
+   case 'fit-version':return chooseVersion(id);
+   case 'fit-restore':{
+    const active=get().avatar,saved=active?.versions?.[Number(id)],now=page;
+    if(!saved)return;
+    await update({avatar:switchAvatar(active,saved)});
+    if(now===page)return avatarPage();
+    return;
+   }
    case 'fit-unpick':source=source.filter((_,n)=>String(n)!==id);return references();
    case 'fit-use':
     if(!ready().querySelector('#fit-body')?.checked)throw Error('Vérifie que la première photo te montre en entier.');
@@ -347,7 +443,12 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    case 'fit-library':return library();
    case 'fit-layer':{
     const layer=layers.find(o=>o.view.id===id);
-    if(layer&&layer.view!==record)display(layer.view,0,true);
+    if(layer&&layer.view!==record){
+     const panel=ready(),volume=panel.querySelector('[data-volume][aria-pressed="true"]');
+     const facing=Number(panel.querySelector('[data-position]')?.getAttribute('aria-valuenow')||angle||0);
+     display(layer.view,facing,true,'body',false,!!volume);
+     ready().querySelector('[data-a="fit-layer"][aria-pressed="true"]')?.focus({preventScroll:true});
+    }
     return;
    }
    case 'fit-preview':{

@@ -5,15 +5,18 @@ export function nearest(frames,angle){
  const distance=a=>Math.abs(modulo(a-angle+180)-180);
  return frames.reduce((best,f)=>distance(f.angle)<distance(best.angle)?f:best,frames[0]);
 }
-// Every pose is a distinct photograph. Only translation and uniform scaling
-// are applied for inspection. Keep at most the two neighbors and current pose.
-export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
+// The photo viewer retains at most three distinct poses. 3D is computed
+// on demand, with its own GPU resources, and released when leaving the view.
+export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},volume=false,read=media}={}){
  const ordered=frames.slice().sort((a,b)=>a.angle-b.angle);
  const stage=root.querySelector('[data-stage]'),position=root.querySelector('[data-position]');
  let shown,aim=nearest(ordered,initial),active=true,job=0,zoom=1,x=0,y=0,view=aim.angle;
  let drag=null,lastTap=0,timer=0,moved=false;
  let playing=false,orbitTimer=0,run=0;
  const orbit=root.querySelector('[data-orbit]');
+ const toggle=root.querySelector('[data-volume]'),caption=root.querySelector('[data-motion]');
+ const captionText=caption?.textContent;
+ let geometry,controller,renderLoop=0,watch,pending=false;
  const points=new Map(),cache=new Map(),bindings=[];
  const handle=(el,k,fn,opts)=>{el.addEventListener(k,fn,opts);bindings.push(()=>el.removeEventListener(k,fn,opts))};
  const at=(index,offset)=>ordered[(index+offset+ordered.length)%ordered.length];
@@ -27,6 +30,13 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
  };
  function updateBar(){
   if(!position)return;
+  if(geometry){
+   const angle=Math.round(view)%360;
+   position.style.setProperty('--progress',String(angle/360));
+   position.setAttribute('aria-valuenow',String(angle));
+   position.setAttribute('aria-valuetext',angle+' degrés');
+   return;
+  }
   position.style.setProperty('--progress',String(aim.angle/(ordered.at(-1).angle||360)));
   position.setAttribute('aria-valuenow',String(aim.angle));
   position.setAttribute('aria-valuetext','Vue '+(index()+1)+' sur '+ordered.length);
@@ -43,7 +53,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
   const item={};
   cache.set(hash,item);
   return item.ready=(async()=>{
-   const blob=await media(hash);
+   const blob=await read(hash);
    if(!active||item.cancelled)return;
    const img=new Image();img.decoding='async';img.draggable=false;
    img.alt='Photo · vue '+(ordered.indexOf(frame)+1)+' sur '+ordered.length;
@@ -54,7 +64,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
   })().catch(err=>{if(cache.get(hash)===item)dispose(hash);throw err});
  }
  async function display(frame){
-  if(!active)return;
+  if(!active||geometry)return;
   aim=frame;updateBar();
   const ticket=++job;
   const next=[aim,at(index(),1),at(index(),-1)];
@@ -73,16 +83,30 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
   }
  }
  function stop(){
-  run++;playing=false;clearTimeout(orbitTimer);
+  run++;playing=false;clearTimeout(orbitTimer);cancelAnimationFrame(renderLoop);
   orbit?.setAttribute('aria-pressed','false');
   orbit?.setAttribute('aria-label','Lancer un tour complet');
  }
  async function play(){
-  if(playing||ordered.length<2||!active||document.hidden)return;
+  if(playing||ordered.length<2||!active||pending||document.hidden)return;
   const cycle=++run;
   playing=true;orbit?.setAttribute('aria-pressed','true');
   orbit?.setAttribute('aria-label','Arrêter la rotation');
   const slow=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(geometry){
+   const startAngle=view,duration=slow?10200:5400;
+   let start;
+   const rotate=time=>{
+    if(!active||!geometry||!playing||run!==cycle)return;
+    if(document.hidden){stop();return}
+    start??=time;
+    const phase=limit((time-start)/duration,0,1);
+    const smooth=phase<.1?phase*phase/.18:phase>.9?1-(1-phase)**2/.18:(phase-.05)/.9;
+    redraw(startAngle+360*smooth);
+    if(phase<1&&playing)renderLoop=requestAnimationFrame(rotate);else stop();
+   };
+   renderLoop=requestAnimationFrame(rotate);return;
+  }
   const pacing=slow?380:Math.min(400,Math.max(100,3600/ordered.length));
   let left=ordered.length;
   const advance=async()=>{
@@ -103,6 +127,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
  }
  function move(amount){
   if(playing)stop();
+  if(geometry){redraw(view+amount*15);return}
   const goal=at(index(),amount);view=goal.angle;
   if(aim!==goal)display(goal);
  }
@@ -125,11 +150,13 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
  }
  handle(stage,'pointerdown',ev=>{
   if(ev.button!==0||points.size>=2)return;
+  if(ev.cancelable)ev.preventDefault();
   if(playing)stop();
   stage.setPointerCapture(ev.pointerId);
   points.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   moved=points.size>1;begin();
  });
+ handle(stage,'dragstart',ev=>ev.preventDefault());
  handle(stage,'pointermove',ev=>{
   if(!points.has(ev.pointerId)||!drag)return;
   points.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
@@ -145,6 +172,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
   if(zoom>1){x=drag.x0+dx;y=drag.y0+dy;bindScale()}
   else if(moved&&ordered.length>1){
    view=modulo(drag.angle+dx*240/Math.max(200,stage.clientWidth));
+   if(geometry){redraw(view);return}
    const target=nearest(ordered,view);
    if(target!==aim)display(target);
   }
@@ -156,7 +184,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
    if(lastTap&&t-lastTap<320){scale(zoom===1?2.4:1,...focus(ev.clientX,ev.clientY));lastTap=0}
    else lastTap=t;
   }
-  points.delete(ev.pointerId);view=aim.angle;begin();
+  points.delete(ev.pointerId);if(!geometry)view=aim.angle;begin();
  }
  for(const k of ['pointerup','pointercancel','lostpointercapture'])handle(stage,k,end);
  handle(stage,'wheel',ev=>{ev.preventDefault();scale(zoom*Math.exp(-ev.deltaY*.002),...focus(ev.clientX,ev.clientY))},{passive:false});
@@ -170,14 +198,80 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{}}={}){
   const slide=ev=>{
    if(playing)stop();
    const rect=position.getBoundingClientRect();
-   const angle=limit((ev.clientX-rect.left)/rect.width,0,1)*ordered.at(-1).angle;
+   const p=limit((ev.clientX-rect.left)/rect.width,0,1);
+   if(geometry){redraw(p*359);return}
+   const angle=p*ordered.at(-1).angle;
    const frame=nearest(ordered,angle);
    if(aim!==frame){view=frame.angle;display(frame)}
   };
   handle(position,'pointerdown',ev=>{position.setPointerCapture(ev.pointerId);slide(ev)});
   handle(position,'pointermove',ev=>{if(position.hasPointerCapture(ev.pointerId))slide(ev)});
  }
+ function releaseGeometry(){
+  watch?.disconnect();watch=null;controller?.abort();controller=null;
+  geometry?.destroy();geometry=null;
+ }
+ function photoMode(message){
+  stop();releaseGeometry();
+  if(!active)return;
+  toggle.removeAttribute('aria-busy');
+  toggle.setAttribute('aria-pressed','false');
+  toggle.setAttribute('aria-label','Voir en trois dimensions');
+  toggle.textContent='3D';
+  if(caption)caption.textContent=captionText;
+  pending=false;
+  if(orbit){orbit.disabled=false;orbit.hidden=ordered.length<6}
+  position?.setAttribute('aria-valuemax',String(ordered.at(-1).angle));
+  const selected=nearest(ordered,view);view=selected.angle;
+  display(selected);
+  if(message){toggle.hidden=true;notify(message)}
+ }
+ function redraw(angle){
+  if(!active||!geometry)return;
+  view=modulo(angle);
+  try{
+   geometry.draw(view);
+   const frame=nearest(ordered,view);
+   if(frame!==aim){aim=frame;onTurn(frame)}
+   updateBar();
+  }catch{photoMode('Le volume a été interrompu. Retour aux photos.')}
+ }
+ async function volumeMode(){
+  if(!active)return;
+  if(geometry||pending){photoMode();return}
+  const init=new AbortController();controller=init;
+  const {signal}=init;
+  pending=true;stop();
+  toggle.setAttribute('aria-busy','true');toggle.setAttribute('aria-label','Annuler le calcul du volume');
+  if(orbit)orbit.disabled=true;
+  if(caption)caption.textContent='Création du volume…';
+  const box=document.createElement('div'),canvas=document.createElement('canvas');
+  box.className='fit-volume';canvas.setAttribute('aria-label','Volume 3D estimé de la tenue');
+  box.append(canvas);
+  try{
+   const {buildVolume}=await import('./volume.js');
+   const model=await buildVolume(ordered,canvas,signal,n=>{
+    if(!signal.aborted&&caption)caption.textContent='Création du volume · '+n+'/4';
+   },read);
+   if(signal.aborted||!active){model.destroy();return}
+   geometry=model;pending=false;job++;clearTimeout(timer);
+   canvas.addEventListener('webglcontextlost',()=>photoMode('Retour aux photos.'),{signal});
+   toggle.removeAttribute('aria-busy');toggle.setAttribute('aria-pressed','true');
+   toggle.setAttribute('aria-label','Revenir aux photos');toggle.textContent='Photos';
+   if(caption)caption.textContent='Glisse pour tourner · 3D estimée';
+   if(orbit){orbit.disabled=false;orbit.hidden=false}
+   stage.replaceChildren(box);stage.removeAttribute('aria-busy');
+   position?.setAttribute('aria-valuemax','359');
+   for(const key of cache.keys())dispose(key);
+   watch=new ResizeObserver(()=>redraw(view));watch.observe(stage);
+   bindScale();redraw(view);
+  }catch(e){
+   if(active&&!signal.aborted)photoMode(e.message?.startsWith('Le volume')?e.message:'Rotation 3D indisponible. Les photos restent accessibles.');
+  }
+ }
+ if(toggle)handle(toggle,'click',volumeMode);
  handle(window,'resize',bindScale);
  stage.setAttribute('aria-busy','true');display(aim);
- return ()=>{active=false;job++;clearTimeout(timer);stop();for(const unbind of bindings)unbind();stage.replaceChildren();for(const key of cache.keys())dispose(key)};
+ if(volume&&toggle){view=modulo(initial);volumeMode()}
+ return ()=>{active=false;job++;clearTimeout(timer);stop();releaseGeometry();for(const unbind of bindings)unbind();stage.replaceChildren();for(const key of cache.keys())dispose(key)};
 }

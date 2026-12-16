@@ -81,7 +81,8 @@ function close(){
 function sheet(title,content,kind=''){
  currentSheet=kind;delete dialog.dataset.error;
  dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
- dialog.innerHTML=`<div class="grip"></div><div class="sheetHead"><h2>${e(title)}</h2>${round('close','Fermer','x')}</div><div class="sheetBody">${content}</div><div role="status" class="msg"></div>`;
+ dialog.setAttribute('aria-labelledby','sheetTitle');
+ dialog.innerHTML=`<div class="grip"></div><div class="sheetHead"><h2 id="sheetTitle">${e(title)}</h2>${round('close','Fermer','x')}</div><div class="sheetBody">${content}</div><div role="status" class="msg"></div>`;
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;document.body.classList.add('modal');
 }
@@ -202,6 +203,7 @@ const fittings=fitting({get:()=>s,find,sheet,btn,row,primary,notify,edit,
   await persist(next,[],assets);
   if(before!==scope)throw Error('Compte déconnecté.');
   s=next;
+  if(tab==='home')render();
  }});
 const tickets=ticketImport({get:()=>s,sheet,row,async save(batch){
  const before=scope,prior=s,next={...s,started:true,items:[...batch,...s.items]};
@@ -680,11 +682,16 @@ async function prepareImport(input,file,pass){
  catch(err){if(input.type==='file')input.value='';throw err instanceof SyntaxError?Error('Vérifie le format de ta sauvegarde OPA!.'):err}
  if(!input.isConnected)return;
  incoming=result;
+ incoming.owner=s;
  const n=incoming.items.length,count=incoming.history.length-s.history.length;
  sheet('Importer mon dressing',`<p>${n} nouvelle${n>1?'s':''} pièce${n>1?'s':''} · ${count} tenue${count>1?'s':''} à ajouter</p>
   ${incoming.skipped?`<p>${incoming.skipped} pièces déjà enregistrées.</p>`:''}
   ${incoming.updates.length?`<label class="check"><input type="checkbox" id="updatePhotos">Mettre à jour ${incoming.updates.length} fiches existantes (photos, détails ou critères)</label>`:''}
-  <p class="fine">Tes corrections et tes photos d’origine sont conservées. Le partage reste inchangé.</p>
+  ${incoming.confirmed?.length?`<label class="check"><input type="checkbox" id="acceptWorn">Remplacer les prévisions par les tenues portées (${incoming.confirmed.length})</label><p class="fine">${incoming.confirmed.slice(0,3).map(r=>e(label(r.date))).join(' · ')}${incoming.confirmed.length>3?'…':''}. Les prévisions restent dans les versions du journal.</p>`:''}
+  ${incoming.replacement?`<label class="check"><input type="checkbox" id="restoreAvatar">Reprendre la silhouette et ses essayages</label>
+    <p class="fine">Ta silhouette actuelle restera dans les versions de « Ma silhouette ».</p>`:''}
+  ${incoming.promotions?.size?`<label class="check"><input type="checkbox" id="preferRenders">Afficher les nouveaux essayages en premier (${incoming.promotions.size})</label>`:''}
+  <p class="fine">Tes corrections et tes photos d’origine sont conservées. Aucune publication.</p>
   ${primary('commitImport','Importer','check')}`,'archive');
 }
 async function action(a,id,node){
@@ -816,12 +823,17 @@ async function action(a,id,node){
  case 'sendArchive':if(download&&navigator.canShare?.({files:[download]}))await navigator.share({title:'Mon dressing privé',files:[download]});return;
  case 'commitImport':{
    if(!incoming)return;
-   const next=commitState(incoming,s,!!$('#updatePhotos')?.checked);
+   if(incoming.owner!==s)throw Error('Ton dressing a changé. Rouvre la sauvegarde.');
+   const next=commitState(incoming,s,!!$('#updatePhotos')?.checked,{
+    acceptWorn:!!$('#acceptWorn')?.checked,preferRenders:!!$('#preferRenders')?.checked,restoreAvatar:!!$('#restoreAvatar')?.checked
+   });
+   const needed=references(next);
+   const assets=new Map([...incoming.assets].filter(([hash])=>needed.has(hash)));
    const added=incoming.items.length;
    const owner=scope;
    const onprogress=(n,total)=>{if(node.isConnected)node.textContent='Enregistrement vérifié · '+n+' / '+total};
    node.disabled=true;
-   try{await persist(next,incoming.items,incoming.assets,{onprogress})}
+   try{await persist(next,incoming.items,assets,{onprogress})}
    finally{if(node.isConnected){node.disabled=false;node.textContent='Importer'}}
    if(owner!==scope)return;
    browserTools.stop();s=next;incoming=null;
@@ -953,7 +965,7 @@ document.addEventListener('change',ev=>{
   if(input.id==='invite-code')return friends.readInvite(input,file);
   if(input.id==='piece-code')return tools.label(input,file);
   if(input.id==='plan-upload')return planner.upload(input,file);
-  if(input.id==='fit-input'||input.id==='fit-personal')return fittings.change(input);
+  if(input.id==='fit-input'||input.id==='fit-personal'||input.id==='fit-film')return fittings.change(input);
   if(input.id==='pieceFile'){
    const fileRef=await checkedImage(file,true);
    const hash=await digest(fileRef),id=$('#editor')?.dataset.id;
