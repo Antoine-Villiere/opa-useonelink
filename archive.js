@@ -1,7 +1,7 @@
-import {clean,categories,styles,seasons,day,shift,validId,stringField as str,readBackup,uid} from './local.js?opa=085e6de25e52405c';
-import {readRules,trouserLimit} from './stylist.js?opa=085e6de25e52405c';
-import {captures,switchAvatar} from './silhouettes.js?opa=085e6de25e52405c';
-import {media,digest,digestPattern,checkedImage} from './vault.js?opa=085e6de25e52405c';
+import {clean,categories,styles,seasons,day,shift,validId,stringField as str,readBackup,uid} from './local.js?opa=419750518c174c0d';
+import {readRules,trouserLimit} from './stylist.js?opa=419750518c174c0d';
+import {captures,switchAvatar} from './silhouettes.js?opa=419750518c174c0d';
+import {media,digest,digestPattern,checkedImage} from './vault.js?opa=419750518c174c0d';
 
 // OPA2: header, manifest checksum, manifest size, UTF-8 JSON and original blobs
 // in order. No base64 or object URLs. Every file is verified before a single
@@ -231,7 +231,52 @@ function avoidIdCollisions(rows){
   seen.add(row.id);return row;
  });
 }
+// The same photo can come back with a different item ID after a transfer
+// from another edition. Only propose a one-to-one link for identical bytes,
+// never an approximate visual match. Distinct sizes and variants stay apart.
+function exactMatches(data,state){
+ if(!state.items.length)return [];
+ const claimed=new Set([...data.items,...data.trash].map(item=>item.id));
+ const known=new Set([...state.items,...state.trash].map(item=>item.id));
+ const index=new Map(),counts=new Map(),matches=[];
+ const keys=i=>new Set([i.sourceHash,i.imageHash].filter(Boolean));
+ for(const item of state.items)for(const hash of keys(item))index.set(hash,index.has(hash)?null:item);
+ for(const item of data.items)for(const hash of keys(item))counts.set(hash,1+(counts.get(hash)||0));
+ for(const item of data.items){
+  if(known.has(item.id))continue;
+  const candidates=new Set([...keys(item)].filter(k=>index.has(k)&&counts.get(k)===1).map(k=>index.get(k)));
+  if(candidates.size!==1)continue;
+  const old=[...candidates][0];
+  if(!old||claimed.has(old.id)||old.category!==item.category)continue;
+  if(['brand','size','sku'].some(k=>old[k]&&item[k]&&clean(old[k])!==clean(item[k])))continue;
+  if(old.sourceHash&&item.sourceHash&&old.sourceHash!==item.sourceHash&&
+      old.sourceHash!==item.imageHash&&item.sourceHash!==old.imageHash)continue;
+  matches.push({old,item});
+ }
+ const totals=new Map();
+ for(const match of matches)totals.set(match.old.id,(totals.get(match.old.id)||0)+1);
+ return matches.filter(m=>totals.get(m.old.id)===1);
+}
+function remap(data,aliases){
+ const id=k=>aliases.get(k)||k;
+ const item=i=>({...i,id:id(i.id),wearRules:(i.wearRules||[]).map(r=>r.kind==='pair'?{...r,value:id(r.value)}:r)});
+ const record=r=>({...r,ids:r.ids.map(id),...(r.manualIDs?{manualIDs:r.manualIDs.map(id)}:{})});
+ return {...data,items:data.items.map(item),trash:data.trash.map(item),
+  history:data.history.map(record),revisions:data.revisions.map(record),
+  likes:data.likes.map(record),renders:data.renders.map(record)};
+}
 export function mergeBackup(data,state,assets=new Map()){
+ const matches=exactMatches(data,state);
+ if(!matches.length)return merge(data,state,assets);
+ const choose=(excluded=new Set())=>{
+  const links=matches.filter(m=>!excluded.has(m.item.id));
+  const aliases=new Map(links.map(m=>[m.item.id,m.old.id]));
+  const result=merge(aliases.size?remap(data,aliases):data,state,assets);
+  return {...result,matches,excluded,choose};
+ };
+ return choose();
+}
+function merge(data,state,assets){
  const inventory=[...state.items,...state.trash],known=new Map(inventory.map(i=>[i.id,i]));
  const updates=[],live=new Set(state.items.map(g=>g.id));
  const items=data.items.filter(i=>{

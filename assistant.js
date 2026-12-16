@@ -1,5 +1,5 @@
-import {esc as e} from './local.js?opa=085e6de25e52405c';
-import {icon} from './icons.js?opa=085e6de25e52405c';
+import {esc as e} from './local.js?opa=419750518c174c0d';
+import {icon} from './icons.js?opa=419750518c174c0d';
 
 // A preference is never an authorization. Recheck live access when choosing
 // the provider. Only the edge function can authorize an actual request.
@@ -33,9 +33,9 @@ export function assistantPanel({status,btn,primary,ios,mode,inline,automatic=fal
  const chip=(pic,name,ok,label)=>`<div class="aiLine">${icon(pic)}<span>${name}</span><small class="${ok?'yes':''}">${e(label)}</small></div>`;
  const ready=code==='ready',guest=code==='guest';
  const restore=mode==='vision'&&!installed,selected=mode==='vision'&&automatic&&installed;
- const enter=guest?btn('account','Me connecter à OPA!','Me connecter à OPA!','link'):ready?primary('assistantUse','Utiliser OpenAI','check'):code!=='offline'?btn('assistantRefresh','Vérifier à nouveau',icon('repeat')+'Vérifier à nouveau','link'):'';
+ const enter=code==='checking'?'':guest?btn('account','Me connecter à OPA!','Me connecter à OPA!','link'):ready?primary('assistantUse','Utiliser OpenAI','check'):code!=='offline'?btn('assistantRefresh','Vérifier à nouveau',icon('repeat')+'Vérifier à nouveau','link'):'';
  const iphone=ios?`<details class="aiNative" ${mode==='iphone'?'open':''}><summary>Connecter ChatGPT sur iPhone</summary>
- <p>L’app OPA! pour iPhone vérifie ton accès et complète tes fiches avec ChatGPT. La connexion reste dans cette app.</p>
+ <p>Dans OPA! pour iPhone, tu peux autoriser ChatGPT à analyser tes photos si ton forfait le permet. La connexion reste dans l’app iPhone.</p>
  <a class="primary" href="opa-dressing-16://studio/prepare">Ouvrir OPA! pour iPhone ${icon('next')}</a>
  <p>Reviens ici avec le fichier préparé dans la version 37 ou ultérieure.</p>${btn('assistantIphone','Importer le fichier préparé','Importer le fichier préparé','secondary')}</details>`:'';
  const local=`<div class="localChoice">
@@ -50,13 +50,14 @@ export function assistantPanel({status,btn,primary,ios,mode,inline,automatic=fal
  ${ready?`<p class="aiSummary">${e(summary)}</p>`:''}
  ${text?`<label class="check autoRead"><input type="checkbox" data-automatic ${mode==='studio'&&automatic?'checked':''}><span>Identifier mes nouvelles pièces<small>Chaque photo ajoutée à une fiche sera transmise à OpenAI. Sauvegardes et avatar exclus.</small></span></label>`:''}
  ${enter}</div>`;
- return `${ready?remote+`<details class="visionOption"><summary>Identifier sur cet appareil</summary>${local}</details>`:local}
+ const remoteFirst=ready&&mode!=='vision';
+ return `${remoteFirst?remote+`<details class="visionOption"><summary>Identifier sur cet appareil</summary>${local}</details>`:local}
  ${iphone}
- ${ready?'':remote}
+ ${remoteFirst?'':remote}
  <div class="aiActions">
  ${inline||mode!=='local'?btn('assistantLocal',inline?'Continuer sans IA':'Désactiver l’IA',inline?'Continuer sans IA':'Désactiver l’IA','link'):''}
  ${!guest?btn('account','Mon compte OPA!','Mon compte OPA!','link'):''}</div>
  <details class="aiHelp"><summary>Et pour générer mes images ?</summary>
- <p>La création d’images et les nouveaux essayages nécessitent le studio OpenAI. ${ready?'':e(summary)+' '}La connexion ChatGPT sur le web reste indisponible.</p></details>`;
+ <p>La création d’images et les nouveaux essayages nécessitent le studio OpenAI. ${ready?'':e(summary)+' '}Ton abonnement ChatGPT seul ne permet pas de générer des images dans OPA!.</p></details>`;
 
 }

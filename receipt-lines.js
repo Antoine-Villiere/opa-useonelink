@@ -1,6 +1,6 @@
-import {clean,categories,uid} from './local.js?opa=085e6de25e52405c';
-import {infer} from './stylist.js?opa=085e6de25e52405c';
-import {sameCode} from './read-code.js?opa=085e6de25e52405c';
+import {clean,categories,uid} from './local.js?opa=419750518c174c0d';
+import {infer} from './stylist.js?opa=419750518c174c0d';
+import {sameCode} from './read-code.js?opa=419750518c174c0d';
 
 // Only retain clothing terms. A line can also contain an address, a payment
 // number or a customer name. Those strings never become a wardrobe field.
@@ -91,3 +91,48 @@ export function receiptItem(fields){
   style:hints.style||'',seasons:hints.seasons||[],notes:'',image:'',favorite:false,available:true,
   provenance:'Saisie depuis un ticket. Vérifie les détails sur l’étiquette.'};
 }
+
+// Reuse the ticket vocabulary for a photographed garment label. Return only
+// fields recognized in their own context. Washing temperatures, prices and
+// free text are deliberately not candidates for a size or reference.
+const textiles=new Map([
+ ['coton','coton'],['cotton','coton'],['algodon','coton'],['baumwolle','coton'],['cotone','coton'],
+ ['lin','lin'],['linen','lin'],['lino','lin'],['leinen','lin'],['polyester','polyester'],
+ ['merino wool','laine mérinos'],['laine merinos','laine mérinos'],['wool','laine'],['laine','laine'],['wolle','laine'],['lana','laine'],
+ ['cashmere','cachemire'],['cachemire','cachemire'],['elastane','élasthanne'],['elasthanne','élasthanne'],['elastan','élasthanne'],['spandex','élasthanne'],
+ ['viscose','viscose'],['viscosa','viscose'],['polyamide','polyamide'],['nylon','nylon'],['silk','soie'],['soie','soie'],
+ ['acrylique','acrylique'],['acrylic','acrylique'],['lyocell','lyocell'],['modal','modal']
+]);
+const textileRe=new RegExp('(100|[1-9][0-9]?)\\s*%\\s*('+[...textiles.keys()].join('|')+')\\b','g');
+const sizeRe=new RegExp('\\b(?:size|taille|pointure|talla|taglia|gro(?:ss|ß)e|eu)\\s*[:=.-]?\\s*('+sizeExpr+')\\b','i');
+export function parseLabel(text){
+ const lines=String(text||'').slice(0,12000).split(/\r?\n/).map(s=>clean(s).replace(/\s+/g,' ').trim()).filter(s=>s&&s.length<165&&!privateLine.test(s));
+ const out={},named={brand:new Set(),size:new Set(),sku:new Set(),fit:new Set()};
+ const panel=new Map();
+ let uncertain=false,inside=false;
+ for(const line of lines){
+  const brand=findBrand(line);
+  if(brand)named.brand.add(brand);
+  if(/\b(?:doublure|lining|padding|rembourrage|forro|futter|poche|pockets?|interieur|inside)\b/.test(line))inside=true;
+  if(/\b(?:outer shell|shell|exterieur|tissu principal|main fabric)\b/.test(line))inside=false;
+  const ref=safeSKU(line);
+  if(ref&&ref.length<=16&&(/\d{4}\/\d{3}\/\d{3,4}/.test(ref)||/\d/.test(ref)&&/\b(?:art\b|article|sku|ref(?:erence)?)\b/.test(line)))named.sku.add(ref);
+  const waist=line.match(/\bw\s*(\d{2})\s*[/ -]?\s*l\s*(\d{2})\b/);
+  const size=waist?'W'+waist[1]+'/L'+waist[2]:(sizeRe.exec(line)?.[1]||line.match(/^(xxxs|xxs|xs|s|m|l|xl|xxl|xxxl|[2-5]xl)$/)?.[1]);
+  if(size&&!/[°%]|(?:wash|laver|temperature|chf|eur)\b/.test(line))named.size.add(size.toUpperCase());
+  const fit=line.match(/\b(slim|straight|regular|skinny|relaxed|loose|classic|comfort|tailored|oversized?)\s+fit\b/);
+  if(fit)named.fit.add(fit[1][0].toUpperCase()+fit[1].slice(1)+' fit');
+  if(inside)continue;
+  for(const match of line.matchAll(textileRe)){
+   if(match.index&&/[\d.,]/.test(line[match.index-1])){uncertain=true;continue}
+   const fiber=textiles.get(match[2]),weight=Number(match[1]);
+   if(panel.has(fiber)&&panel.get(fiber)!==weight)uncertain=true;
+   panel.set(fiber,weight);
+  }
+ }
+ for(const [key,values] of Object.entries(named))if(values.size===1)out[key]=[...values][0];
+ const total=Array.from(panel.values()).reduce((a,b)=>a+b,0);
+ if(total===100&&!uncertain&&panel.size<=6)out.material=Array.from(panel,([fabric,weight])=>weight+' % '+fabric).join(' · ');
+ return out;
+}
+

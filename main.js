@@ -1,35 +1,35 @@
-import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=085e6de25e52405c';
-import {forecast,due,followDate} from './weather.js?opa=085e6de25e52405c';
-import {program,occasion} from './programme.js?opa=085e6de25e52405c';
-import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=085e6de25e52405c';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=085e6de25e52405c';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=085e6de25e52405c';
-import {icon as ic} from './icons.js?opa=085e6de25e52405c';
-import {garment} from './illustrations.js?opa=085e6de25e52405c';
-import {suggest,infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=085e6de25e52405c';
-import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js?opa=085e6de25e52405c';
-import {community} from './circle.js?opa=085e6de25e52405c';
-import {advisors} from './advisors.js?opa=085e6de25e52405c';
-import {siteTools} from './site-tools.js?opa=085e6de25e52405c';
-import {ticketImport,ticketButton} from './receipts.js?opa=085e6de25e52405c';
-import {journalEditor} from './journal.js?opa=085e6de25e52405c';
-import {fitting} from './fitting.js?opa=085e6de25e52405c';
-import {composition,previewFor} from './arrangement.js?opa=085e6de25e52405c';
-import {pieceTools} from './piece-tools.js?opa=085e6de25e52405c';
-import {retouch} from './retouch.js?opa=085e6de25e52405c';
-import {reminders} from './push.js?opa=085e6de25e52405c';
-import {welcome,tourLength} from './welcome.js?opa=085e6de25e52405c';
-import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=085e6de25e52405c';
-import {availability} from './intelligence.js?opa=085e6de25e52405c';
-import {auth,account,connect,rpc} from './account.js?opa=085e6de25e52405c';
-import {privacyPanel} from './privacy.js?opa=085e6de25e52405c';
+import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=419750518c174c0d';
+import {forecast,due,followDate} from './weather.js?opa=419750518c174c0d';
+import {program,occasion} from './programme.js?opa=419750518c174c0d';
+import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=419750518c174c0d';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=419750518c174c0d';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=419750518c174c0d';
+import {icon as ic} from './icons.js?opa=419750518c174c0d';
+import {garment} from './illustrations.js?opa=419750518c174c0d';
+import {suggest,infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=419750518c174c0d';
+import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js?opa=419750518c174c0d';
+import {community} from './circle.js?opa=419750518c174c0d';
+import {advisors} from './advisors.js?opa=419750518c174c0d';
+import {siteTools} from './site-tools.js?opa=419750518c174c0d';
+import {ticketImport,ticketButton} from './receipts.js?opa=419750518c174c0d';
+import {journalEditor} from './journal.js?opa=419750518c174c0d';
+import {fitting} from './fitting.js?opa=419750518c174c0d';
+import {composition,previewFor} from './arrangement.js?opa=419750518c174c0d';
+import {pieceTools} from './piece-tools.js?opa=419750518c174c0d';
+import {retouch} from './retouch.js?opa=419750518c174c0d';
+import {reminders} from './push.js?opa=419750518c174c0d';
+import {welcome,tourLength} from './welcome.js?opa=419750518c174c0d';
+import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=419750518c174c0d';
+import {availability} from './intelligence.js?opa=419750518c174c0d';
+import {auth,account,connect,rpc} from './account.js?opa=419750518c174c0d';
+import {privacyPanel} from './privacy.js?opa=419750518c174c0d';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=085e6de25e52405c';
-import {readCloset} from './relecture.js?opa=085e6de25e52405c';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=085e6de25e52405c';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=419750518c174c0d';
+import {readCloset} from './relecture.js?opa=419750518c174c0d';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=419750518c174c0d';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 let preparing=null;
@@ -179,16 +179,28 @@ function stage(){
  return choseAssistant(s)?'collection':'assistant';
 }
 function readyView(){return !stage()}
+let assistantCheck=0;
 async function checkAssistant(box,force=true){
  const user=scope;
  if(!box?.isConnected||user===null||preparing)return;
- const body=box.querySelector('.aiBody');
- body.setAttribute('aria-busy','true');
- const [info,installed]=await Promise.all([availability(force),s?.assistantMode==='vision'?recognitionInstalled():false]);
- if(!box.isConnected||user!==scope||user!==(account.id||'')||preparing)return;
+ const ticket=++assistantCheck,body=box.querySelector('.aiBody');
+ const current=()=>ticket===assistantCheck&&box.isConnected&&user===scope&&user===(account.id||'')&&!preparing;
+ const request=availability(force);
+ const installed=s?.assistantMode==='vision'?await recognitionInstalled():false;
+ if(!current())return;
+ const display=status=>{
+  const expanded=[...body.querySelectorAll('details[open]')].map(x=>x.className);
+  const focused=body.contains(document.activeElement)?document.activeElement.dataset.a:null;
+  body.innerHTML=assistantPanel({status,btn,primary,ios:appleMobile(navigator),mode:s.assistantMode,automatic:s.autoIdentify===true,inline:app.contains(box),count:s.items.length,installed});
+  for(const details of body.querySelectorAll('details'))if(expanded.includes(details.className))details.open=true;
+  if(focused)[...body.querySelectorAll('button[data-a]')].find(x=>x.dataset.a===focused)?.focus({preventScroll:true});
+ };
+ if(!body.querySelector('.aiState')&&user&&navigator.onLine)
+  display({code:'checking',analysis:'Vérification…',summary:'Vérification des droits en cours.'});
+ const info=await request;
+ if(!current())return;
  const status=assistantStatus({signed:!!user,online:navigator.onLine,info});
- body.innerHTML=assistantPanel({status,btn,primary,ios:appleMobile(navigator),mode:s.assistantMode,automatic:s.autoIdentify===true,inline:app.contains(box),count:s.items.length,installed});
- body.removeAttribute('aria-busy');
+ display(status);
  return status;
 }
 function setupAssistant(next=null){
@@ -546,7 +558,7 @@ function importView(){
  sheet('Mon dressing',`<p>Choisis ta sauvegarde <b>.opa</b> ou ton ancien fichier JSON. Tes photos restent sur cet appareil.</p>
  <label class="primary local-file">${ic('upload')} Choisir le fichier<input type="file" aria-label="Choisir le fichier" id="backup" ${isAndroid?'accept="application/octet-stream,application/json"':''}></label>
  ${appleMobile(navigator)&&s.assistantMode==='vision'?`<details class="transferTip"><summary>Transférer depuis OPA! pour iPhone</summary>
- <p>Dans l’app iPhone, choisis « Préparer une copie locale », puis « Sur mon iPhone ». Reviens ici pour choisir le fichier.</p>
+ <p>Dans OPA! pour iPhone à partir de la version 39, choisis « Préparer une copie locale », puis « Sur mon iPhone ». Reviens ici pour choisir le fichier.</p>
  <a class="secondary" href="opa-dressing-16://studio/prepare">Ouvrir OPA! pour iPhone ${ic('next')}</a></details>`:''}
  ${s.assistantMode==='vision'?multiButton():''}${ticketButton()}${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()&&readyView()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
 }
@@ -584,7 +596,7 @@ async function edit(i={},fromLook=false){
  <label class="take"><div id="preview">${id?pic(i):ic('photo')}</div><span>${id?'Changer la photo':'Photo ou appareil photo'}</span><input type="file" accept="image/*" id="pieceFile" class="visually"></label>
  ${tools.controls(i)}
  ${!id&&!fromLook&&s.assistantMode==='vision'?multiButton():''}
- <div class="${!id&&!fromLook?'scan-choices':''}"><label class="scan-qr">${ic('photo')} Étiquette QR<input type="file" class="visually" id="piece-code" accept="image/*" aria-label="Lire le QR code d’une étiquette"></label>
+ <div class="${!id&&!fromLook?'scan-choices':''}"><label class="scan-qr">${ic('photo')} Étiquette<input type="file" class="visually" id="piece-code" accept="image/*" aria-label="Lire une étiquette ou un QR code"></label>
  ${!id&&!fromLook?ticketButton(true):''}</div>
  <label>Nom<input name="name"  maxlength="130" placeholder="Chemise en lin…" value="${e(i.name)}" required></label>
  <div class="pair">${select('Catégorie','category',categories,i.category)}${field('Couleur','color',i.color,'Écru',80)}</div>
@@ -791,11 +803,19 @@ async function prepareImport(input,file,pass){
  try{result=await openBackup(file,s,pass,progress)}
  catch(err){if(input.type==='file')input.value='';throw err instanceof SyntaxError?Error('Vérifie le format de ta sauvegarde OPA!.'):err}
  if(!input.isConnected)return;
+ previewImport(result);
+}
+function previewImport(result,reopen=false){
  incoming=result;
  incoming.owner=s;
  const n=incoming.items.length,count=incoming.history.length-s.history.length;
  sheet('Importer mon dressing',`<p>${n} nouvelle${n>1?'s':''} pièce${n>1?'s':''} · ${count} tenue${count>1?'s':''} à ajouter</p>
-  ${incoming.skipped?`<p>${incoming.skipped} pièces déjà enregistrées.</p>`:''}
+  ${incoming.skipped?`<p>${incoming.skipped===1?'1 pièce déjà enregistrée':incoming.skipped+' pièces déjà enregistrées'}.</p>`:''}
+  ${incoming.matches?.length?`<details class="samePhoto" ${reopen?'open':''}>
+   <summary>Photos identiques · ${incoming.matches.length}</summary>
+   <p class="fine">Conserver la fiche existante pour les pièces cochées. Décoche pour ajouter un autre exemplaire.</p>
+   ${incoming.matches.map(({old,item})=>`<label class="check"><input type="checkbox" data-same="${e(item.id)}" ${incoming.excluded.has(item.id)?'':'checked'}><span>${e(old.name)}${item.name===old.name?'':`<small>Dans le fichier · ${e(item.name)}</small>`}</span></label>`).join('')}
+  </details>`:''}
   ${incoming.updates.length?`<label class="check"><input type="checkbox" id="updatePhotos">Mettre à jour ${incoming.updates.length} fiches existantes (photos, détails ou critères)</label>`:''}
   ${incoming.confirmed?.length?`<label class="check"><input type="checkbox" id="acceptWorn">Remplacer les prévisions par les tenues portées (${incoming.confirmed.length})</label><p class="fine">${incoming.confirmed.slice(0,3).map(r=>e(label(r.date))).join(' · ')}${incoming.confirmed.length>3?'…':''}. Les prévisions restent dans les versions du journal.</p>`:''}
   ${incoming.replacement?`<label class="check"><input type="checkbox" id="restoreAvatar">Reprendre la silhouette et ses essayages</label>
@@ -1068,7 +1088,7 @@ document.addEventListener('input',ev=>{
  if(t.name==='sendLook'){for(const b of document.querySelectorAll('[name=sendLook]'))b.checked=t.checked;return}
  if(t.id==='search'){filter=t.value;filterGallery($('#cards'),subset(),gallery,'edit',noMatch);return}
  const form=t.form;if(form?.id!=='editor')return;
- if(t.id!=='receipt-file'&&t.id!=='many-photos')form.dataset.changed='true';
+ if(!['receipt-file','many-photos','piece-code'].includes(t.id))form.dataset.changed='true';
  const el=form.elements;
  if(['color','style','category','season','name','features','fit','brand','size','material'].includes(t.name))t.dataset.manual='1';
  if(t.name&&t.form===form)for(const option of form.querySelectorAll('[data-proposed]:checked'))if(option.value===t.name)option.checked=false;
@@ -1088,12 +1108,23 @@ document.addEventListener('input',ev=>{
  }
 });
 document.addEventListener('change',ev=>{
- const input=ev.target,file=input.files?.[0];if(!file)return;
+ const input=ev.target,file=input.files?.[0];
+ if(input.matches('[data-same]')&&incoming?.choose&&currentSheet==='archive'&&!busy&&incoming.owner===s){
+  const choices=[...dialog.querySelectorAll('input[id]:checked')].map(x=>x.id),scroll=dialog.scrollTop;
+  const excluded=new Set(incoming.excluded);
+  if(input.checked)excluded.delete(input.dataset.same);else excluded.add(input.dataset.same);
+  const id=input.dataset.same;
+  previewImport(incoming.choose(excluded),true);
+  for(const choice of choices){const entry=document.getElementById(choice);if(entry&&dialog.contains(entry))entry.checked=true}
+  [...dialog.querySelectorAll('[data-same]')].find(x=>x.dataset.same===id)?.focus({preventScroll:true});
+  dialog.scrollTop=scroll;return;
+ }
+ if(!file)return;
  guarded(async()=>{
   if(input.id==='many-photos')return photos.start(input);
   if(input.id==='receipt-file'||input.id==='receipt-pdf')return tickets.start(input,file);
   if(input.id==='invite-code')return friends.readInvite(input,file);
-  if(input.id==='piece-code')return tools.label(input,file);
+  if(input.id==='piece-code'){void tools.label(input,file);return}
   if(input.id==='plan-upload')return planner.upload(input,file);
   if(input.id==='fit-input'||input.id==='fit-personal'||input.id==='fit-film')return fittings.change(input);
   if(input.id==='pieceFile'){

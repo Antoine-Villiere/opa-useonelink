@@ -1,9 +1,9 @@
 // Only this reduced value object may enter a publication. No photo, local ID,
 // size, note, weather, calendar, mood, history or avatar can be serialized here.
-import {day,uid,clean} from './local.js?opa=085e6de25e52405c';
-import {outfitSlot,suggest,infer} from './stylist.js?opa=085e6de25e52405c';
-import {garment} from './illustrations.js?opa=085e6de25e52405c';
-import {media,privateJPEG} from './vault.js?opa=085e6de25e52405c';
+import {day,uid,clean} from './local.js?opa=419750518c174c0d';
+import {outfitSlot,suggest,infer} from './stylist.js?opa=419750518c174c0d';
+import {garment} from './illustrations.js?opa=419750518c174c0d';
+import {media,privateJPEG} from './vault.js?opa=419750518c174c0d';
 const short=(v,n)=>[...String(v||'').replace(/[\x00-\x1f\x7f]/g,' ').trim()].slice(0,n).join('');
 export const visiblePieces=items=>items.map(i=>({
  name:short(i.name,72),category:outfitSlot(i),brand:short(i.brand,42),color:short(i.color,42)

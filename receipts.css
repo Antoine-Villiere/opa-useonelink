@@ -90,3 +90,8 @@ label.manyPhotos{width:100%;padding:11px 14px;border-radius:16px;border:0;backgr
 .readGroup>div:has([data-manual]){padding-top:8px;align-items:start}
 .readItem label:has(:disabled){opacity:.56}
 
+.samePhoto{padding:8px 12px;border-radius:18px;background:var(--card)}
+.samePhoto summary{font-size:15px;font-weight:580;line-height:1.4;padding:9px 0;cursor:pointer}
+.samePhoto label.check{display:flex;width:100%;align-items:center;font-size:15px;min-height:52px;margin:0}
+.samePhoto span{overflow-wrap:anywhere;min-width:0}
+.samePhoto small{display:block;font-size:13px;color:var(--muted);font-weight:460}

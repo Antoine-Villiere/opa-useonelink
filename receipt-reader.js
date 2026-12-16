@@ -1,4 +1,4 @@
-import {checkedImage} from './vault.js?opa=085e6de25e52405c';
+import {checkedImage} from './vault.js?opa=419750518c174c0d';
 const asset=str=>new URL('./reader/'+str,import.meta.url).href;
 let loading;
 const failure=()=>Error(navigator.onLine?'La lecture du ticket n’a pas abouti. Essaie une photo plus nette.':'Connecte-toi une fois pour préparer le lecteur de tickets.');
@@ -48,7 +48,7 @@ function pdfText(items){
  }
  return rows.map(row=>row.members.sort((a,b)=>a.x-b.x).map(col=>col.value).join(' ')).join('\n').slice(0,45000);
 }
-export async function readReceipt(file,signal,progress){
+export async function readReceipt(file,signal,progress,label=false){
  if(!file?.size||file.size>24000000)throw Error('Choisis une photo ou un PDF de moins de 24 Mo.');
  let worker,task,job,done,timer,cancelled=false;
  const stop=()=>{cancelled=true;job?.cancel();worker?.terminate().catch(()=>{});task?.destroy().catch(()=>{})};
@@ -69,7 +69,7 @@ export async function readReceipt(file,signal,progress){
     });
     if(cancelled||signal.aborted){await candidate.terminate();throw failure()}
     worker=candidate;
-    await worker.setParameters({tessedit_pageseg_mode:'4',user_defined_dpi:'220',preserve_interword_spaces:'1'});
+    await worker.setParameters({tessedit_pageseg_mode:label?'6':'4',user_defined_dpi:'220',preserve_interword_spaces:'1'});
    }
    const result=await worker.recognize(canvas,{}, {text:true});
    return result.data.text.slice(0,45000);
@@ -78,7 +78,7 @@ export async function readReceipt(file,signal,progress){
  async function read(){
   signal.throwIfAborted();
   const header=await file.slice(0,5).text();signal.throwIfAborted();
-  if(header!=='%PDF-')return {text:await recognise(await raster(file,signal))};
+  if(label||header!=='%PDF-')return {text:await recognise(await raster(file,signal))};
   let lib;
   try{lib=await import('./reader/pdf.esm.js')}catch{throw failure()}
   signal.throwIfAborted();if(cancelled)throw failure();

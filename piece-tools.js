@@ -1,9 +1,10 @@
-import {esc as e,styles,categories,clean} from './local.js?opa=085e6de25e52405c';
-import {thumbnail,media,asDataURL,version} from './vault.js?opa=085e6de25e52405c';
-import {readCode,productCode,sameCode} from './read-code.js?opa=085e6de25e52405c';
-import {turntable} from './turntable.js?opa=085e6de25e52405c';
-import {startVision} from './vision.js?opa=085e6de25e52405c';
-import {accessText,availability,identify} from './intelligence.js?opa=085e6de25e52405c';
+import {esc as e,styles,categories,clean} from './local.js?opa=419750518c174c0d';
+import {thumbnail,media,asDataURL,version} from './vault.js?opa=419750518c174c0d';
+import {readCode,productCode,sameCode} from './read-code.js?opa=419750518c174c0d';
+import {turntable} from './turntable.js?opa=419750518c174c0d';
+import {parseLabel} from './receipt-lines.js?opa=419750518c174c0d';
+import {startVision} from './vision.js?opa=419750518c174c0d';
+import {accessText,availability,identify} from './intelligence.js?opa=419750518c174c0d';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
 export async function signature(file){
@@ -131,20 +132,51 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,mode=()=>''}
   else if(auto&&file===source())void recognise(f,true,mode()==='vision');
  }
  async function label(input,file){
-  cancelIdentify();
+  cancelIdentify();scan=null;
   const f=form();input.value='';
-  setPrompt('<span>Lecture de l’étiquette sur cet appareil…</span>');
-  let code;
-  try{code=productCode(await readCode(file))}
-  catch(err){if(f.isConnected)setPrompt(e(err.message||'Étiquette illisible.'));return}
-  if(!f.isConnected)return;
-  if(!code){setPrompt('Aucune référence produit reconnue. Renseigne le champ Référence dans les détails.');return}
-  const other=items().find(i=>i.id!==f.dataset.id&&sameCode(i.sku,code.sku)&&(!code.brand||!i.brand||clean(i.brand)===clean(code.brand)));
-  if(other){setPrompt(`<b>Référence identique · ${e(other.name)}</b><p>Vérifie cette pièce avant de saisir un autre exemplaire.</p>${btn('pt-existing','Ouvrir la pièce','Voir la fiche','retouchBtn',other.id)}`);return}
-  scan=code;
-  const proposal=['sku','brand'].filter(k=>code[k]&&code[k]!==f.elements.namedItem(k).value);
-  if(!proposal.length){setPrompt('Cette étiquette correspond à la référence de la fiche.');return}
-  setPrompt(`<b>Sur l’étiquette</b>${proposal.map(k=>`<label class="check"><input type="checkbox" value="${k}" data-proposed ${!f.elements.namedItem(k).value?'checked':''}><span><small>${k==='sku'?'Référence':'Marque'}</small> ${e(code[k])}</span></label>`).join('')}${btn('pt-apply','Appliquer ma sélection','Appliquer','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
+  if(!f?.isConnected)return;
+  const job=controller=new AbortController(),signal=job.signal;
+  const valid=()=>f.isConnected&&controller===job&&!signal.aborted;
+  const before=Object.fromEntries(['sku','brand','size','material','fit'].map(k=>[k,f.elements.namedItem(k).value]));
+  const progress=text=>{
+   if(!valid())return;
+   const current=f.querySelector('.tag-progress');
+   if(!current)setPrompt(`<b>Lecture sur cet appareil</b><span class="tag-progress">${e(text)}</span><small>La photo de l’étiquette reste temporaire.</small>${btn('pt-stop','Arrêter la lecture','Arrêter','link')}`);
+   else current.textContent=text;
+  };
+  try{
+   progress('Recherche du code…');
+   let code,source='Code de l’étiquette';
+   try{code=productCode(await readCode(file))}
+   catch(err){
+    if(!valid())return;
+    if(err.message?.startsWith('Plusieurs codes'))throw err;
+   }
+   if(!valid())return;
+   if(!code){
+    progress('Recherche des indications imprimées…');
+    const {readReceipt}=await import('./receipt-reader.js?opa=419750518c174c0d');
+    if(!valid())return;
+    const result=await readReceipt(file,signal,progress,true);
+    if(!valid())return;
+    code=parseLabel(result.text);source='Étiquette à vérifier';
+   }
+   if(!Object.keys(code).length){setPrompt('Aucun détail lisible. Cadre la taille, la composition ou la référence à plat.');return}
+   const other=items().find(i=>i.id!==f.dataset.id&&sameCode(i.sku,code.sku)&&(!code.brand||!i.brand||clean(i.brand)===clean(code.brand)));
+   if(other){setPrompt(`<b>Référence identique · ${e(other.name)}</b><p>Vérifie cette pièce avant de saisir un autre exemplaire.</p>${btn('pt-existing','Ouvrir la pièce','Voir la fiche','quiet',other.id)}${btn('pt-skip','Fermer le rapprochement','Continuer','quiet')}`);return}
+   const proposal=Object.keys(before).filter(k=>code[k]&&code[k]!==f.elements.namedItem(k).value);
+   if(!proposal.length){setPrompt('Ces informations figurent déjà sur la fiche.');return}
+   scan=code;previousValues={};
+   const rows=proposal.map(k=>{
+    const field=f.elements.namedItem(k);
+    previousValues[k]=field.value;
+    const tick=!field.value&&!field.dataset.manual&&field.value===before[k];
+    return `<label class="check"><input type="checkbox" value="${k}" data-proposed ${tick?'checked':''}><span><small>${k==='sku'?'Référence':fields[k]}</small> ${e(code[k])}</span></label>`;
+   });
+   setPrompt(`<b>${source}</b>${rows.join('')}${btn('pt-apply','Appliquer ma sélection','Appliquer ma sélection','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
+  }catch(err){
+   if(valid())setPrompt(e(err.message?.startsWith('Plusieurs codes')?err.message:navigator.onLine?'Étiquette illisible. Essaie une photo nette, prise de près.':'Connecte-toi une fois pour préparer la lecture des étiquettes.'));
+  }finally{if(controller===job)controller=null}
  }
  async function process(f){
   if(mode()==='vision'){void recognise(f,false,true);return}
