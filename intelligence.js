@@ -1,0 +1,121 @@
+import {account,edge} from './account.js';
+import {uid,clean,day} from './local.js';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage} from './vault.js';
+import {suggest,outfitSlot} from './stylist.js';
+let status,owner='',time=0,request;
+export const capabilities=()=>account.id===owner&&account.id?status:null;
+export async function availability(force=false){
+ if(!account.id||!navigator.onLine)return null;
+ if(!force&&owner===account.id&&Date.now()-time<45000&&status)return status;
+ if(request&&owner===account.id)return request;
+ const user=account.id;
+ owner=user;status=null;
+ const task=async()=>{
+  try{
+   const result=await edge('opa-studio',{method:'GET',signal:AbortSignal.timeout(9000)});
+   if(user!==account.id)return null;
+   time=Date.now();
+   return status=result;
+  }catch{return null}
+  finally{if(user===owner)request=null}
+ };
+ return request=task();
+}
+export function accessText(info,kind='text'){
+ if(!navigator.onLine)return 'Le studio en ligne nécessite une connexion.';
+ if(!account.id)return 'Connecte ton compte OPA! pour vérifier l’accès à OpenAI.';
+ if(!info)return 'Impossible de vérifier le service.';
+ if(!info.configured)return 'L’accès OpenAI n’est pas activé sur cette version d’OPA!.';
+ if(!info.ready)return 'L’accès OpenAI n’est pas activé pour ce compte.';
+ if(!(kind==='text'?info.canText:info.canImage))return kind==='text'?'Conseils en ligne non activés.':'Génération d’images non activée.';
+ if(!info[kind])return 'Limite atteinte. Réessaie plus tard.';
+ return '';
+}
+export async function runAI(task,body,signal){
+ const owner=account.id;
+ const kind=['fit','catalogue','avatar'].includes(task)?'image':'text';
+ const issue=accessText(await availability(),kind);
+ if(issue)throw Error(issue);
+ if(!owner||owner!==account.id)throw Error('Compte déconnecté.');
+ const job=uid();
+ const timer=new AbortController();
+ const cancel=()=>timer.abort();
+ signal?.addEventListener('abort',cancel,{once:true});
+ const timeout=setTimeout(()=>timer.abort(),143000);
+ try{
+  if(signal?.aborted)throw new DOMException('Annulé','AbortError');
+  const reply=await edge('opa-studio',{payload:{...body,task,job},signal:timer.signal});
+  if(reply.task!==task||reply.job!==job||!reply.result||account.id!==owner)throw Error('Réponse non vérifiée. Aucun changement effectué.');
+  if(kind==='image'){
+   const img=reply.result.image;
+   if(typeof img!=='string'||!img.startsWith('iVBORw0KGgo')||img.length>24000000)throw Error('Image non reçue.');
+   return checkedImage(fromDataURL('data:image/png;base64,'+img),true);
+  }
+  return reply.result;
+ }catch(err){
+  if(timer.signal.aborted&&!signal?.aborted)throw Error('Délai dépassé. Vérifie tes demandes avant de réessayer.');
+  throw err;
+ }finally{clearTimeout(timeout);signal?.removeEventListener('abort',cancel);time=0}
+}
+export async function sourceImage(source,max=1500){
+ const file=source instanceof Blob?source:typeof source==='string'&&source.startsWith('data:image/')?fromDataURL(source):await media(source);
+ for(const size of [max,Math.min(1080,max),768]){
+  const blob=await privateJPEG(await thumbnail(file,size,true));
+  if(blob.size<=2700000)return (await asDataURL(blob)).split(',')[1];
+ }
+ throw Error('Photo trop volumineuse.');
+}
+export async function selectedImages(sources,detail=1360){
+ const images=[];
+ let size=0;
+ for(let i=0;i<sources.length;i++){
+  const img=await sourceImage(sources[i],i?detail:1680);
+  size+=img.length;
+  if(size>11800000)throw Error('Sélection trop lourde. Essaie avec moins de pièces.');
+  images.push(img);
+ }
+ return images;
+}
+const line=(v,n)=>String(v||'').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,n);
+export function summary(i,index=0,uses=0,notes=false){
+ return {ref:'p'+index,name:line(i.name,120),brand:line(i.brand,70),color:line(i.color,64),material:line(i.material,120),
+  fit:line(i.fit,80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
+  uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
+}
+import {counts} from './wardrobe-talk.js';
+export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
+ const {uses}=counts(state);
+ const candidates=[],describe=String(prompt).trim();
+ const usePlans=mode==='compose'||mode==='consult';
+ const proposal=usePlans?suggest(state.items,{...ctx,mood:[ctx.mood,describe].filter(Boolean).join('. '),variant:0,candidates}):null;
+ const inUse=new Set(candidates.flat());
+ const inventory=[...state.items].sort((a,b)=>Number(inUse.has(b.id))-Number(inUse.has(a.id)));
+ if(inventory.length>400)throw Error('Ce conseil accepte jusqu’à 400 pièces. Ta sélection locale reste disponible.');
+ const aliases=new Map(inventory.map((g,i)=>[g.id,'p'+i]));
+ const context={date:ctx.date,day:new Date(ctx.date+'T12:00:00').toLocaleString('fr-FR',{weekday:'long'}),
+   temp:Number.isFinite(ctx.temp)?Math.round(ctx.temp):null,low:Number.isFinite(ctx.min)?Math.round(ctx.min):null,
+   rain:!!ctx.rain,mood:line(ctx.mood,180),event:line(ctx.event,150)};
+ const body={mode,prompt:describe,context,items:inventory.map((g,i)=>summary(g,i,uses.get(g.id)||0,withNotes)),
+  looks:candidates.map(row=>row.map(id=>aliases.get(id)))};
+ return {body,proposal,resolve(result){
+  if(!['answer','clarify','plan','record'].includes(result?.action)||!Array.isArray(result.refs)||!result.answer)throw Error('Conseil incomplet.');
+  const refs=result.refs,ids=refs.map(alias=>inventory[body.items.findIndex(g=>g.ref===alias)]?.id);
+  if(!ids.every(Boolean)||ids.length!==new Set(ids).size||ids.length>16||(!['record','plan'].includes(result.action)===!!ids.length))throw Error('Vérifie les pièces de ce conseil.');
+  if(result.action==='plan'&&!candidates.some(set=>set.length===ids.length&&set.every(id=>ids.includes(id))))throw Error('Cette tenue ne respecte pas tes critères.');
+  if(result.action==='record'&&(!describe||!['record','consult'].includes(mode)))throw Error('Vérifie cette tenue dans le journal.');
+  return {ids,action:result.action,answer:String(result.answer).slice(0,1300),generated:true,date:ctx.date};
+ }};
+}
+export async function identify(source,correction='',signal){
+ const photos=[await sourceImage(source)];
+ return runAI('identify',{photos,prompt:correction},signal);
+}
+export async function regenerate(source,piece,correction='',signal){
+ if(!piece?.name)throw Error('Donne d’abord un nom à la pièce.');
+ const photos=[await sourceImage(source)];
+ return runAI('catalogue',{photos,items:[summary(piece)],prompt:line(correction,380)},signal);
+}
+export async function compareAI(refs,candidate,prompt,signal){
+ const photos=await selectedImages([...refs.slice(0,3),candidate],1340);
+ return runAI('review',{photos,prompt:line(prompt,380)},signal);
+}

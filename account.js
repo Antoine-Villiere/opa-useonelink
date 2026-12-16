@@ -1,17 +1,24 @@
 import { createClient } from './supabase.js';
 import { config } from './public-config.js';
 let api;
-export const account={email:'',google:false,pending:''};
+export const account={id:'',email:'',google:false,pending:''};
 export async function connect(onUpdate){
  if(!config.url||!config.key)return;
  api=createClient(config.url,config.key,{auth:{flowType:'pkce',storageKey:'opa-session-web',detectSessionInUrl:true,persistSession:true}});
+ let ready;
+ const initial=new Promise(r=>{ready=r});
  api.auth.onAuthStateChange((event,session)=>{
+   account.id=session?.user?.id||'';
    account.email=session?.user?.email||'';
    if(account.email)account.pending='';
+   if(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='SIGNED_OUT')ready();
    onUpdate(event);
  });
- const r=await fetch(config.url+'/auth/v1/settings',{headers:{apikey:config.key},cache:'no-store'});
- if(r.ok){const settings=await r.json();account.google=settings.external.google===true;onUpdate('SETTINGS')}
+ if(navigator.onLine)fetch(config.url+'/auth/v1/settings',{headers:{apikey:config.key},cache:'no-store',signal:AbortSignal.timeout(8500)}).then(async r=>{
+   if(!r.ok)return;
+   const settings=await r.json();account.google=settings.external?.google===true;onUpdate('SETTINGS');
+ }).catch(()=>{});
+ await initial;
 }
 export async function auth(type,value){
  if(!api||!navigator.onLine)throw Error('Une connexion internet est nécessaire.');
@@ -29,13 +36,46 @@ export async function auth(type,value){
 }
 
 export async function rpc(action,payload={}){
- if(!api||!account.email)throw Error('Connecte-toi pour gérer tes rappels.');
- if(!navigator.onLine)throw Error('Reviens en ligne pour gérer tes rappels.');
- const {data,error}=await api.rpc(action.startsWith('push:')?'opa_push':'opa_circle',{action:action.replace(/^push:/,''),payload});
+ if(!api||!account.id)throw Error('Connecte-toi pour continuer.');
+ if(!navigator.onLine)throw Error('Cette action sera disponible dès la reconnexion.');
+ const owner=account.id,push=action.startsWith('push:');
+ const {data,error}=await api.rpc(push?'opa_push':'opa_friends',{action:action.replace(/^(push|circle):/,''),payload});
+ if(!account.id||owner!==account.id)throw Error('Compte déconnecté.');
  if(error){
-  if(action.startsWith('push:'))throw Error('Les rappels sont indisponibles. Vérifie ta connexion et réessaie.');
-  const text=error.code==='P0001'||error.code==='42501'?error.message:'Cercle indisponible. Réessaie plus tard.';
-  throw Error(text);
+  const detail=error.code==='P0001'||error.code==='42501';
+  const failure=Error(detail?error.message:push?'Les rappels sont indisponibles. Vérifie ta connexion.':'Ton cercle est indisponible. Réessaie dans un instant.');
+  failure.permanent=detail;
+  throw failure;
  }
  return data;
 }
+
+export async function edge(name,{payload,photo,query,signal,method='POST',binary=false}={}){
+ if(!['opa-media','opa-studio','opa-me'].includes(name))throw Error('Fonction inconnue.');
+ if(!api||!account.id)throw Error('Connecte-toi pour continuer.');
+ if(!navigator.onLine)throw Error('Connexion nécessaire.');
+ const owner=account.id;
+ const {data:{session}}=await api.auth.getSession();
+ if(!session||session.user.id!==owner||owner!==account.id)throw Error('Reconnecte-toi.');
+ const url=new URL(config.url+'/functions/v1/'+name);
+ if(query)url.search=new URLSearchParams(query);
+ const response=await fetch(url,{method,redirect:'error',cache:'no-store',credentials:'omit',
+  headers:{apikey:config.key,Authorization:'Bearer '+session.access_token,...(method==='GET'?{}:{'Content-Type':photo?'image/jpeg':'application/json'})},
+  body:method==='GET'?undefined:photo||JSON.stringify(payload||{}),signal:signal||AbortSignal.timeout(name==='opa-studio'?150000:23000)});
+ if(owner!==account.id)throw Error('Compte déconnecté.');
+ if(!response.ok){
+  const {code}=await response.json().catch(()=>({}));
+  const failure=Error(({login:'Reconnecte-toi pour continuer.',forbidden:'Accès indisponible pour ce compte.',
+    unavailable:'Ce service est indisponible pour le moment.',configuration:'Le service IA n’est pas encore configuré.',
+    not_configured:'Le service IA n’est pas encore activé.',too_many:'Tu as atteint la limite de demandes. Réessaie plus tard.',
+    size:'Le fichier est trop volumineux.',photo:'La photo ne peut pas être utilisée.',not_found:'Cette tenue n’est plus disponible.',
+    stale:'La tenue a changé.',provider:'Le fournisseur IA ne peut pas traiter cette demande pour le moment.',
+    incomplete:'La réponse reste incertaine. Précise la demande ou choisis toi-même les pièces.',
+    invalid:'Vérifie ta demande et réessaie.',fresh:'Reconnecte-toi avant cette action.'})[code]||'Service indisponible. Réessaie plus tard.');
+  failure.permanent=[400,403,404,409,413,422].includes(response.status);
+  failure.code=code;throw failure;
+ }
+ if(binary)return response.blob();
+ return response.json();
+}
+

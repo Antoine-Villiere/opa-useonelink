@@ -1,6 +1,6 @@
 import {clean,esc as e,day,shift,uid} from './local.js';
 import {icon} from './icons.js';
-export function journalEditor({sheet,btn,row,pic,gallery,records,items,find,save}){
+export function journalEditor({sheet,btn,row,pic,gallery,records,items,find,save,friends,versions=()=>[]}){
  let draft,replace='',choice='',q='',saving=false;
  const button=(a,label,html,id='',cls='jr-icon')=>btn('jr-'+a,label,html,cls,id);
  function open(record){
@@ -18,7 +18,12 @@ export function journalEditor({sheet,btn,row,pic,gallery,records,items,find,save
    <div class="jr-pieces">${pieces.map(line).join('')}${row('jr-add','Ajouter une pièce','plus')}</div>
    <label>Occasion<input name="event" maxlength="150" value="${e(draft.event)}" placeholder="Bureau, dîner, balade…"></label>
    <label>Note<textarea name="mood" maxlength="180" rows="2" placeholder="Confort, humeur, à retenir…">${e(draft.mood)}</textarea></label>
+   <div id="jr-privacy">${friends.check(draft,'journal')}</div>
+   ${draft.id?friends.shareButton(records().find(x=>x.id===draft.id)):''}
    <button class="primary" type="submit" ${pieces.length?'':'disabled'}>${icon('check')}Enregistrer</button>
+   ${draft.id&&versions(draft.date).length?`<details><summary>Versions précédentes</summary>
+    ${versions(draft.date).map(h=>row('jr-revision',h.worn?'Ancienne tenue':'Ancienne proposition','clock',h.ids.map(id=>find(id)?.name).filter(Boolean).join(' · '),h.id)).join('')}
+    <p class="fine">Choisis une version pour la revoir avant d’enregistrer.</p></details>`:''}
    ${button('cancel','Annuler','Annuler','','link')}
    </form>`,'journal');
   const form=document.querySelector('#jr-form');
@@ -26,11 +31,14 @@ export function journalEditor({sheet,btn,row,pic,gallery,records,items,find,save
   form.onchange=()=>read(form);
  }
  function read(form){
+  const last=draft.date;
   for(const name of ['date','mood','event'])draft[name]=form.elements[name].value;
+  if(form.elements.sendLook)draft.private=!form.elements.sendLook.checked;
+  if(last!==draft.date)form.querySelector('#jr-privacy').innerHTML=friends.check(draft,'journal');
  }
  function list(){
   const choices=items().filter(i=>!draft.ids.includes(i.id)&&(!choice||choice===i.category)&&
-    clean([i.name,i.brand,i.color,i.notes].join(' ')).includes(clean(q)));
+    clean(q).split(/\s+/).every(t=>clean([i.name,i.brand,i.color,i.size,i.notes,i.material,i.features,i.aliases,i.fit,i.sku].join(' ')).includes(t)));
   return choices.length?gallery(choices,'jr-pick'):'<p class="fine">Aucune autre pièce. Essaie une autre recherche.</p>';
  }
  function chooser(){
@@ -46,11 +54,15 @@ export function journalEditor({sheet,btn,row,pic,gallery,records,items,find,save
   if(form)read(form);
   switch(a){
    case 'jr-cancel':return document.querySelector('dialog[open] [data-a=close]')?.click();
+   case 'jr-revision':{
+    const old=versions(draft.date).find(h=>h.id===id);if(!old)return;
+    draft={...draft,ids:old.ids.slice(),event:old.event,mood:old.mood,private:true};return draw();
+   }
    case 'jr-all':choice=choice?'':find(replace)?.category||'';return chooser();
    case 'jr-back':return draw();
    case 'jr-remove':draft.ids=draft.ids.filter(k=>k!==id);return draw();
    case 'jr-replace':case 'jr-add':
-    replace=id;choice=find(id)?.category||'';q='';return chooser();
+    replace=id;choice='';q='';return chooser();
    case 'jr-pick':
     if(!items().some(i=>i.id===id)||draft.ids.includes(id))return;
     draft.ids=replace?draft.ids.map(k=>k===replace?id:k):[...draft.ids,id];

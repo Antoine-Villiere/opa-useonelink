@@ -5,7 +5,7 @@ dialog.rt-studio[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:11px
 .rt-top h2{font-size:23px;margin-right:auto}
 .rt-top h2:focus{outline:none}
 .rt-studio [hidden],.rt-external :is(.rt-tools,.rt-sliders,.rt-compare,.rt-private,.rt-launch,[data-rt=save]){display:none!important}
-.rt-studio .rt-launch,.rt-provider .rt-import{
+.rt-studio .rt-launch{
  display:flex;align-items:center;gap:9px;min-height:48px;font-size:16px;font-weight:590;
  color:var(--blue);background:var(--ice);padding:10px 15px;border-radius:17px;letter-spacing:-.02em
 }
@@ -14,14 +14,11 @@ dialog.rt-studio[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:11px
 .rt-provider{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 .rt-provider button{min-height:44px}
 .rt-provider .primary{min-height:52px;border-radius:17px;font-size:15px;padding:10px}
-.rt-provider .rt-copy{display:flex;align-items:center;justify-content:space-evenly;gap:8px}
-.rt-provider .rt-copy button,.rt-provider [data-rt=back]{font-size:14px;color:var(--blue);font-weight:560;line-height:1.2}
+.rt-provider [data-rt=back]{font-size:14px;font-weight:560}
 .rt-provider textarea{font-size:16px;background:var(--card);color:var(--ink)}
 .rt-provider [data-rt=back]{color:var(--ink)}
 .rt-provider [data-rt=back] .ico{height:15px}
-.rt-provider .rt-import{justify-content:center}
-.rt-provider:has([data-rt=share][hidden]) .rt-copy{flex-direction:column;gap:0}
-.rt-provider:has([data-rt=share][hidden]) [data-rt=copy]{width:100%;background:var(--ink);color:var(--bg);border-radius:16px;font-size:16px;min-height:48px}
+.rt-provider small{font-size:13px;color:var(--muted)}
 .rt-stage{display:grid;position:relative;width:var(--rt-size);justify-self:center;aspect-ratio:1;border-radius:23px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
 .rt-stage canvas{display:block;width:100%;height:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;outline-offset:-4px}
 .rt-stage canvas:active{cursor:grabbing}
@@ -46,3 +43,14 @@ dialog.rt-studio[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:11px
 @media (max-height:610px){dialog.rt-studio[open]{gap:6px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.rt-studio .rt-launch{min-height:44px}.rt-studio .rt-hint{font-size:13px}.rt-studio .rt-private{font-size:11px}}
 @media (max-width:360px){.rt-tools [data-rt=ai]{font-size:14px;padding:0 6px}.rt-top h2{font-size:21px}}
 @media (prefers-reduced-motion:reduce){.rt-waiting .rt-stage:after{animation:none}.rt-studio[open]{animation:none}}
+
+.toolStatus:not([hidden]){display:grid;gap:9px;background:var(--ice);padding:14px;border-radius:17px;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.toolStatus p{margin:0}
+.toolStatus .check{padding:8px 12px;background:var(--card);border-radius:13px}
+.versions{display:flex;gap:8px;overflow:auto;margin:10px 0;scroll-snap-type:x proximity}
+.versions>.tile{flex:0 0 31%;font-size:12px;scroll-snap-align:start}
+.editTools:has(.retouchBtn){display:flex;flex-wrap:wrap;gap:8px}
+.editTools[hidden],.toolStatus[hidden]{display:none!important}
+.editTools>.retouchBtn{flex:1 1 auto;min-height:42px}
+@media(prefers-reduced-motion:reduce){.rt-waiting .rt-stage:after{animation:none}}
+

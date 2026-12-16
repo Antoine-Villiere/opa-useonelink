@@ -1,0 +1,86 @@
+/* Same garment order in the journal, an invitation preview and the day. */
+.board .composition.arrange,.evening .composition.arrange,.record .composition.mini{
+ grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));grid-auto-flow:row dense
+}
+.composition>.part:nth-child(n){grid-area:auto;min-width:0;min-height:0}
+.record .composition.mini{gap:2px;flex-basis:82px;height:86px}
+.record .mini .art{padding:1px}
+.board:has(.composition),.board:has(.composition .part:nth-child(7)){
+ height:clamp(344px,calc(100svh - 336px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),570px);max-height:none
+}
+.board:has(.composition .part:nth-child(10)){height:auto;min-height:438px}
+.board .composition{padding:10px 2px;gap:6px}
+.board .composition.grid{grid-auto-rows:minmax(76px,1fr)}
+.board .composition.grid:has(.part:nth-child(10)){grid-template-rows:repeat(var(--rows),minmax(76px,1fr))}
+.composition .part{position:relative;isolation:isolate;border-radius:15px}
+.composition .part:active{background:var(--ice)}
+.composition .piece-accessory .art{padding:9%}
+.composition.balanced .piece-accessory .art{padding:4px 10%}
+.dressed{min-height:0;display:grid;align-items:stretch;flex:1;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:10px;padding:13px 0}
+.look-photo{position:relative;isolation:isolate;min-height:0;width:100%;align-self:center;max-height:100%;aspect-ratio:1/1.85;overflow:hidden;border-radius:20px;background:var(--art)}
+.look-photo img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%}
+
+.dressed .part{background:var(--bg);border-radius:15px}
+.dressed .art{padding:10%;filter:drop-shadow(0 4px 3px #1111171f)}
+.dressed .piece-accessory .art{padding:16%}
+.no-photo{display:flex!important;align-items:center;justify-content:center;flex-direction:column;gap:7px;color:var(--muted);height:100%;width:100%;font-size:12px;font-weight:520}
+.no-photo .ico,.thumb .no-photo .ico{position:static;width:25px;height:25px;max-height:55%}
+.mini .no-photo span,.part .no-photo span,.smallArt .no-photo span{display:none}
+.tile strong{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;letter-spacing:-.012em}
+.pickSummary button:not(.circle){align-items:flex-start;gap:1px;flex-direction:column}
+.pickSummary :is(strong,small){line-height:1.35}
+#sheet:has(#optionsGrid) .sheetBody{gap:10px}
+#sheet:has(#optionsGrid) .pickSummary{margin:0 0 5px}
+#sheet:has(#optionsGrid) .search{margin:3px 0 10px}
+#sheet:has(#optionsGrid) .chips{margin:0 0 8px}
+#sheet:has(#optionsGrid) .gallery{gap:14px 12px}
+[data-theme=dark] :is(.tile .thumb,.smallArt,.take #preview,.photo-check .fit-stage,.dressed .part,.starterPiece>div,.fit-line>div,.pickSummary .smallArt){background:#44444a;border-radius:17px}
+[data-theme=dark] .board:not(:has(.dressed))>.composition{border-radius:20px;background:#44444a;padding:9px;margin:12px 0}
+[data-theme=dark] .record .mini{background:#44444a;padding:4px;border-radius:14px}
+[data-theme=dark] .thumb .no-photo{color:#dddde4}
+.sheetHead button:focus:not(:focus-visible){outline:none}
+@media(max-height:700px){
+ .board:has(.composition){padding:9px 11px 11px}
+ .board .boardTop,.board .boardBottom{height:42px}
+ .dressed{padding:7px 0;gap:8px}
+ .board .composition.balanced{gap:3px}
+ .look-photo img{object-fit:contain}
+}
+@media(prefers-reduced-motion:no-preference){
+ .look-photo img{animation:photo-appear .28s ease-out both}
+ .composition .part:nth-child(5) .art{animation-delay:.18s}
+ .composition .part:nth-child(6) .art{animation-delay:.21s}
+ .composition .part:nth-child(n+7) .art{animation-delay:.23s}
+ @keyframes photo-appear{from{opacity:.15;transform:scale(1.03)}}
+}
+
+.plan h3{margin:1.25em 0 .6em}
+.plan form,.plan:is(form){gap:0}
+.plan label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;font-size:15px;font-weight:550;color:var(--ink)}
+.plan label+label{border-top:1px solid var(--line)}
+.plan select{width:auto;max-width:57%;min-width:48%;margin:4px 0;padding-block:9px;min-height:44px}
+.plan button.primary{margin-top:16px}
+.file-pick{position:relative;cursor:pointer}
+.file-pick:focus-within{outline:3px solid var(--blue);outline-offset:3px}
+.composition:is(.grid,.mini):has(.part:nth-child(5))>.part:nth-child(3n+1):last-child{grid-column:2!important}
+.composition:is(.grid,.mini):has(.part:nth-child(3):last-child)>.part:last-child{grid-column:1/-1!important}
+.composition.beside>.part:only-child{grid-column:1/-1!important}
+
+.plan label{position:relative}
+.plan label:has(select)::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-3px);position:absolute;right:17px;pointer-events:none}
+.plan label select{appearance:none;-webkit-appearance:none;background:var(--card);padding:10px 32px 10px 14px;border-radius:14px;color:var(--ink);font:inherit;font-size:16px;line-height:1.35;border:0}
+.plan label select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.dressed .beside{min-width:0;min-height:0;padding:0;gap:5px}
+.dressed .look-photo{max-height:100%}
+
+
+label.scan-qr,#editor label.scan-qr{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;min-height:46px;cursor:pointer;position:relative;color:var(--blue);margin:4px auto;flex-direction:row}
+label.scan-qr:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+label.scan-qr .ico{width:19px;height:19px}
+
+
+.evening .spotlight{min-height:0;overflow:clip}
+.evening .composition.arrange{min-height:0;height:100%}
+.evening .composition.balanced .piece-accessory .art{padding:6% 17%}
+.evening .composition .piece-accessory:not(:last-child) .art{max-height:min(12dvh,110px);max-width:86px}
+@media(max-height:680px){.evening{gap:7px}.eveningNote p{font-size:16px}.eveningDate h2{font-size:clamp(30px,5.6dvh,38px)}}

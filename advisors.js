@@ -1,19 +1,124 @@
 import {icon} from './icons.js';
-const providers=[
- ['ChatGPT','L’accès au forfait dans une app web hébergée nécessite un accord d’OpenAI. OPA! ne dispose pas de cet accès.','https://developers.openai.com/siwc/token-sharing-open-source'],
- ['Claude','La connexion proposée par Anthropic pour les applications tierces passe par une organisation avec facturation. OPA! ne déclenche aucun achat.','https://platform.claude.com/docs/en/manage-claude/oauth-apps/overview'],
- ['Gemini','Le forfait Gemini personnel ne donne pas à OPA! le droit d’appeler le modèle. L’accès développeur passe par un projet Google Cloud avec facturation en Suisse.','https://ai.google.dev/gemini-api/terms#use-restrictions']
-];
-export function advisors({sheet,primary}){
- function open(){
-  sheet('Assistants IA',`<div class="adv">
-   <div class="adv-local"><b>${icon('spark')} Studio photo</b>
-   <p>Ouvre une pièce puis Retouche IA. Tu peux partager sa photo avec ChatGPT et importer le résultat, ou retirer le fond sur ton appareil.</p>
-   ${primary('studioDressing','Ouvrir le dressing','closet')}</div>
-   <h3>Connexions automatiques</h3>
-   ${providers.map(([name,why,url])=>`<details><summary><b>${name}</b><span>Indisponible</span>${icon('next')}</summary><p>${why}</p><a href="${url}" rel="noopener noreferrer" target="_blank">Conditions d’accès</a></details>`).join('')}
-   <p class="fine">Les tenues sont calculées sur ton appareil. Aucune photo n’est partagée automatiquement.</p>
-  </div>`,'advisors');
+import {esc as e,day} from './local.js';
+import {account} from './account.js';
+import {analyse,recordDate} from './wardrobe-talk.js';
+import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js';
+const modes={
+ compose:['Composer','Déjeuner pro, un peu de couleur…','Chercher une tenue'],
+ record:['J’ai porté','Chino beige, pull gris et bottines…','Retrouver mes pièces'],
+ usage:['Bilan','','Voir mon bilan'],gaps:['À compléter','','Analyser le dressing'],
+ consult:['Question','Comment porter un chino beige au bureau ?','Demander à OpenAI']
+};
+export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountView,when}){
+ let result=null,controller=null,question='',mode='compose',remote=false,notes=false;
+ const find=id=>get().items.find(i=>i.id===id);
+ function cancel(){controller?.abort();controller=null;result=null;question='';notes=remote=false}
+ function open(initial='compose'){
+  cancel();mode=initial;render();
  }
- return {open};
+ function access(info){
+  const issue=accessText(info);
+  if(issue)remote=false;
+  return `<span class="adv-status">${icon('spark')} ${issue?'Sur cet appareil':'OpenAI disponible'}</span>
+  ${issue?`<p class="fine">${e(issue)}</p>${!account.id?row('adv-login','Me connecter','me'):btn('adv-check','Vérifier l’accès','Vérifier l’accès','link')}`:
+   `<label class="check"><input type="checkbox" name="remote" ${remote?'checked':''} ${mode==='consult'?'checked disabled':''}> Utiliser OpenAI</label>
+   <div data-data ${remote||mode==='consult'?'':'hidden'}><p class="fine">La demande, les fiches sans photo, la météo, le programme et les nombres de ports sont envoyés à OpenAI via OPA!.</p>
+   <label class="check"><input type="checkbox" name="notes" ${notes?'checked':''}> Inclure mes commentaires</label></div>`}`;
+ }
+ function render(){
+  const online=capabilities(),can=online&&!accessText(online);
+  const m=modes[mode],ctx=context();
+  sheet('Mon styliste',`<form id="adv-form" class="adv">
+   <div class="chips">${Object.entries(modes).filter(([n])=>n!=='consult'||can||n===mode).map(([n,[t]])=>btn('adv-mode',t,e(t),'chip '+(n===mode?'selected':''),n)).join('')}</div>
+   ${m[1]?`<label>${e(when(ctx.date))}<textarea name="prompt" maxlength="1000" rows="3" placeholder="${e(m[1])}" ${mode==='compose'?'':'required'}>${e(question)}</textarea></label>`:''}
+   <div class="adv-access">${access(online)}</div>
+   <button class="primary" type="submit">${e(m[2])}</button>
+   <p class="fine adv-private">${mode==='record'?'Tu valides chaque tenue avant tout changement du journal.':mode==='usage'?'Seules les tenues confirmées sont comptées.':''}</p>
+   <details><summary>Quels comptes puis-je utiliser ?</summary>
+    <p>Le conseil en ligne dépend de l’accès OpenAI de ton compte OPA!. Aucun abonnement ChatGPT, Claude ou Gemini n’est relié ici.</p>
+    <a href="https://developers.openai.com/siwc/token-sharing-open-source" rel="noopener noreferrer" target="_blank">Accès ChatGPT pour les applications</a></details>
+   </form>`,'advisors');
+  const form=document.querySelector('#adv-form');
+  form.onchange=()=>{
+   remote=!!form.elements.remote?.checked;notes=!!form.elements.notes?.checked;
+   const info=form.querySelector('[data-data]');if(info)info.hidden=!remote;
+  };
+  if(!online&&account.id&&navigator.onLine)availability().then(info=>{
+   if(!form.isConnected||!info)return;
+   question=form.elements.prompt?.value||'';
+   if(!accessText(info)){
+    form.querySelector('.adv-access').innerHTML=access(info);
+    if(mode!=='consult')form.querySelector('.chips').insertAdjacentHTML('beforeend',btn('adv-mode','Question','Question','chip','consult'));
+   }else form.querySelector('.adv-access').innerHTML=access(info);
+  });
+ }
+ function brief(i){return [i.name,i.brand,i.color,i.size].filter(Boolean).join(' · ')}
+ function matched(m,n){
+  const ordered=[...m.ids.map(find).filter(Boolean),...get().items.filter(g=>!m.ids.includes(g.id))];
+  return `<label class="adv-match"><span data-photo="${n}" class="smallArt">${m.selected?pic(find(m.selected)):icon('search')}</span>
+   <span>${e(m.phrase)}<select name="piece" data-number="${n}" required>
+   <option value="">${m.ids.length?'À préciser':'Choisir dans le dressing'}</option>
+   ${ordered.map((i,j)=>(m.ids.length&&j===m.ids.length?'<option disabled>──── Tout le dressing ────</option>':'')+
+     `<option value="${e(i.id)}" ${m.selected===i.id?'selected':''}>${e(brief(i))}</option>`).join('')}
+   <option value="!">Ne pas inclure</option></select></span></label>`;
+ }
+ function output(){
+  const r=result,items=r.ids.map(find).filter(Boolean),list=r.matches;
+  const report=r.stats?`<div class="adv-stats">${['Jours','Portées','À découvrir'].map((v,n)=>`<div><strong>${r.stats[n]}</strong>${v}</div>`).join('')}</div>`:'';
+  const mini=i=>`<span class="row"><span class="smallArt">${pic(i)}</span><span>${e(i.name)}<small>${e([i.brand,i.color].filter(Boolean).join(' · '))}</small></span></span>`;
+  sheet(list?'Vérifie les pièces':modes[mode][0],`<form class="adv" id="adv-result">
+   <p class="adv-status">${icon('spark')} ${r.generated?'OpenAI':'Sur cet appareil'} · ${e(when(r.date))}</p>
+   ${report}${r.answer?`<p class="adv-answer">${e(r.answer)}</p>`:''}
+   ${r.samples?.length&&r.stats[0]?'<h3>À redécouvrir</h3>'+r.samples.map(mini).join(''):''}
+   ${list?list.map(matched).join(''):items.map(mini).join('')}
+   ${list||items.length?'<button class="primary" type="submit">Voir et ajuster la tenue</button><p class="fine">Tu pourras ensuite la valider sur l’écran Tenue.</p>':''}
+   ${btn('adv-again','Modifier la demande','Modifier la demande','quiet')}
+   </form>`,'advisors');
+  const form=document.querySelector('#adv-result');
+  form.onchange=({target:el})=>{
+   if(el.name!=='piece')return;
+   const i=find(el.value);
+   form.querySelector('[data-photo="'+el.dataset.number+'"]').innerHTML=i?pic(i):icon('search');
+  };
+ }
+ function action(a,id){
+  if(a==='adv-login')return accountView();
+  if(a==='adv-check')return availability(true).then(()=>{if(document.querySelector('#adv-form')){question=document.querySelector('#adv-form textarea')?.value||'';render()}});
+  if(a==='adv-mode'){
+   if(!Object.hasOwn(modes,id))return;
+   question=mode===id?document.querySelector('#adv-form textarea')?.value||'':'';mode=id;
+   remote=id==='consult'||remote;render();
+  }
+  if(a==='adv-again')render();
+ }
+ async function submit(form){
+  if(form.id==='adv-result'){
+   if(!result)return;
+   const ids=result.matches?new FormData(form).getAll('piece').filter(id=>id!=='!'):result.ids;
+   if(!ids.length||!ids.every(find)||ids.length>16)throw Error('Choisis de 1 à 16 pièces dans ton dressing.');
+   if(new Set(ids).size!==ids.length)throw Error('Une pièce figure déjà dans cette tenue.');
+   return preview({...result,ids});
+  }
+  question=form.elements.prompt?.value.trim()||'';
+  if(!question&&['record','consult'].includes(mode))throw Error('Écris ta demande.');
+  const selected=context().date;
+  const date=['record','consult','compose'].includes(mode)?recordDate(question,selected):selected;
+  const ctx=context(date);
+  if(mode==='consult'||form.elements.remote?.checked){
+   const request=adviserRequest(get(),mode,question,ctx,!!form.elements.notes?.checked);
+   controller=new AbortController();
+   const submit=form.querySelector('[type=submit]'),was=submit.textContent;
+   submit.disabled=true;submit.classList.add('adv-thinking');submit.textContent='Je regarde ton dressing…';
+   try{
+    const reply=await runAI('style',request.body,controller.signal);
+    if(!form.isConnected)return;
+    result=request.resolve(reply);
+   }finally{submit.textContent=was;submit.classList.remove('adv-thinking');submit.disabled=false;controller=null}
+  }else{
+   result=analyse(get(),mode,question,ctx);
+   if(result.matches&&(!result.matches.length||result.matches.length>16))throw Error('Décris 1 à 16 pièces séparées par des virgules.');
+  }
+  output();
+ }
+ return {open,action,submit,cancel};
 }

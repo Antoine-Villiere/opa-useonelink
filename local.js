@@ -24,33 +24,13 @@ export const demo=[
  ['Chemise','top','Blanc','chic']
 ].map(([name,category,color,style],i)=>({name,category,color,style,id:'d'+i,notes:'',brand:'',seasons:[],size:'',image:'',available:true}));
 const newData=()=>({items:[],history:[],trash:[],likes:[],contexts:{},demoHistory:[],demoLikes:[],started:false,theme:'system',format:'opa-1'});
-let db;
-export async function load(){
- db=await new Promise((resolve,reject)=>{
-  const r=indexedDB.open('opa-dressing-v1',1);
-  r.onupgradeneeded=()=>{r.result.createObjectStore('meta');r.result.createObjectStore('pictures')};
-  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
- });
- const tx=db.transaction(['meta','pictures']);
- const get=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
- const state={...newData(),...await get(tx.objectStore('meta').get('profile'))};
- if(state.items.length||state.trash.length){
-  const t=db.transaction('pictures').objectStore('pictures');
-  await Promise.all([...state.items,...state.trash].map(async i=>{if(i.image===true)i.image=(await get(t.get(i.id)))||''}));
- }
- return state;
+import {readProfile,storeProfile} from './vault.js';
+export async function load(scope=''){
+ return {...newData(),...await readProfile(scope)};
 }
-export function persist(state,changes=[]){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(['meta','pictures'],'readwrite');
-  const lite=({image,...item})=>({...item,image:!!image});
-  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
-  for(const i of changes)if(i.image)tx.objectStore('pictures').put(i.image,i.id);
-  tx.objectStore('meta').put({...state,items:state.items.map(lite),trash:state.trash.map(lite)},'profile');
- });
-}
-const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_:.-]{1,160}$/.test(id);
-const stringField=(v,n=1024)=>typeof v==='string'?v.slice(0,n).trim():'';
+export const persist=storeProfile;
+export const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_:.-]{1,160}$/.test(id);
+export const stringField=(v,n=1024)=>typeof v==='string'?v.slice(0,n).trim():'';
 export function readBackup(raw,state){
  const p=JSON.parse(raw);
  if(p.format!=='opa-1'||!Array.isArray(p.items)||p.items.length>5000)throw Error('Choisis une sauvegarde OPA! au format JSON.');
@@ -74,11 +54,11 @@ export function readBackup(raw,state){
   for(const h of r.slice(0,10000)){
    if(!h||!Array.isArray(h.ids)||!/^\d{4}-\d{2}-\d{2}$/.test(h.date)||shift(h.date,0)!==h.date)continue;
    const ids=[...new Set(h.ids.map(id=>aliases.get(id)||id).filter(id=>all.has(id)))];
-   if(ids.length)arr.push({id:uid(),date:h.date,ids,mood:stringField(h.mood,180),event:stringField(h.event,150)});
+   if(ids.length)arr.push({id:uid(),date:h.date,ids,worn:typeof h.worn==='boolean'?h.worn:h.date<=day(),custom:h.custom===true,manualIDs:ids.filter(id=>Array.isArray(h.manualIDs)&&h.manualIDs.includes(id)),occasion:Object.hasOwn(styles,h.occasion)?h.occasion:'',mood:stringField(h.mood,180),event:stringField(h.event,150)});
   }return arr;
  };
- const dedup=(rows,arr)=>{const list=arr.slice();for(const h of rows)if(!list.some(x=>x.date===h.date&&same(x.ids,h.ids)))list.push(h);return list};
- return {items,trouserLimit:trouserLimit(state.trouserLimit??p.trouserLimit),history:dedup(records(p.history),state.history),likes:dedup(records(p.likes),state.likes),skipped:p.items.length-items.length};
+ const dedup=(rows,arr,onePerDay=false)=>{const list=arr.slice();for(const h of rows)if(!list.some(x=>x.date===h.date&&(onePerDay||same(x.ids,h.ids))))list.push(h);return list};
+ return {items,trouserLimit:trouserLimit(state.trouserLimit??p.trouserLimit),history:dedup(records(p.history),state.history,true),likes:dedup(records(p.likes),state.likes),skipped:p.items.length-items.length};
 }
 export const same=(a,b)=>a.length===b.length&&a.every(id=>b.includes(id));
 export async function picture(file){
@@ -92,15 +72,4 @@ export async function picture(file){
   if(out.length<100||out.length>5000000)throw Error();
   return out;
  }catch{throw Error('Photo illisible. Essaie une photo JPEG ou PNG.')}finally{URL.revokeObjectURL(src)}
-}
-export async function weather(date){
- if(!navigator.geolocation)throw Error('Règle la météo manuellement sur cet appareil.');
- const {coords}=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,()=>reject(Error('Position indisponible. Tu peux régler la météo ici.')),{maximumAge:1800000,timeout:9000}));
- const u=new URL('https://api.open-meteo.com/v1/forecast');
- u.search=new URLSearchParams({latitude:coords.latitude.toFixed(2),longitude:coords.longitude.toFixed(2),timezone:'auto',daily:'temperature_2m_max,temperature_2m_min,precipitation_probability_max',forecast_days:'7'});
- const r=await fetch(u,{signal:AbortSignal.timeout(11000)});
- if(!r.ok)throw Error('Météo indisponible. Réessaie plus tard.');
- const {daily:d}=await r.json(),i=d.time.indexOf(date);
- if(i<0||d.temperature_2m_max[i]==null)throw Error('Prévisions disponibles pour les sept prochains jours.');
- return {temp:Math.round(d.temperature_2m_max[i]),rain:d.precipitation_probability_max[i]>=45,min:Math.round(d.temperature_2m_min[i]),stamp:Date.now()};
 }

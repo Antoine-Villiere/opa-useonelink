@@ -1,0 +1,191 @@
+import {esc as e,styles,categories,clean} from './local.js';
+import {thumbnail,media,asDataURL} from './vault.js';
+import {readCode,productCode,sameCode} from './read-code.js';
+import {turntable} from './turntable.js';
+import {accessText,availability,identify} from './intelligence.js';
+
+const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
+export async function signature(file){
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  const canvas=document.createElement('canvas');canvas.width=9;canvas.height=8;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#f5f5f5';ctx.fillRect(0,0,9,8);
+  ctx.drawImage(img,0,0,9,8);
+  const px=ctx.getImageData(0,0,9,8).data;
+  let bits='',avg=[0,0,0];
+  for(let n=0;n<72;n++){
+   const i=n*4;
+   if(n%9!==8)bits+=px[i]+2*px[i+1]+px[i+2]>px[i+4]+2*px[i+5]+px[i+6]?'1':'0';
+   for(let c=0;c<3;c++)avg[c]+=px[i+c]/72;
+  }
+  return [bits,...avg.map(Math.round)].join('.');
+ }catch{return ''}finally{URL.revokeObjectURL(url)}
+}
+export function similar(a,b){
+ if(!a||!b)return false;
+ const [first,...ca]=a.split('.'),[other,...cb]=b.split('.');
+ if(first.length!==64||other.length!==64||ca.length!==3||cb.length!==3||!first.includes('0')||!first.includes('1'))return false;
+ return [...first].reduce((d,c,i)=>d+Number(c!==other[i]),0)<=6&&ca.every((c,i)=>Math.abs(c-cb[i])<=12);
+}
+export function pieceTools({btn,find,items,source,show,edit,retouch}){
+ let controller,lastStudio=false,pendingKey='',scan,view,choice='',proposal='',note='';
+ const form=()=>document.querySelector('#editor');
+ const value=()=>Object.fromEntries(new FormData(form()));
+ const current=()=>find(form()?.dataset.id);
+ const reference=()=>source()||current()?.sourceHash||current()?.imageHash;
+ const setPrompt=(markup='')=>{const box=form()?.querySelector('#toolStatus');if(box){box.hidden=!markup;box.innerHTML=markup}};
+ function controls(i){
+  const hashes=[...new Set([i.sourceHash,...(i.previous||[]).slice().reverse()])].filter(x=>x&&x!==i.imageHash);
+  const review=i.proposal?`<aside class="photo-check">${btn('pt-review','Comparer les deux photos','Vérifier la nouvelle image','retouchBtn')}</aside>`:'';
+  return `<div class="editTools" ${i.image||i.imageHash?'':'hidden'}>
+   ${btn('retouch','Retoucher la photo avec l’IA','Studio photo','retouchBtn')}
+   ${btn('pt-identify','Identifier la pièce','Identifier','retouchBtn')}
+   <button type="button" data-a="undoPhoto" class="link" hidden>Annuler la retouche</button>
+   </div>
+   ${review}
+   <div id="toolStatus" class="toolStatus" role="status" hidden></div>
+   ${hashes.length?`<details id="versions"><summary>Original et versions</summary>
+    <div class="versions">${hashes.map((hash,n)=>btn('pt-version',hash===i.sourceHash?'Reprendre l’original':'Reprendre la version '+(n+1),
+     `<span class="thumb"><img data-asset="${e(hash)}" alt=""></span>${hash===i.sourceHash?'Original':'Version '+(n+Number(hashes[0]!==i.sourceHash))}`,'tile',hash)).join('')}</div>
+    <small>Sélectionne une image pour la prévisualiser. Ta fiche changera uniquement à l’enregistrement.</small></details>`:''}`;
+ }
+ function clear(){controller?.abort();controller=null;pendingKey=proposal=note=choice='';lastStudio=false;scan=null;view?.();view=null}
+ function start(i){clear();lastStudio=!!i.studio;pendingKey=i.fingerprint||'';proposal=i.proposal||'';note=i.photoReview||''}
+ function compare(i){
+  if(!proposal||!i.previous?.includes(proposal))return;
+  view?.();
+  const control=(action,title,label)=>`<button type="button" data-move="${action}" aria-label="${title}">${label}</button>`;
+  const box=form().querySelector('.photo-check');
+  box.innerHTML=`<div class="fit-view">
+    <div class="fit-stage" data-stage tabindex="0" aria-label="Comparer les photos de la pièce"></div>
+    <div class="fit-controls">${control('zoomOut','Dézoomer','−')}${control('reset','Recentrer','100 %')}${control('zoomIn','Zoomer','+')}</div>
+   </div>
+   <div class="switch-photo">${btn('pt-view','Afficher l’image actuelle','Actuelle','chip','before')}${btn('pt-view','Afficher la proposition','Proposition','chip','after')}</div>
+   <p>${e(note)}</p>
+   ${btn('pt-accept','Choisir cette proposition','Choisir la proposition','primary')}
+   ${btn('pt-keep','Garder la photo actuelle','Garder l’actuelle','link')}`;
+  showVersion(i,'after');
+  box.scrollIntoView({block:'start'});
+ }
+ function showVersion(i,which){
+  const box=form().querySelector('.photo-check');
+  if(!box?.querySelector('[data-stage]'))return;
+  view?.();
+  for(const tab of box.querySelectorAll('[data-a="pt-view"]')){
+   tab.classList.toggle('selected',which===tab.dataset.id);
+   tab.setAttribute('aria-pressed',String(which===tab.dataset.id));
+  }
+  view=turntable(box,[{hash:which==='after'?proposal:i.imageHash,angle:0}]);
+ }
+ function endReview(){
+  view?.();view=null;
+  proposal=note='';
+  const box=form()?.querySelector('.photo-check');
+  if(box)box.hidden=true;
+ }
+ async function check(file){
+  const f=form();
+  scan=null;lastStudio=false;setPrompt();pendingKey='';choice='';endReview();
+  const fingerprint=await signature(file);
+  if(!f?.isConnected)return;
+  pendingKey=fingerprint;
+  const other=items().find(i=>i.id!==f.dataset.id&&similar(i.fingerprint,pendingKey));
+  if(other)setPrompt(`<b>Photo proche de ${e(other.name)}</b><p>Vérifie si c’est la même pièce avant de l’ajouter.</p>${btn('pt-existing','Ouvrir la fiche existante','Ouvrir la fiche','quiet',other.id)}${btn('pt-skip','Ce sont deux pièces différentes','Pièces distinctes','quiet')}`);
+ }
+ async function label(input,file){
+  const f=form();input.value='';
+  setPrompt('<span>Lecture de l’étiquette sur cet appareil…</span>');
+  let code;
+  try{code=productCode(await readCode(file))}
+  catch(err){if(f.isConnected)setPrompt(e(err.message||'Étiquette illisible.'));return}
+  if(!f.isConnected)return;
+  if(!code){setPrompt('Aucune référence produit reconnue. Renseigne le champ Référence dans les détails.');return}
+  const other=items().find(i=>i.id!==f.dataset.id&&sameCode(i.sku,code.sku)&&(!code.brand||!i.brand||clean(i.brand)===clean(code.brand)));
+  if(other){setPrompt(`<b>Référence identique · ${e(other.name)}</b><p>Vérifie cette pièce avant de saisir un autre exemplaire.</p>${btn('pt-existing','Ouvrir la pièce','Voir la fiche','retouchBtn',other.id)}`);return}
+  scan=code;
+  const proposal=['sku','brand'].filter(k=>code[k]&&code[k]!==f.elements.namedItem(k).value);
+  if(!proposal.length){setPrompt('Cette étiquette correspond à la référence de la fiche.');return}
+  setPrompt(`<b>Sur l’étiquette</b>${proposal.map(k=>`<label class="check"><input type="checkbox" value="${k}" data-proposed ${!f.elements.namedItem(k).value?'checked':''}><span><small>${k==='sku'?'Référence':'Marque'}</small> ${e(code[k])}</span></label>`).join('')}${btn('pt-apply','Appliquer ma sélection','Appliquer','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
+ }
+ async function process(f){
+  setPrompt('<span>Vérification de l’accès…</span>');
+  const reason=accessText(await availability());
+  if(!f.isConnected)return;
+  if(reason){setPrompt(e(reason)+' Tu peux remplir la fiche à la main.');return}
+  setPrompt(`<b>Identifier avec OpenAI</b><p>Seule la photo source sera transmise. Vérifie ensuite les champs proposés.</p>${btn('pt-read','Analyser la photo','Analyser la photo','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
+ }
+ async function recognise(f){
+  controller=new AbortController();
+  setPrompt('<div class="adv-thinking">Je regarde la coupe, les couleurs et les étiquettes…</div>');
+  try{
+   const info=await identify(reference(),'',controller.signal);
+   if(!f.isConnected)return;
+   if(!info.isPiece){setPrompt('Pièce non identifiable. Essaie une vue dégagée.');return}
+   scan={};let rows='';
+   for(const [key,label] of Object.entries(fields)){
+    const v=String(info[key]||'').trim(),field=f.elements.namedItem(key);
+    if(!field||!v||field.value===v||key==='category'&&!Object.hasOwn(categories,v)||key==='style'&&!Object.hasOwn(styles,v))continue;
+    const title=key==='category'?categories[v]:key==='style'?styles[v]:v;
+    scan[key]=v;
+    const tick=!field.value||key==='category'&&!f.dataset.id&&!field.dataset.touched;
+    rows+=`<label class="check"><input type="checkbox" value="${key}" data-proposed ${tick?'checked':''}><span><small>${label}</small> ${e(title)}</span></label>`;
+   }
+   setPrompt(rows?`<b>Vérifie les suggestions</b>${rows}${btn('pt-apply','Remplir les champs cochés','Appliquer ma sélection','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`:'Les champs identifiés sont déjà renseignés.');
+  }catch(error){if(f.isConnected)setPrompt(e(error.message||'Identification indisponible.'))}
+  finally{controller=null}
+ }
+ async function action(a,id,image,first){
+  const f=form();if(!f)return;
+  const i=current();
+  switch(a){
+   case 'pt-skip':scan=null;return setPrompt();
+   case 'pt-existing':if(find(id))return edit(find(id));return;
+   case 'pt-identify':return process(f);
+   case 'pt-read':return recognise(f);
+   case 'pt-apply':
+    if(!scan)return;
+    for(const box of f.querySelectorAll('[data-proposed]:checked')){
+     const field=f.elements.namedItem(box.value);field.value=scan[box.value];field.dataset.touched='1';
+    }
+    scan=null;return setPrompt('Fiche complétée. Tu peux encore ajuster les détails.');
+   case 'pt-review':if(i)return compare(i);return;
+   case 'pt-view':if(i)return showVersion(i,id);return;
+   case 'pt-keep':
+    if(!i||!proposal)return;
+    show(first);lastStudio=!!i.studio;choice=i.imageHash;endReview();
+    return setPrompt('Image actuelle conservée. Enregistre pour valider.');
+   case 'pt-accept':
+    if(!i||!proposal||!i.previous?.includes(proposal))return;
+    return action('pt-version',proposal,image,first);
+   case 'pt-version':{
+    if(!i||![i.sourceHash,...(i.previous||[])].includes(id))return;
+    const file=await media(id);
+    const data=await asDataURL(['image/heic','image/avif'].includes(file.type)?await thumbnail(file,1800):file);
+    if(f.isConnected){show(data);lastStudio=id===proposal;choice=id;f.querySelector('#versions').open=false;endReview();setPrompt('Aperçu de la version choisie. Enregistre pour valider.')}
+    return;
+   }
+   case 'undoPhoto':
+    lastStudio=source()?false:!!i?.studio;choice='';
+    if(i?.proposal&&!source()){
+     proposal=i.proposal;note=i.photoReview||'';
+     const box=f.querySelector('.photo-check');
+     if(box){box.hidden=false;box.innerHTML=btn('pt-review','Comparer les deux photos','Vérifier la nouvelle image','retouchBtn')}
+    }
+    show(first);return setPrompt();
+   case 'retouch':{
+    if(!image)return;
+    const ref=reference()||first||image;
+    const original=typeof ref==='string'&&!ref.startsWith('data:')?await asDataURL(await thumbnail(await media(ref),1536)):first||image;
+    if(!f.isConnected)return;
+    const details=value();
+    return retouch.open({image,original,reference:ref,piece:{...details,seasons:new FormData(f).getAll('season')},apply:(data,studio)=>{
+     if(f.isConnected){lastStudio=!!studio||lastStudio;choice='';endReview();show(data);setPrompt(studio?'Photo recréée. Vérifie la fidélité avant d’enregistrer.':'Aperçu prêt. Enregistre pour garder ce résultat.')}
+    }});
+   }
+  }
+ }
+ function data(){return {fingerprint:pendingKey,studio:lastStudio,proposal,photoReview:note}}
+ function chosen(){return choice}
+ return {data,chosen,action,controls,clear,start,check,label};
+}

@@ -1,0 +1,359 @@
+import {esc as e,day,uid,same} from './local.js';
+import {icon} from './icons.js';
+import {media,checkedImage,digest,retainStorage,thumbnail} from './vault.js';
+import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js';
+import {outfitSlot} from './stylist.js';
+import {turntable} from './turntable.js';
+const studios={studio:'Studio',inside:'Intérieur',street:'En ville'};
+const hashImage=(hash,alt='')=>`<img data-asset="${e(hash)}" alt="${e(alt)}" decoding="async">`;
+const directions=[0,45,90,135,180,225,270,315,15,30,60,75,105,120,150,165,195,210,240,255,285,300,330,345];
+export function renderInputs(avatar,pieces){
+ if(!avatar?.hash||!pieces.length||pieces.length>12||pieces.some(i=>!i?.imageHash))return null;
+ const ids=pieces.map(g=>g.id);
+ if(new Set(ids).size!==ids.length)return null;
+ const refs=[...new Set([avatar.hash,...(avatar.refs||[])])].slice(0,3);
+ return {ids,anchors:refs.length,sources:[...refs,...pieces.map(g=>g.imageHash)],items:pieces.map((p,n)=>summary(p,n))};
+}
+export function upToDate(record,params){
+ if(!params||!same(record.ids,params.ids)||record.sources.length!==params.sources.length)return false;
+ if(!params.sources.slice(0,params.anchors).every((h,n)=>record.sources[n]===h))return false;
+ return params.ids.every((id,n)=>record.sources[params.anchors+record.ids.indexOf(id)]===params.sources[params.anchors+n]);
+}
+// A layer can only open an independently saved, current render of the exact
+// same clothing minus one or more outer layers. Never reuse a near match.
+export function layerOptions(state,items,root){
+ if(!root||root.origin!=='generated'||!upToDate(root,renderInputs(state.avatar,items)))return [];
+ const levels=[{view:root,label:'Ensemble'}];
+ let lighter=items.filter(p=>outfitSlot(p)!=='outer'&&!(/bonnet|casquette|chapeau|écharpe|gants?|beanie|scarf/i.test(p.name)&&p.category==='accessory'));
+ const add=(list,label)=>{
+  if(!list.length||list.length>=levels.at(-1).view.ids.length||!list.some(p=>['top','dress','knit'].includes(outfitSlot(p))))return;
+  const inputs=renderInputs(state.avatar,list);
+  const hit=state.renders.find(v=>v.origin==='generated'&&v.frames.length&&upToDate(v,inputs));
+  if(hit)levels.push({view:hit,label});
+ };
+ add(lighter,'Intérieur');
+ if(lighter.some(p=>outfitSlot(p)==='knit')){
+  lighter=lighter.filter(p=>outfitSlot(p)!=='knit');
+  add(lighter,lighter.some(p=>/t[ -]?shirt/i.test(p.name))?'T-shirt':lighter.some(p=>/chemise/i.test(p.name))?'Chemise':'Sans pull');
+ }
+ return levels.length>1?levels:[];
+}
+export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,preview}){
+ let layers=[],pieces=[],room='studio',kind='avatar',chosen=null,record=null,viewer=null,controller=null,anchor=null;
+ let editsStarted=false,source=[],candidate=null,prompt='',angle=0,sourcesForReview=[],page=0,urls=[],openedFromLook=false;
+ const ready=()=>document.getElementById('fit');
+ const selected=()=>renderInputs(get().avatar,pieces);
+ function nextPage(){
+  page++;controller?.abort();controller=null;
+  viewer?.();viewer=null;
+  for(const url of urls)URL.revokeObjectURL(url);
+  urls=[];
+ }
+ function reset(){
+  nextPage();editsStarted=false;source=[];layers=[];pieces=[];record=anchor=chosen=candidate=null;
+  prompt='';angle=0;sourcesForReview=[];kind='avatar';room='studio';openedFromLook=false;
+ }
+ function photo(blob,alt){
+  if(typeof blob==='string')return hashImage(blob,alt);
+  const url=URL.createObjectURL(blob);urls.push(url);
+  return `<img src="${url}" alt="${e(alt)}">`;
+ }
+ function present(title,body,cl=''){
+  nextPage();
+  sheet(title,`<div id="fit" class="fit ${cl}">${body()}</div>`,'fit');
+ }
+ function checkOnline(){
+  const current=page;
+  availability().then(status=>{
+   if(current!==page||!ready())return;
+   const issue=accessText(status,'image');
+   for(const node of ready().querySelectorAll('[data-requires]')){
+    const kind=node.dataset.requires;
+    node.hidden=!!accessText(status,kind);
+   }
+   const box=ready().querySelector('[data-access]');
+   if(box){box.textContent=issue;box.hidden=!issue}
+  });
+ }
+ function photoInput(label,id='fit-input',multiple=false){
+  return `<label class="fit-photo">${icon('photo')}<span>${e(label)}</span>
+    <input type="file" accept="image/*" class="visually" id="${id}" ${multiple?'multiple':''}></label>`;
+ }
+ const online=`<p data-access class="fine" role="status">Vérification de l’accès au studio…</p>`;
+ function promptBox(){
+  return `<label>Une précision (facultatif)<textarea id="fit-prompt" maxlength="380" rows="2" placeholder="Logo discret, manches retroussées…">${e(prompt)}</textarea></label>`;
+ }
+ function avatar(){
+  kind='avatar';record=null;
+  const a=get().avatar;
+  if(!a)return references();
+  present('Ma silhouette',()=>`
+   <div class="fit-overview">${hashImage(a.hash,'Ma référence')}<div>
+    <strong>${a.generated?'Avatar':'Ma photo'}</strong><p>${a.partial?'Proportions à vérifier sur une photo en pied.':a.verified?'Référence que tu as choisie.':'Compare la silhouette avec tes photos.'}</p>
+    ${btn('fit-full','Agrandir','Agrandir','quiet')}</div></div>
+   ${openedFromLook?primary('fit-try','Essayer ma tenue','shirt'):''}
+   ${row('fit-references','Mes photos','photo',a.refs.length+' référence'+(a.refs.length>1?'s':''))}
+   ${!a.verified&&!a.partial?row('fit-verify','Je me reconnais','check'):''}
+   ${row('fit-library','Mes essayages','closet',((get().renders||[]).length||'Aucun')+' sur cet appareil')}
+   <p class="fine">Ta silhouette et tes photos restent privées. Le cercle reçoit uniquement les tenues que tu choisis de partager.</p>`);
+ }
+ function references(){
+  kind='avatar';
+  if(!editsStarted){
+   source=(get().avatar?.refs||[]).slice(0,4);
+   editsStarted=true;
+  }
+  present('Mes photos',()=>`
+   <p>Choisis d’abord une photo de toi en pied, de face, les chaussures visibles. Tu peux ajouter trois portraits ou autres angles.</p>
+   ${source.length?`<div class="fit-sources">${source.map((f,n)=>`<div>${photo(f,'Référence '+(n+1))}${btn('fit-unpick','Écarter de la sélection',icon('x'),'circle',String(n))}${n===0?'<small>Référence 1</small>':''}</div>`).join('')}</div>`:''}
+   ${source.length<4?photoInput(source.length?'Ajouter une photo':'Choisir mes photos','fit-input',true):''}
+   ${source.length?`<label class="check"><input type="checkbox" id="fit-body" ${get().avatar&&!get().avatar.partial&&source[0]===get().avatar.refs[0]?'checked':''}> La première photo me montre en entier</label>
+    ${primary('fit-use','Choisir cette référence','check')}
+    <div data-requires="image" hidden>${promptBox()}
+    <p class="fine">La génération envoie ces ${source.length} photo${source.length>1?'s':''} à OpenAI. L’avatar sera à vérifier avant de l’utiliser.</p>
+    ${primary('fit-generate','Créer mon avatar','spark')}</div>${online}`:'<p class="fine">Seules les images que tu sélectionnes sont ouvertes.</p>'}`);
+  if(source.length)checkOnline();
+ }
+ async function change(input){
+  const files=[...input.files];input.value='';
+  const current=page;
+  if(!files.length||!ready())return;
+  if(input.id==='fit-input'){
+   if(files.length+source.length>4)throw Error('Sélectionne jusqu’à quatre photos.');
+   const keys=new Set(await Promise.all(source.map(f=>typeof f==='string'?f:digest(f))));
+   const next=source.slice();
+   for(const file of files){
+    const blob=await checkedImage(file,true);
+    await thumbnail(blob,96);
+    const hash=await digest(blob);
+    if(keys.has(hash))throw Error('Cette photo est déjà sélectionnée.');
+    keys.add(hash);next.push(blob);
+   }
+   if(page===current){source=next;references()}
+  }else if(input.id==='fit-personal'){
+   const file=await checkedImage(files[0],true);
+   await thumbnail(file,96);
+   if(page===current){candidate=file;kind='photo';angle=0;record=null;review()}
+  }
+ }
+ async function saveAvatar(generated){
+  const now=page,assets=new Map(),refs=[];
+  for(const photo of source){
+   const key=typeof photo==='string'?photo:await digest(photo);
+   refs.push(key);if(photo instanceof Blob)assets.set(key,photo);
+  }
+  const hash=generated?await digest(candidate):refs[0];
+  if(generated)assets.set(hash,candidate);
+  if(!hash||now!==page)return;
+  const old=get().avatar;
+  const previous=[...new Set([...(old?.previous||[]),old?.hash,...(old?.refs||[])].filter(k=>k&&hash!==k&&!refs.includes(k)))];
+  const avatar={hash,refs,generated,previous,verified:!generated,partial:false};
+  await update({avatar},assets);retainStorage().catch(()=>{});
+  if(page!==now)return;
+  candidate=null;prompt='';source=[];
+  if(openedFromLook)tryOn();else avatarPage();
+ }
+ function avatarPage(){source=[];editsStarted=false;avatar()}
+ function matching(){
+  const params=selected();
+  return (get().renders||[]).filter(v=>v.origin==='photo'?same(v.ids,pieces.map(i=>i.id)):upToDate(v,params));
+ }
+ function start(ids=[]){
+  reset();pieces=ids.map(find).filter(Boolean);
+  if(!pieces.length)return avatar();
+  openedFromLook=true;
+  const current=matching();
+  if(current.length)return display(current[0]);
+  tryOn();
+ }
+ function tryOn(){
+  kind='fit';candidate=null;record=null;
+  const a=get().avatar,missing=pieces.filter(p=>!p.imageHash);
+  const existing=matching(),params=selected();
+  const alternatives=existing.filter(v=>v.origin!=='photo'&&v.studio===room);
+  present('Essayage',()=>`
+   <div class="fit-line">${pieces.map(i=>`<div>${i.imageHash?hashImage(i.imageHash,i.name):icon('photo')}</div>`).join('')}</div>
+   ${a?`<button data-a="fit-avatar" class="fit-person">${hashImage(a.hash)}<span>Ma silhouette<small>${a.partial?'Proportions à vérifier':'Modifier la référence'}</small></span>${icon('next')}</button>`:
+    `<p>Commence par choisir ta photo en pied.</p>${primary('fit-avatar','Choisir ma silhouette','me')}`}
+   ${missing.length?`<h3>Photos manquantes</h3>${missing.map(p=>row('fit-edit',p.name,'photo','Ajouter une photo',p.id)).join('')}`:''}
+   ${pieces.length>12?'<p>Limite l’essayage à 12 pièces.</p>':''}
+   ${params?`<div class="chips fit-rooms">${Object.entries(studios).map(([k,v])=>btn('fit-room',v,e(v),'chip '+(k===room?'selected':''),k)).join('')}</div>
+    ${alternatives.length?row('fit-open','Revoir le rendu','shirt',studios[room],alternatives[0].id):''}
+    <div data-requires="image" hidden>${promptBox()}
+    <p class="fine">OpenAI recevra ${params.anchors} photo${params.anchors>1?'s':''} de référence et les ${params.ids.length} pièces sélectionnées. Le tombé et la taille restent estimés.</p>${primary('fit-generate','Générer l’essayage','spark')}</div>${online}`:''}
+   ${photoInput('Ajouter ma photo de cette tenue','fit-personal')}
+   ${existing.length?row('fit-library','Mes essayages','closet'):''}`);
+  if(params)checkOnline();
+ }
+ function library(){
+  const data=get().renders||[];
+  present('Mes essayages',()=>data.length?`<div class="fit-library">${data.map(v=>btn('fit-open','Ouvrir l’essayage du '+v.created,hashImage(v.frames[0].hash)+`<span>${v.origin==='photo'?'Ma photo':studios[v.studio]}</span><small>${e(new Date(v.created+'T12:00').toLocaleDateString('fr-FR'))} · ${v.ids.length} pièces</small>`,'fit-card',v.id)).join('')}</div>`:
+   '<p>Les photos et les rendus que tu gardes apparaîtront ici.</p>');
+ }
+
+ function display(v,focus=0,keepLayers=false){
+  if(!keepLayers)layers=v?layerOptions(get(),v.ids.map(find),v):[];
+  const reduced=keepLayers&&v!==layers[0]?.view;
+  const canTry=!!v&&!!preview&&(!openedFromLook||reduced)&&v.ids.every(id=>get().items.some(g=>g.id===id));
+  const group=layers.length?`<div class="fit-layers" role="group" aria-label="Changer les couches">${layers.map(o=>`<button data-a="fit-layer" data-id="${e(o.view.id)}" aria-pressed="${o.view===v}">${e(o.label)}</button>`).join('')}</div>`:'';
+  const full=!v,data=v||{frames:[{hash:get().avatar.hash,angle:0}]};
+  record=v;room=v?.studio||room;
+  angle=focus;
+  const canSpin=data.frames.length>1;
+  const local=v?.origin==='photo';
+  const canAdd=!full&&!local&&openedFromLook&&upToDate(v,selected())&&directions.some(k=>!data.frames.some(f=>f.angle===k));
+  const ctrl=(key,title,html)=>`<button type="button" data-move="${key}" aria-label="${title}">${html}</button>`;
+  present(full?'Ma silhouette':local?'Ma photo':studios[v.studio],()=>`
+   ${group}
+   <div class="fit-view">
+    ${data.frames.length>=6?`<button data-orbit type="button" aria-label="Lancer un tour complet" aria-pressed="false">${icon('repeat')}</button>`:''}
+    <div class="fit-stage" data-stage tabindex="0" aria-label="Pince ou touche deux fois pour agrandir${canSpin?'. Glisse pour tourner.':'.'}"></div>
+    ${canSpin?`<div class="fit-rotate" role="slider" tabindex="0" data-position aria-label="Tourner" aria-valuemin="0" aria-valuemax="${Math.max(...data.frames.map(f=>f.angle))}"></div>`:''}
+    <div class="fit-controls">
+     ${canSpin?ctrl('prev','Vue précédente',icon('prev')):''}
+     ${ctrl('zoomOut','Dézoomer','−')}${ctrl('reset','Recentrer','100 %')}${ctrl('zoomIn','Zoomer','+')}
+     ${canSpin?ctrl('next','Vue suivante',icon('next')):''}
+    </div>
+   </div>
+   <div class="fit-caption">${canSpin?'<span>Glisse pour tourner · '+data.frames.length+' vues</span>':'<span>Pince pour zoomer</span>'}
+    ${btn(full?'fit-avatar':openedFromLook?'fit-try':'fit-library',full?'Référence':openedFromLook?'Autres options':'Retour',full?'Référence':openedFromLook?'Options':'Retour','quiet')}</div>
+   ${(full?get().avatar.partial:data.partial)?'<p class="fine fit-warning">Silhouette provisoire · corps en partie estimé</p>':''}
+   ${canTry?row('fit-preview','Essayer cette sélection','shirt','Aperçu sans modifier le journal'):''}
+   ${canAdd?`<div data-requires="image" hidden>${row('fit-angle','Créer un autre angle','repeat')}</div>`:''}
+   ${!full?`<details><summary>${data.ids.length} pièces</summary><p>${data.ids.map(id=>e(find(id)?.name||'Pièce retirée')).join(' · ')}</p></details>`:''}`,'fit-full');
+  viewer=turntable(ready(),data.frames,{initial:focus,onTurn:f=>angle=f.angle});
+  if(canAdd)checkOnline();
+ }
+ function addAngle(){
+  if(!record||!upToDate(record,selected()))throw Error('Cette tenue a changé.');
+  const remaining=directions.filter(a=>!record.frames.some(f=>f.angle===a));
+  if(!remaining.length)return;
+  kind='fit';angle=remaining[0];prompt='';
+  present('Autre angle',()=>`<div class="fit-overview">${hashImage(record.frames[0].hash)}<p>Un nouveau point de vue sera ajouté à la rotation.</p></div>
+   <label>Angle<select id="fit-angle">${remaining.map(a=>`<option value="${a}">${a}°</option>`).join('')}</select></label>
+   <p class="fine">Pour créer cette vue, OpenAI recevra tes références, la première vue et les pièces de la tenue.</p>
+   ${primary('fit-generate','Créer cette vue','spark')}
+   ${btn('fit-open','Revenir','Revenir','quiet',record.id)}`);
+ }
+ function review(note=''){
+  const isAvatar=kind==='avatar',local=kind==='photo';
+  present(local?'Ma photo':'Vérifier le rendu',()=>`
+   <div class="fit-compare">${local?'':photo(sourcesForReview[0],'Référence')}${photo(candidate,'Nouveau rendu')}</div>
+   ${local?'<p>Cette photo restera associée à la tenue sur ton appareil.</p>':
+    `<p class="fine">Compare la silhouette, les détails et les couleurs. Garde le résultat seulement s’il te convient.</p>
+     ${note?`<p class="fit-note">${e(note)}</p>`:''}
+     <div data-requires="text" hidden>${btn('fit-review','Comparer avec OpenAI','Comparer avec OpenAI','quiet')}<small>Envoie ces images et jusqu’à deux autres références à OpenAI.</small></div>`}
+   ${primary('fit-keep',local?'Garder ma photo':isAvatar?'Utiliser cet avatar':'Garder cette vue','check')}
+   ${local?'':`<div data-requires="image" hidden>${promptBox()}${btn('fit-generate','Corriger avec les mêmes références','Corriger avec OpenAI','quiet')}</div>`}
+   ${btn(isAvatar?'fit-references':'fit-try','Revenir sans garder','Revenir sans garder','link')}`);
+  if(!local)checkOnline();
+ }
+ async function generate(){
+  const isAvatar=kind==='avatar';
+  if(isAvatar&&!candidate&&!ready()?.querySelector('#fit-body')?.checked)throw Error('Choisis une première photo en pied puis confirme-la.');
+  const props=selected();
+  if(isAvatar&&!source.length||!isAvatar&&!props)throw Error('Complète tes références pour continuer.');
+  const part=ready().querySelector('#fit-angle');
+  if(part)angle=Number(part.value);
+  if(!record)angle=0;
+  prompt=ready().querySelector('#fit-prompt')?.value.trim()||'';
+  const current=page;
+  let body,sources;
+  if(isAvatar){
+   sources=source;sourcesForReview=source;
+   body={prompt};
+  }else{
+   let anchors=props.sources.slice(0,props.anchors);
+   if(record)anchors=[anchors[0],record.frames[0].hash,...anchors.slice(1)].slice(0,3);
+   sources=[...anchors,...props.sources.slice(props.anchors)];
+   sourcesForReview=[record?.frames[0]?.hash||anchors[0],...pieces.filter(p=>['top','bottom','outer','dress'].includes(p.category)).map(i=>i.imageHash)].slice(0,3);
+   body={items:props.items,anchors:anchors.length,angle,studio:room,prompt};
+  }
+  await working(isAvatar?'Création de ta silhouette':'Essayage en cours',async signal=>{
+   body.photos=await selectedImages(sources,isAvatar?1480:1080);
+   const rendered=await runAI(kind,body,signal);
+   if(current!==page)return;
+   candidate=rendered;review();
+  });
+ }
+ async function working(label,fn){
+  const box=ready(),request=new AbortController();controller=request;
+  const state=document.createElement('div');state.className='fit-working';state.role='status';
+  state.innerHTML=`<div>${icon('spark')}<strong>${e(label)}</strong><small>Tu peux fermer pour arrêter l’attente.</small></div>`;
+  box.appendChild(state);box.setAttribute('aria-busy','true');
+  box.closest('dialog').scrollTop=0;
+  try{await fn(request.signal)}
+  finally{
+   if(controller===request)controller=null;
+   state.remove();box.removeAttribute('aria-busy');
+  }
+ }
+ async function keep(){
+  if(!candidate)return;
+  if(kind==='avatar')return saveAvatar(true);
+  const params=selected(),local=kind==='photo',current=page;
+  if(!local&&(!params||record&&!upToDate(record,params)))throw Error('La sélection a changé. Reprends ton essayage.');
+  const hash=await digest(candidate),f={angle,hash};
+  if(page!==current)return;
+  const renders=get().renders||[];
+  const sameView=renders.find(r=>same(r.ids,pieces.map(g=>g.id))&&r.frames.some(f=>f.hash===hash));
+  if(sameView){display(sameView,sameView.frames.find(f=>f.hash===hash).angle);return}
+  const addition=record?{...record,frames:[...record.frames,f]}:
+   {id:uid(),ids:pieces.map(p=>p.id),frames:[f],sources:local?[]:params.sources,origin:local?'photo':'generated',
+    studio:room,created:day(),partial:!local&&!!get().avatar?.partial};
+  if(new Set(addition.frames.map(f=>f.angle)).size!==addition.frames.length)throw Error('Cet angle existe déjà.');
+  await update({renders:[addition,...renders.filter(r=>r.id!==addition.id)]},new Map([[hash,candidate]]));
+  if(page!==current)return;
+  candidate=null;retainStorage().catch(()=>{});display(addition,angle);
+ }
+ async function action(a,id){
+  if(a==='fit-input'||a==='fit-personal')return;
+  if(!ready())return;
+  switch(a){
+   case 'fit-avatar':prompt='';candidate=null;return avatarPage();
+   case 'fit-references':candidate=null;return references();
+   case 'fit-unpick':source=source.filter((_,n)=>String(n)!==id);return references();
+   case 'fit-use':
+    if(!ready().querySelector('#fit-body')?.checked)throw Error('Vérifie que la première photo te montre en entier.');
+    return saveAvatar(false);
+   case 'fit-verify':
+    if(!get().avatar||get().avatar.partial)return;
+    await update({avatar:{...get().avatar,verified:true}});return avatarPage();
+   case 'fit-full':return display(null);
+   case 'fit-try':prompt='';return tryOn();
+   case 'fit-room':
+    if(!Object.hasOwn(studios,id))return;
+    prompt=ready().querySelector('#fit-prompt')?.value||'';room=id;return tryOn();
+   case 'fit-edit':if(pieces.some(p=>p.id===id)){reset();return edit(find(id),true)}return;
+   case 'fit-angle':return addAngle();
+   case 'fit-library':return library();
+   case 'fit-layer':{
+    const layer=layers.find(o=>o.view.id===id);
+    if(layer&&layer.view!==record)display(layer.view,0,true);
+    return;
+   }
+   case 'fit-preview':{
+    const ids=record?.ids;
+    if(ids?.length&&preview&&ids.every(id=>get().items.some(g=>g.id===id)))preview(ids.slice());
+    return;
+   }
+   case 'fit-open':{
+    const found=get().renders?.find(v=>v.id===id);
+    if(found){if(!same(found.ids,pieces.map(i=>i.id)))openedFromLook=false;display(found)}
+    return;
+   }
+   case 'fit-generate':return generate();
+   case 'fit-keep':return keep();
+   case 'fit-review':{
+    if(!candidate||!sourcesForReview.length)return;
+    const current=page;
+    return working('Vérification des détails',async signal=>{
+     const result=await compareAI(sourcesForReview,candidate,kind==='avatar'?'Vérifier les proportions et la continuité du portrait.':'Vérifier la silhouette et les pièces visibles.',signal);
+     if(current!==page)return;
+     prompt=result.correction||prompt;review(result.note);
+    });
+   }
+  }
+ }
+ return {start,action,change,reset};
+}

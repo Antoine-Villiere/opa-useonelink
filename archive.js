@@ -1,0 +1,217 @@
+import {categories,styles,seasons,day,shift,validId,stringField as str,readBackup} from './local.js';
+import {readRules,trouserLimit} from './stylist.js';
+import {media,digest,digestPattern,checkedImage} from './vault.js';
+
+// OPA2: header, manifest checksum, manifest size, UTF-8 JSON and original blobs
+// in order. No base64 or object URLs. Every file is verified before a single
+// IDB transaction makes a restoration visible. No session or push credentials.
+const MAX=768*1024*1024,chunk=1024*1024;
+const magic='OPA2\r\n',sealed='OPAE2\n',encoder=new TextEncoder();
+const reject=()=>{throw Error('Sauvegarde incomplète ou endommagée. Ton dressing est intact.')};
+const isDate=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&shift(d,0)===d;
+const isHash=v=>typeof v==='string'&&digestPattern.test(v);
+const bounded=(v,n)=>Array.isArray(v)&&v.length<=n?v:reject();
+const hashes=a=>bounded(a||[],512).map(h=>isHash(h)?h:reject());
+const oneHash=h=>h?(isHash(h)?h:reject()):'';
+const idOf=id=>validId(id)?id:reject();
+export function references(data){
+ const keys=new Set();
+ for(const piece of [...data.items,...data.trash]){
+  for(const k of [piece.imageHash,piece.sourceHash,...(piece.previous||[])])if(k)keys.add(k);
+ }
+ if(data.avatar)for(const k of [data.avatar.hash,...(data.avatar.refs||[]),...(data.avatar.previous||[])])if(k)keys.add(k);
+ for(const render of data.renders||[]){
+  for(const frame of render.frames)keys.add(frame.hash);
+  for(const k of render.sources||[])keys.add(k);
+ }
+ return keys;
+}
+function garment(g){
+ if(!g||!str(g.name,130)||typeof g.category!=='string'||!Object.hasOwn(categories,g.category))reject();
+ const imageHash=oneHash(g.imageHash),previous=hashes(g.previous);
+ const proposal=oneHash(g.proposal);
+ if(proposal&&(!previous.includes(proposal)||proposal===imageHash))reject();
+ if(g.image&&!imageHash)reject();
+ return {id:idOf(g.id),name:str(g.name,130),brand:str(g.brand,100),color:str(g.color,80),
+  size:str(g.size,64),material:str(g.material,256),model:str(g.model,180),fit:str(g.fit,160),sku:str(g.sku,130),
+  fingerprint:str(g.fingerprint,96),features:str(g.features,310),aliases:str(g.aliases,290),category:g.category,imageHash,sourceHash:oneHash(g.sourceHash)||imageHash,image:!!imageHash,
+  previous,studio:g.studio===true,proposal,photoReview:proposal?str(g.photoReview,420):'',
+  style:typeof g.style==='string'&&Object.hasOwn(styles,g.style)?g.style:'',
+  notes:str(g.notes,4000),seasons:bounded(g.seasons||[],4).filter(x=>typeof x==='string'&&Object.hasOwn(seasons,x)),
+  reviewed:g.reviewed===true,askAfter:isDate(g.askAfter)?g.askAfter:'',
+  waterproof:g.waterproof===true,warmth:Number.isInteger(g.warmth)&&g.warmth>=0&&g.warmth<=4?g.warmth:null,
+  wearRules:readRules(g.wearRules),favorite:g.favorite===true,available:g.available!==false};
+}
+export function validateState(raw){
+ const items=bounded(raw.items,5000).map(garment),trash=bounded(raw.trash||[],5000).map(garment);
+ const wardrobe=new Set([...items,...trash].map(i=>i.id));
+ if(wardrobe.size!==items.length+trash.length)reject();
+ function idsOf(ids){
+  const list=bounded(ids,5000);
+  if(!list.length||new Set(list).size!==list.length||!list.every(id=>wardrobe.has(id)))reject();
+  return list;
+ }
+ function records(rows){
+  const seen=new Set();
+  return bounded(rows||[],30000).map(r=>{
+   if(!r||!isDate(r.date)||seen.has(r.id))reject();
+   seen.add(r.id);
+   const ids=idsOf(r.ids);
+   return {id:idOf(r.id),date:r.date,ids,worn:(r.worn??true)===true&&r.date<=day(),custom:r.custom===true,
+    private:r.private===true,manualIDs:bounded(r.manualIDs||[],5000).filter(id=>ids.includes(id)),
+    occasion:typeof r.occasion==='string'&&Object.hasOwn(styles,r.occasion)?r.occasion:'',
+    mood:str(r.mood,180),event:str(r.event,150)};
+  });
+ }
+ const contexts={};
+ for(const [d,c] of Object.entries(raw.contexts||{})){
+  if(!isDate(d)||!c||typeof c!=='object')reject();
+  const temp=v=>Number.isFinite(v)&&v>=-80&&v<=70?v:null;
+  contexts[d]={...(c.manualWeather===true?{manualWeather:true}:{}),temp:temp(c.temp),min:temp(c.min),rain:c.rain===true,stamp:Number.isFinite(c.stamp)?c.stamp:0,
+   ...(typeof c.event==='string'?{event:str(c.event,150)}:{}),...(typeof c.mood==='string'?{mood:str(c.mood,180)}:{})};
+ }
+ const avatar=raw.avatar?{hash:oneHash(raw.avatar.hash),refs:hashes(raw.avatar.refs),previous:hashes(raw.avatar.previous),verified:raw.avatar.verified===true,
+  generated:raw.avatar.generated===true,partial:raw.avatar.partial===true}:null;
+ if(avatar&&!avatar.hash)reject();
+ const renders=bounded(raw.renders||[],5000).map(v=>{
+  const frames=bounded(v.frames,72).map(f=>{
+   if(!isHash(f.hash)||!Number.isInteger(f.angle)||f.angle<0||f.angle>=360)reject();
+   return {angle:f.angle,hash:f.hash};
+  });
+  if(!frames.length||new Set(frames.map(f=>f.angle)).size!==frames.length)reject();
+  return {id:idOf(v.id),ids:idsOf(v.ids),origin:v.origin==='photo'?'photo':'generated',frames,sources:hashes(v.sources),studio:['street','inside','studio'].includes(v.studio)?v.studio:'studio',
+   created:isDate(v.created)?v.created:day(),partial:v.partial===true};
+ });
+ const history=records(raw.history);
+ if(new Set(history.map(r=>r.date)).size!==history.length)reject();
+ const routine=Array.isArray(raw.routine)&&raw.routine.length===7&&raw.routine.every(v=>typeof v==='string'&&Object.hasOwn(styles,v))?raw.routine:undefined;
+ return {items,trash,contexts,history,revisions:records(raw.revisions),routine,likes:records(raw.likes),avatar,renders,
+  theme:['light','dark','system'].includes(raw.theme)?raw.theme:'system',
+  trouserLimit:trouserLimit(raw.trouserLimit),agenda:cleanAgenda(raw.agenda),
+  reminders:typeof raw.reminders==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.reminders)?raw.reminders:'22:00'};
+}
+function cleanAgenda(data){
+ const result={};
+ for(const [k,v] of Object.entries(data||{})){
+  if(isDate(k)&&typeof v==='string')result[k]=str(v,150);
+ }
+ return result;
+}
+export async function backupBlob(state,onprogress=()=>{}){
+ const data=validateState(state),assets=[],files=[];
+ const keys=references(data);
+ for(const hash of keys){
+  const blob=await media(hash);
+  if(await digest(blob)!==hash)reject();
+  files.push(blob);assets.push({hash,mime:blob.type,size:blob.size});
+  onprogress(files.length,keys.size);
+ }
+ const raw=encoder.encode(JSON.stringify({format:'opa-2',data,assets}));
+ if(raw.length>16e6)throw Error('Le catalogue dépasse 16 Mo de métadonnées.');
+ const file=new Blob([magic,await digest(raw),raw.length.toString(16).padStart(8,'0'),raw,...files],{type:'application/octet-stream'});
+ if(file.size>MAX)throw Error('Cette sauvegarde dépasse la capacité de cet appareil.');
+ return file;
+}
+async function aes(password,salt){
+ if(typeof password!=='string'||password.length<10)throw Error('Utilise au moins 10 caractères.');
+ const root=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},root,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+const params=(header,n)=>{const iv=new Uint8Array(12);iv.set(header.subarray(22,30));
+ new DataView(iv.buffer).setUint32(8,n);return {name:'AES-GCM',iv,tagLength:128,additionalData:header}};
+export async function protect(blob,password){
+ if(!blob.size||blob.size>MAX)reject();
+ const head=new Uint8Array(34);head.set(encoder.encode(sealed));
+ crypto.getRandomValues(head.subarray(6,30));
+ new DataView(head.buffer).setUint32(30,blob.size);
+ const key=await aes(password,head.subarray(6,22)),parts=[head];
+ for(let i=0;i*chunk<blob.size;i++){
+  const data=await blob.slice(i*chunk,(i+1)*chunk).arrayBuffer();
+  parts.push(new Blob([await crypto.subtle.encrypt(params(head,i),key,data)]));
+ }
+ return new Blob(parts,{type:'application/octet-stream'});
+}
+async function unlock(blob,password){
+ const head=new Uint8Array(await blob.slice(0,34).arrayBuffer());
+ if(head.length!==34)reject();
+ const size=new DataView(head.buffer).getUint32(30);
+ if(size<78||size>MAX||blob.size!==34+size+16*Math.ceil(size/chunk))reject();
+ const key=await aes(password,head.subarray(6,22)),parts=[];
+ try{
+  for(let i=0;i*chunk<size;i++){
+   const data=await blob.slice(34+i*(chunk+16),34+(i+1)*(chunk+16)).arrayBuffer();
+   parts.push(new Blob([await crypto.subtle.decrypt(params(head,i),key,data)]));
+  }
+ }catch{throw Error('Mot de passe incorrect ou sauvegarde altérée.')}
+ return new Blob(parts);
+}
+export const locked=async file=>(await file.slice(0,6).text())===sealed;
+export async function openBackup(file,state,password,onprogress=()=>{}){
+ if(!file.size||file.size>MAX+100000)throw Error('Taille de sauvegarde non prise en charge.');
+ if(await locked(file))file=await unlock(file,password);
+ const header=await file.slice(0,78).text();
+ if(!header.startsWith(magic)){
+  if(file.size>110e6||!/^\s*\{/.test(header))reject();
+  const legacy=readBackup(await file.text(),state);
+  return {...legacy,assets:new Map(),incoming:{},updates:[]};
+ }
+ const size=parseInt(header.slice(70,78),16);
+ if(!/^[0-9a-f]{72}$/.test(header.slice(6))||!size||size>16e6||78+size>file.size)reject();
+ const json=file.slice(78,78+size);
+ if(await digest(json)!==header.slice(6,70))reject();
+ let manifest;
+ try{manifest=JSON.parse(await json.text())}catch{reject()}
+ if(manifest?.format!=='opa-2'||!manifest.data)reject();
+ const data=validateState(manifest.data),needed=references(data),assets=new Map();
+ let offset=78+size;
+ for(const entry of bounded(manifest.assets,50000)){
+  const {hash,mime,size}=entry;
+  if(!needed.has(hash)||assets.has(hash)||!Number.isInteger(size)||size<=0||size>32e6||offset+size>file.size)reject();
+  const part=file.slice(offset,offset+size,mime);
+  if(await digest(part)!==hash)reject();
+  const blob=await checkedImage(part);
+  if(blob.type!==mime)reject();
+  assets.set(hash,blob);
+  offset+=size;onprogress(assets.size,needed.size);
+ }
+ if(offset!==file.size||assets.size!==needed.size)reject();
+ return mergeBackup(data,state,assets);
+}
+function unionRules(primary,secondary){
+ const rules=readRules(primary);
+ for(const entry of readRules(secondary))if(!rules.some(r=>r.kind===entry.kind&&r.value===entry.value))rules.push(entry);
+ return rules.slice(0,256);
+}
+function mergeBackup(data,state,assets){
+ const inventory=[...state.items,...state.trash],known=new Map(inventory.map(i=>[i.id,i]));
+ const updates=[];
+ const items=data.items.filter(i=>{
+  const old=known.get(i.id);
+  if(!old)return true;
+  const hasProposal=i.proposal&&!old.previous?.includes(i.proposal)&&old.imageHash!==i.proposal;
+  if(i.imageHash&&((!i.proposal&&i.imageHash!==old.imageHash)||hasProposal)&&state.items.includes(old)){
+   const chosen=hasProposal?old.imageHash||i.imageHash:i.imageHash;
+   updates.push({...old,image:true,imageHash:chosen,sourceHash:old.sourceHash||i.sourceHash,
+    photoReview:hasProposal?i.photoReview:'',proposal:hasProposal?i.proposal:'',
+    previous:[...new Set([...(old.previous||[]),old.imageHash,i.imageHash,i.sourceHash,...i.previous].filter(k=>k&&k!==chosen))],
+    studio:chosen===old.imageHash?old.studio:i.studio,model:old.model||i.model,material:old.material||i.material,fit:old.fit||i.fit,
+    sku:old.sku||i.sku,aliases:old.aliases||i.aliases,features:old.features||i.features,
+    wearRules:unionRules(old.wearRules,i.wearRules)});
+  }
+  return false;
+ });
+ const union=(a,b,key)=>{const seen=new Set(a.map(key));return a.concat(b.filter(x=>{const k=key(x);if(seen.has(k))return false;seen.add(k);return true}))};
+ const incoming={trash:union(state.trash,data.trash,x=>x.id).filter(x=>!state.items.some(g=>g.id===x.id)),
+  contexts:{...data.contexts,...state.contexts},agenda:{...data.agenda,...state.agenda},
+  renders:union(state.renders||[],data.renders,x=>x.id),avatar:state.avatar||data.avatar,
+  revisions:union(state.revisions||[],data.revisions,v=>v.id),
+  ...(!inventory.length?{theme:data.theme,reminders:data.reminders,routine:data.routine}:{})};
+ return {items,incoming,assets,updates,skipped:data.items.length-items.length,
+  history:union(state.history,data.history,x=>x.date),likes:union(state.likes,data.likes,x=>[...x.ids].sort().join('|')),
+  trouserLimit:trouserLimit(state.trouserLimit??data.trouserLimit)};
+}
+export function commitState(result,state,includeUpdates=false){
+ const changed=includeUpdates?new Map(result.updates.map(i=>[i.id,i])):new Map();
+ return {...state,...result.incoming,started:true,items:[...result.items,...state.items.map(g=>changed.get(g.id)||g)],
+  history:result.history,likes:result.likes,trouserLimit:result.trouserLimit};
+}

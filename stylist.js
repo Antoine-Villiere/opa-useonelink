@@ -124,7 +124,7 @@ const buttonNeck=/\b((?:trois|3) boutons?|col boutonne|col a boutons?|patte de b
 const knitWords=/\b(pulls?|pull ?overs?|sweats?(?: ?shirts?)?|sweaters?|jumpers?|cardigans?|gilets?|hoodies?|polaires?|fleece|camionneurs?)\b/
 function garmentRole(item){
   const name=clean(item.name)
-  if(item.category==='outerwear')return {category:'outer'}
+  if(item.category==='outerwear'||item.category==='top'&&/^(vestes?|blousons?|doudounes?|manteaux?|blazers?|cabans?)\b/.test(name))return {category:'outer'}
   const category=Object.hasOwn(labels,item.category)?item.category:infer(name).category
   if(!['top','outer','knit'].includes(category))return {category}
   const tee=/\b(t ?shirts?|tee ?shirts?|tees?)\b/.test(name)
@@ -156,13 +156,20 @@ export function weeklyLimit(item,limit) {
 
 // A single ID is counted once per calendar day. Future journal entries reserve
 // their slots, but opening or correcting the target date never counts it twice.
-function usage(history,when,weekday) {
+function usage(history,when,weekday,style,today) {
   const weekStart = when-((weekday+6)%7)*86400000
-  const worn=new Map(), weekly=new Map(), days=new Map()
+  const worn=new Map(), weekly=new Map(), days=new Map(), preferred=new Map(), learnedDays=new Set()
   for (const row of Array.isArray(history) ? history : []) {
     const stamp=dateValue(row?.date)
     if (!Number.isFinite(stamp) || stamp===when || !Array.isArray(row.ids) ||
         stamp<when-28*86400000 || stamp>=weekStart+7*86400000) continue
+    if (row.worn===false && stamp<today) continue
+    if (row.worn===true && stamp<when && row.occasion===style && !learnedDays.has(stamp)) {
+      for(const id of new Set(Array.isArray(row.manualIDs)?row.manualIDs:[])) {
+        if(row.ids.includes(id))preferred.set(id,Math.min(5,(preferred.get(id)||0)+1.8))
+      }
+      learnedDays.add(stamp)
+    }
     if (!days.has(stamp)) days.set(stamp,new Set())
     for (const id of row.ids) days.get(stamp).add(id)
   }
@@ -173,7 +180,7 @@ function usage(history,when,weekday) {
       if (age>0) worn.set(id,Math.min(2,(worn.get(id)||0)+(age===1?1:age<5?0.65:age<=13?0.32:0.15)))
     }
   }
-  return {weekly,worn}
+  return {weekly,worn,preferred}
 }
 
 export function readRules(value) {
@@ -218,13 +225,14 @@ function dayContext(ctx) {
   const wish = signals(ctx.mood), event = signals(ctx.event)
   const primaryEvent = match(styles,event.yes)
   const moodStyle = match(styles,wish.yes)
-  const style = moodStyle || primaryEvent || (weekend ? 'casual' : 'bureau')
+  const usual=ctx.routine?.[(weekday+6)%7]
+  const style = moodStyle || primaryEvent || (Object.hasOwn(formal,usual)?usual:weekend ? 'casual' : 'bureau')
   const known = Number.isFinite(ctx.temp)
   const temp = known ? ctx.temp : {summer:23,spring:16,autumn:13,winter:6}[season]
   const wet = ctx.rain===true
   const low = Number.isFinite(ctx.min) ? Math.min(temp,ctx.min) : temp
-  const {weekly,worn}=usage(ctx.history,when,weekday)
-  return {season,weekend,weekday,style,known,temp,low,wet,worn,weekly,limit:trouserLimit(ctx.trouserLimit),wish,primaryEvent,moodStyle,day:when/86400000,
+  const {weekly,worn,preferred}=usage(ctx.history,when,weekday,style,dateValue(ctx.today))
+  return {season,weekend,weekday,style,known,temp,low,wet,worn,weekly,preferred,limit:trouserLimit(ctx.trouserLimit),wish,primaryEvent,moodStyle,day:when/86400000,
     preview:new Set(Array.isArray(ctx.preview)?ctx.preview:[]),
     wants:tagsIn(wish.yes), bans:tagsIn(wish.no),
     colors:colorTerms(wish.yes), noColors:colorTerms(wish.no)}
@@ -239,12 +247,14 @@ function palette(item) {
   const declared=firstHue(color)
   const hue=declared || firstHue(name) || firstHue(signals(item.notes).yes)
   const shade=declared?color:name
+  const visibleTone=clean(item.features)
+  const charcoal=hue==='gris'&&/\b(tissu|fond) (?:gris )?anthracite\b/.test(visibleTone)
   const shape=garmentRole(item)
   const {category,knit}=shape
   const pants=category==='bottom' && !/\b(jupes?|skirts?|shorts?|bermudas?|leggings?)\b/.test(name)
   let role=0
   if(shape.base==='shirt' && family(hue)==='bleu')role=blueShirt
-  if(pants && (hue==='noir' || hue==='gris' && /\b(anthracite|charbon|charcoal|graphite|marengo|gris (?:tres )?(?:fonce|sombre)|dark gr[ea]y)\b/.test(shade)))role=blackBottom
+  if(pants && (hue==='noir' || hue==='gris' && (charcoal||/\b(anthracite|charbon|charcoal|graphite|marengo|gris (?:tres )?(?:fonce|sombre)|dark gr[ea]y)\b/.test(shade))))role=blackBottom
   if(knit && family(hue)==='blanc')role=whiteKnit
   return {id:item.id,name,hue,role,...shape}
 }
@@ -258,20 +268,21 @@ const ornaments=/\b(motifs?|broderies?|brode[e]?s?|cavaliers?|ours|fleurs?|fleur
 const resort=/\b(vacances?|plage|beach|aloha|hawaienne?s?|tropic(?:al|aux|ale)|cubain[e]?|camp collar|resort|col bowling|col (?:ouvert |a )?revers|col ouvert .*revers|soleils?|ananas|palmes?|bain)\b/
 const sportGear=/\b(sport(?:ive?|if|ifs|ives)?|fitness|running|trail|joggings?|sportswear|training|survetement|musculation|football|basketball|athletic|tracksuit)\b/
 function officeCue(item,p){
-  const words=clean([item.name,item.color,item.modelName,item.material,item.details,signals(item.notes).yes].join(' '))
+  const words=clean([item.name,item.color,item.modelName,item.model,item.material,item.details,item.features,signals(item.notes).yes].join(' '))
     .replace(/\b(?:sans|aucun|pas de|ni|no) (?:logo|motif|texte|inscription|imprime|print|broderie|cordon)s?\b/g,' ')
   const declared=clean(item.color)
   const color=declared&&firstHue(p.name)!==p.hue?declared:declared+' '+p.name
-  const darkShade=dark.has(p.hue)||/\b(anthracite|charbon|charcoal|graphite|marengo|fonce|sombre|foret|sapin|forest|olive|nuit)\b/.test(color)
+  const darkShade=p.role===blackBottom||dark.has(p.hue)||/\b(anthracite|charbon|charcoal|graphite|marengo|fonce|sombre|foret|sapin|forest|olive|nuit)\b/.test(color)
   const lightShade=!darkShade&&(['blanc','écru','bleu ciel','beige','rose'].includes(p.hue)||/\b(clair|pastel|pale|light|gris naturel|perle)\b/.test(color))
   const preferredKnit=p.hue==='bleu marine'||/\b(foret|forest|olive|sapin)\b/.test(color)
   const leather=/\b(cuir|leather)\b/.test(words)
   const dressShoe=/\b(derb(?:y|ies)|mocassins?|richelieus?|loafers?|oxfords?|chelsea|bottines?)\b/.test(p.name)
   const subtle=/\b(petit[e]?|discret[e]?|micro|minuscule)\b/.test(words)&&/\b(ton sur ton|ourlet|tonal)\b/.test(words)
   const decorated=ornaments.test(words)
-  if(graphics.test(words)||sportGear.test(words)||resort.test(words))return
+  const quietTrim=subtle||['accessory','outer','shoes'].includes(p.category)&&!graphics.test(p.name)
+  if(graphics.test(words)&&!quietTrim||sportGear.test(words)||resort.test(words))return
   if(p.base==='tee'){
-    if(decorated)return
+    if(decorated&&!subtle)return
     // Un nom de modèle fantaisie ne suffit pas à établir qu'un tee est uni.
     const rest=p.name.replace(/\b(?:t ?shirts?|tee ?shirts?|tees?|col|rond|v|manches?|courtes?|longues?|coton|bio|jersey|basique|basic|regular|fit|slim|classique|unis?|simple|de|en|a|du|et|le|la|l|coupe|droite?|ajuste|clair|fonce|marine|ciel|nuit|casse)\b/g,' ')
     const unknown=rest.split(' ').filter(w=>w.length>1&&!match(hues,w))
@@ -313,7 +324,11 @@ function officeContrast(others,piece){
 function profile(item, ctx) {
   const notes = signals(item.notes)
   const name = clean(item.name)
-  const words = name+' '+notes.yes
+  const words = [name,notes.yes,clean(item.features),clean(item.fit)].join(' ')
+  const comment=clean(item.notes)
+  const coldOut=ctx.low<=5||ctx.temp<=9
+  if(coldOut&&/\b(?:pas|jamais|eviter|trop leger|trop legere)\b.{0,28}\b(?:froid|hiver|gele|neige)\b/.test(comment))return
+  if(ctx.temp>=22&&/\b(?:pas|jamais|eviter)\b.{0,28}\b(?:quand il fait chaud|chaleur|ete)\b/.test(comment))return
   if(/\b(troue[e]?|dechire[e]?|abime[e]?)\b/.test(words)&&!/\b(repare[e]?|raccommode[e]?)\b/.test(words))return
   const shape=palette(item)
   const {category,hue,knit}=shape
@@ -333,7 +348,7 @@ function profile(item, ctx) {
       /\b(?:ne (?:le |la |les )?porte plus|ne (?:le |la |les )?mets plus|ne plus porter|a ne pas porter$)\b/.test(clean(item.notes))) return
   const only = /\b(uniquement|seulement|exclusivement|que (?:l|en|pour|au))\b/.test(notes.yes)
   if (only && ((prefs.length && !prefs.includes(season)) || (marked && marked!==style))) return
-  const tags = tagsIn(name).filter(t=>(!knit||!['chemise','tshirt','polo'].includes(t))&&!(shape.base==='tee'&&t==='polo'))
+  const tags = tagsIn([name,clean(item.material),clean(item.fit)].join(' ')).filter(t=>(!knit||!['chemise','tshirt','polo'].includes(t))&&!(shape.base==='tee'&&t==='polo'))
   const brand = clean(item.brand)
   const blue = hue?.startsWith('bleu')
   if (ctx.bans.some(k=>tags.includes(k)) || (hue && (ctx.noColors.includes(hue) || blue && ctx.noColors.includes('bleu'))) ||
@@ -342,10 +357,11 @@ function profile(item, ctx) {
   const level = formal[marked || match(styles,clean(item.style))] ??
     (isSport ? 0 : isSmart ? 3 : /\b(chemise|polo|chinos?|mocassins?|bottines?|trench|manteau|robe)\b/.test(name) ? 2 : 1)
   const seasonsHere = prefs.length ? prefs : Array.isArray(item.seasons) ? item.seasons : []
+  const warmth=Number.isInteger(item.warmth)?Math.max(0,Math.min(3,item.warmth)):null
   const weight = heavy.test(notes.yes) && !heavy.test(notes.no) ? 3 : light.test(notes.yes) ? 0 :
-    heavy.test(name) || winterGear.test(name) ? 3 : light.test(name) || /\b(short|bermuda|sandales?|tongs?)\b/.test(name) ? 0 :
+    warmth!==null ? warmth : heavy.test(name) || winterGear.test(name) ? 3 : light.test(name) || /\b(short|bermuda|sandales?|tongs?)\b/.test(name) ? 0 :
     knit || /\b(bottes?|bottines?|jean|boots?)\b/.test(name) ? 2 : 1
-  const shell = waterproof.test(words) && !waterproof.test(notes.no)
+  const shell = (item.waterproof===true||waterproof.test(words)) && !waterproof.test(notes.no)
   const covers = ctx.wants.filter(k=>tags.includes(k))
   if (hue && (ctx.colors.includes(hue) || (blue && ctx.colors.includes('bleu')))) {
     covers.push('color:'+(ctx.colors.includes(hue) ? hue : 'bleu'))
@@ -361,6 +377,17 @@ function profile(item, ctx) {
   if (marked===style) score+=7
   if (/\b(favori|prefere|preferee|adore|souvent)\b/.test(notes.yes)) score+=2
   if (seasonsHere.length) score+=seasonsHere.includes(season) ? (prefs.length?6:2) : (prefs.length?-15:-5)
+  if(coldOut&&category==='bottom'&&(weight===0||/\b(shorts?|bermudas?|lin|linen)\b/.test(name)))return
+  if(ctx.temp<15&&category==='bottom'&&/\b(shorts?|bermudas?)\b/.test(name))return
+  if(ctx.temp>=23&&weight>=3&&['shoes','bottom','dress','outer'].includes(category))return
+  if(category==='outer'&&dressed(ctx)&&/\b(?:surchemise|chemise|overshirt)\b/.test(name))return
+  const shellForCold=category==='outer'&&(item.warmth===4||/\b(doudounes?|parkas?|matelass[eé]e?s?|duvet|manteaux? d hiver|down jackets?|puffer)\b/.test(words))
+  const overshirt=category==='outer'&&/\b(?:surchemise|chemise|overshirt)\b/.test(name)
+  if(category==='outer'&&coldOut&&weight>=3)score+=shellForCold?23:6
+  if(category==='outer'&&ctx.temp>=15&&weight>=3)score-=16
+  if(category==='outer'&&!wet&&coldOut&&weight<=1)score-=27
+  if(category==='bottom'&&ctx.temp>=25&&ctx.style==='casual'&&/\b(short|bermuda)s?\b/.test(name))score+=11
+  if(category==='accessory'&&/\b(montre|watch)\b/.test(name)&&!isSport)score+=8
   if (category!=='accessory') {
     const desired = temp<=6?3:temp<15?2:temp<24?1:0
     score-=Math.abs(weight-desired)*(category==='shoes'||category==='bottom'?2:3)
@@ -373,7 +400,7 @@ function profile(item, ctx) {
   }
   if (category==='accessory') {
     if (!wet && umbrella.test(name)) return
-    if (winterGear.test(name) && temp>12 || sunGear.test(name) && (wet || temp<12)) return
+    if (winterGear.test(name) && (temp>12||ctx.low>7) || sunGear.test(name) && (wet || temp<12)) return
     if (wet && umbrella.test(name)) score+=22
     if (temp<=7 && winterGear.test(name)) score+=9
     if (temp>=23 && sunGear.test(name) && style==='casual') score+=5
@@ -382,8 +409,9 @@ function profile(item, ctx) {
   score-=(ctx.worn.get(item.id)||0)*({top:10,knit:5,bottom:7,dress:9,outer:2,shoes:4,accessory:2}[category])
   if(ctx.preview.has(item.id))score-=({top:8,knit:5,bottom:5,dress:7,outer:2,shoes:2,accessory:1}[category]||0)
   if (constraints.some(r=>r.kind==='less')) score-=5
+  else score+=ctx.preferred.get(item.id)||0
   const avoid=constraints.filter(r=>r.kind==='pair').map(r=>r.value)
-  return {...shape,...office,level,score:score+(office?.bonus||0),covers,weight,shell,isSport,isSmart,avoid,
+  return {...shape,...office,level,score:score+(office?.bonus||0),covers,weight,shell,shellForCold,overshirt,isSport,isSmart,avoid,
     pattern:/\b(imprime|fleurs|raye|carreaux|motif|multicolore)\b/.test(words)}
 }
 
@@ -394,6 +422,7 @@ function compatible(piece,others) {
   const casualBottom=p=>p.category==='bottom'&&/\b(shorts?|bermudas?|cordon|joggings?)\b/.test(p.name)
   if(boots(piece)&&others.some(casualBottom)||casualBottom(piece)&&others.some(boots))return false
   for(const other of others){
+    if(piece.overshirt&&(other.knit||other.base==='shirt')||other.overshirt&&(piece.knit||piece.base==='shirt'))return false
     if(piece.avoid.includes(other.id)||other.avoid.includes(piece.id))return false
     if(piece.category===other.category && (piece.knit||piece.base))return false
     if(piece.knit && other.base && !fitsUnder(other,piece))return false
@@ -428,8 +457,8 @@ function layerTip(pieces){
   const layer=pieces.find(p=>p.knit),top=pieces.find(p=>p.base)
   if(!layer||pieces.some(p=>p.category==='dress'))return ''
   if(!top||!fitsUnder(top,layer))return teeOnly(layer)?
-    'Aucun T-shirt compatible pour ce col. Choisis un autre pull ou vérifie la rotation.':
-    'Aucun T-shirt ni chemise compatible sous ce pull. Vérifie les pièces disponibles.'
+    'Un T-shirt à col rond se glisse facilement sous cette maille.':
+    'Sous cette maille, essaie une chemise claire ou un T-shirt fin.'
   if(layer.neck==='high')return 'Le T-shirt se fait discret sous le pull, sans ajouter un second col.'
   if(layer.neck==='sweat')return 'Un T-shirt sous le sweat, pour pouvoir l’enlever si la journée se radoucit.'
   if(layer.neck==='zip')return top.base==='shirt'?'Laisse le zip entrouvert pour dégager le col de la chemise.':'Laisse le zip entrouvert sur le T-shirt pour une allure décontractée.'
@@ -503,7 +532,7 @@ function officeTip(pieces,c){
   if(visible.hue&&bottom.hue&&contrast)lead=upperFirst(visible)+' contraste avec '+label(bottom)+'.'
   else if(shirt?.lightShade&&layer?.hue&&family(shirt.hue)!==family(layer.hue))lead='Le col clair se détache sur '+label(layer)+'.'
   else if(visible.hue&&bottom.hue&&family(visible.hue)!==family(bottom.hue))lead=upperFirst(visible)+' s’accorde avec '+label(bottom)+'.'
-  else if(layer&&top.base==='tee')lead='Le T-shirt uni reste invisible sous ce col.'
+  else if(layer&&top.base==='tee')lead='La maille laisse le col du T-shirt discret.'
   if(!lead)return ''
   const tail=c.wet?(pieces.some(p=>p.category==='outer'&&p.shell)?'La veste protège de la pluie.':'Garde un parapluie à portée de main.'):
     shoes?.leather&&shoes.hue==='marron'?'Le cuir brun réchauffe l’ensemble.':
@@ -529,7 +558,7 @@ export function outfitTip(items,context={}) {
   if(formalAdvice)return formalAdvice
   const advice=layerTip(pieces)
   if(advice)return advice
-  if(!top&&!pieces.some(p=>p.category==='dress'))return 'Aucun haut compatible. Vérifie les pièces disponibles et la rotation.'
+  if(!top&&!pieces.some(p=>p.category==='dress'))return 'Tu peux encore ajouter un haut dans ton dressing.'
   if(context.rain) {
     if(outer && waterproof.test(outer.name))return 'La veste imperméable te laisse sortir même sous les averses.'
     if(shoes && waterproof.test(shoes.name))return 'Les chaussures imperméables sont le bon choix pour la pluie.'
@@ -636,6 +665,7 @@ export function suggest(items,context={}) {
     if (!piece) continue
     seen.add(piece.id)
     piece.score+=tie(piece.id,c.day)*0.35
+    if(Number.isFinite(context.weights?.[piece.id]))piece.score+=Math.max(0,Math.min(26,context.weights[piece.id]))
     if (Array.isArray(context.keep) && context.keep.includes(item.id)) piece.score+=5
     pools[piece.category].push(piece)
   }
@@ -662,13 +692,21 @@ export function suggest(items,context={}) {
     pools[key]=shortlist
   }
   const asked=key=>pools[key].some(p=>p.covers.some(k=>!k.startsWith('color:')))
-  const shellNeeded=c.temp<14
+  const shellNeeded=c.temp<14||c.low<7
+  if((c.low<=5||c.temp<=9)&&pools.outer.some(p=>p.weight>=3||p.shellForCold)){
+    const insulated=pools.outer.some(p=>p.shellForCold)
+    pools.outer=pools.outer.filter(p=>(insulated?p.shellForCold:p.weight>=3)||c.wet&&p.shell&&c.temp>2)
+  }
   const outer=shellNeeded || asked('outer') || (c.temp<18 && pools.outer.some(p=>p.weight<3)) ||
     (c.wet && pools.outer.some(p=>p.shell && (c.temp<22 || p.weight<=1)))
   if (c.temp>=22 && !asked('outer')) pools.outer=pools.outer.filter(p=>p.weight<=1)
-  const extras=pools.accessory.length>0 &&
-    (asked('accessory') || pools.accessory[0].score>=-3)
-  const categories=[...(outer?['outer']:[]),'shoes',...(extras?['accessory']:[])]
+  // Wrist accessories never displace useful weather protection.
+  pools.watch=pools.accessory.filter(p=>/\b(montres?|watch)\b/.test(p.name))
+  pools.weather=pools.accessory.filter(p=>winterGear.test(p.name)||sunGear.test(p.name)||umbrella.test(p.name))
+  pools.accessory=pools.accessory.filter(p=>!pools.watch.includes(p)&&!pools.weather.includes(p))
+  const extras=['watch','weather','accessory'].filter(k=>pools[k].length&&
+    (asked(k)||k==='weather'&&(c.low<=6||c.temp>=21||c.wet)||pools[k][0].score>=-3))
+  const categories=[...(outer?['outer']:[]),'shoes',...extras]
   const start={pieces:[],coverage:new Set(),score:0,missing:[]}
   function assemble(base) {
     let looks=[start]
@@ -683,7 +721,7 @@ export function suggest(items,context={}) {
           return next
         })
         if(key==='knit')return []
-        return key==='accessory' ? [look] : [{...look,missing:[...look.missing,labels[key==='base'?'top':key]],score:look.score-1000}]
+        return extras.includes(key) ? [look] : [{...look,missing:[...look.missing,labels[key==='base'?'top':key]],score:look.score-1000}]
       }).sort((a,b)=>b.score-a.score)
       // Ne pas écarter la seule base compatible avant l'ajout de la maille.
       if(key!=='bottom'||!base.includes('knit'))looks=looks.slice(0,64)
@@ -710,9 +748,30 @@ export function suggest(items,context={}) {
     else { bases.add(key); options.push(look) }
   }
   options.push(...alternates)
+  if(Array.isArray(context.candidates)){
+    const existing=new Set()
+    for(const set of options){
+      if(context.candidates.length>=18)break
+      if(set.missing.length)continue
+      const ids=set.pieces.map(p=>p.id)
+      const key=JSON.stringify([...ids].sort())
+      if(ids.length&&!existing.has(key)){existing.add(key);context.candidates.push(ids)}
+    }
+  }
   const variant=Number.isSafeInteger(context.variant) ? Math.max(0,context.variant) : 0
   const chosen=options[variant%options.length] || best
   const missing=[...chosen.missing]
   if (c.wet && !chosen.pieces.some(p=>(p.category==='outer' && p.shell) || umbrella.test(p.name))) missing.push('Parapluie')
   return {ids:chosen.pieces.map(p=>p.id),reason:explain(chosen,c),missing}
 }
+
+export function eventStyle(title){
+ const text=signals(String(title||'').slice(0,380)).yes;
+ return match(styles,text)||match(calendarCues,text)||'';
+}
+const calendarCues=rules({
+ chic:'wedding|reception|dinner|anniversary|banquet|vernissage|robes? de soiree|remise de diplomes|opera|black tie',
+ bureau:'board|conseil d administration|visio|team|comite|seminaire|prospect|investisseurs?|dejeuner d affaires|interview|workshop|salon professionnel|pitch',
+ sport:'pilates|badminton|football|padel|marathon|workout|ski|crossfit|natation|escalade',
+ casual:'barbecue|bbq|vacances|pique nique|picnic|tourisme|vacation|week end|sortie famille'
+});
