@@ -1,10 +1,10 @@
-import {esc as e,day,uid,same} from './local.js?opa=046be1f4254727b5';
-import {icon} from './icons.js?opa=046be1f4254727b5';
-import {media,checkedImage,digest,retainStorage,thumbnail} from './vault.js?opa=046be1f4254727b5';
-import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=046be1f4254727b5';
-import {outfitSlot} from './stylist.js?opa=046be1f4254727b5';
-import {switchAvatar} from './silhouettes.js?opa=046be1f4254727b5';
-import {turntable} from './turntable.js?opa=046be1f4254727b5';
+import {esc as e,day,uid,same} from './local.js?opa=6640b3263e0d41c8';
+import {icon} from './icons.js?opa=6640b3263e0d41c8';
+import {media,checkedImage,digest,retainStorage,thumbnail} from './vault.js?opa=6640b3263e0d41c8';
+import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=6640b3263e0d41c8';
+import {outfitSlot} from './stylist.js?opa=6640b3263e0d41c8';
+import {switchAvatar} from './silhouettes.js?opa=6640b3263e0d41c8';
+import {turntable} from './turntable.js?opa=6640b3263e0d41c8';
 const studios={studio:'Studio',inside:'Intérieur',street:'En ville'};
 const hashImage=(hash,alt='')=>`<img data-asset="${e(hash)}" alt="${e(alt)}" decoding="async">`;
 const directions=[0,90,180,270,45,135,225,315,15,30,60,75,105,120,150,165,195,210,240,255,285,300,330,345];
@@ -44,7 +44,7 @@ export function layerOptions(state,items,root){
  }
  return levels.length>1?levels:[];
 }
-export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,preview}){
+export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,preview,chat}){
  let layers=[],pieces=[],room='studio',kind='avatar',chosen=null,record=null,viewer=null,controller=null,anchor=null;
  let filmed=null;
  const projection=new WeakMap();
@@ -100,6 +100,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
     <strong>${a.generated?'Avatar':'Ma photo'}</strong><p>${a.partial?'Proportions à vérifier sur une photo en pied.':a.verified?'Référence que tu as choisie.':'Compare la silhouette avec tes photos.'}</p>
     ${btn('fit-full','Agrandir','Agrandir','quiet')}</div></div>
    ${openedFromLook?primary('fit-try','Essayer ma tenue','shirt'):''}
+   ${chat?.('portrait')||''}
    ${row('fit-references','Mes photos','photo',a.refs.length+' référence'+(a.refs.length>1?'s':''))}
    ${a.versions?.length?row('fit-versions','Versions précédentes','repeat',String(a.versions.length)):''}
    ${!a.verified&&!a.partial?row('fit-verify','Je me reconnais','check'):''}
@@ -160,7 +161,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(generated)assets.set(hash,candidate);
   if(!hash||now!==page)return;
   const old=get().avatar;
-  const avatar=switchAvatar(old,{hash,refs,generated,previous:[],verified:!generated,partial:false});
+  const avatar=switchAvatar(old,{hash,refs,generated,previous:[],verified:!generated,partial:generated&&!!old?.partial&&source[0]===old?.refs?.[0]});
   await update({avatar},assets);retainStorage().catch(()=>{});
   if(page!==now)return;
   candidate=null;prompt='';source=[];
@@ -206,6 +207,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
     ${alternatives.length?row('fit-open','Revoir le rendu','shirt',studios[room],alternatives[0].id):''}
     <div data-requires="image" hidden>${promptBox()}
     <p class="fine">OpenAI recevra ${params.anchors} photo${params.anchors>1?'s':''} de référence et les ${params.ids.length} pièces sélectionnées. Le tombé et la taille restent estimés.</p>${primary('fit-generate','Générer l’essayage','spark')}</div>${online}`:''}
+   ${params&&pieces.length<=10?chat?.('fit')||'':''}
    ${photoInput('Ajouter ma photo de cette tenue','fit-personal')}
    ${row('fit-film-start','Filmer cette tenue à 360°','repeat','Un tour sur toi-même')}
    ${existing.length?row('fit-library','Mes essayages','closet'):''}`);
@@ -225,7 +227,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
  async function scanMovie(file){
   const now=page;
   await working('Préparation des vues',async signal=>{
-   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=046be1f4254727b5');
+   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=6640b3263e0d41c8');
    if(now!==page)return;
    const photos=await captureTurn(file,signal,n=>{
     const status=ready()?.querySelector('.fit-working small');
@@ -318,6 +320,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    <div class="fit-caption">${flip||(canSpin?'<span data-motion aria-live="polite">Glisse pour tourner · '+data.frames.length+' vues</span>':'<span>Pince pour zoomer</span>')}
     ${btn(full?'fit-avatar':openedFromLook?'fit-try':'fit-library',full?'Référence':openedFromLook?'Autres options':'Retour',full?'Référence':openedFromLook?'Options':'Retour','quiet')}</div>
    ${!original&&!head&&(full?get().avatar.partial:data.partial)?'<p class="fine fit-warning">Silhouette provisoire · corps en partie estimé</p>':''}
+   ${!full&&openedFromLook&&v.ids.length<=10&&upToDate(v,selected())?chat?.('fit')||'':''}
    ${canTry?row('fit-preview','Essayer cette sélection','shirt','Aperçu sans modifier le journal'):''}
    ${canAdd?`<div data-requires="image" hidden>${row('fit-angle','Créer un autre angle','repeat')}</div>`:''}
    ${!full?`<details><summary>${data.ids.length} pièces</summary><p>${data.ids.map(id=>e(find(id)?.name||'Pièce retirée')).join(' · ')}</p></details>`:''}`,'fit-full');
@@ -331,7 +334,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    // reconstruction if all four outlines form a usable mesh. No GPU upload.
    const request=new AbortController(),node=ready().querySelector('[data-volume]');
    controller=request;
-   import('./volume.js?opa=046be1f4254727b5').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
+   import('./volume.js?opa=6640b3263e0d41c8').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
     .then(()=>{if(!request.signal.aborted){projection.set(v,true);node.hidden=false}})
     .catch(()=>{if(!request.signal.aborted)projection.set(v,false)})
     .finally(()=>{if(controller===request)controller=null});
@@ -492,5 +495,16 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    }
   }
  }
- return {start,action,change,reset};
+ function fromChat(file,ref,items){
+  const avatar=get()?.avatar;
+  if(!avatar?.hash||!file||ref==='essayage'&&!renderInputs(avatar,items))throw Error('Reprends tes références avant de continuer.');
+  reset();
+  kind=ref==='portrait'?'avatar':'fit';
+  pieces=kind==='fit'?items.slice():[];
+  openedFromLook=kind==='fit';
+  source=avatar.refs?.length?avatar.refs.slice():[avatar.hash];
+  editsStarted=true;candidate=file;sourcesForReview=[avatar.hash,...pieces.map(i=>i.imageHash)].slice(0,3);
+  review('Proposition de ChatGPT. Les volumes et le tombé restent estimés.');
+ }
+ return {start,action,change,reset,fromChat,selection:()=>pieces.map(i=>i.id)};
 }

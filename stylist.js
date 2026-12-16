@@ -224,7 +224,7 @@ function dayContext(ctx) {
   const weekend = weekday===0 || weekday===6
   const wish = signals(ctx.mood), event = signals(ctx.event)
   const primaryEvent = match(styles,event.yes)
-  const moodStyle = match(styles,wish.yes)
+  const moodStyle = Object.hasOwn(formal,ctx.requestedStyle)?ctx.requestedStyle:match(styles,wish.yes)
   const usual=ctx.routine?.[(weekday+6)%7]
   const style = moodStyle || primaryEvent || (Object.hasOwn(formal,usual)?usual:weekend ? 'casual' : 'bureau')
   const known = Number.isFinite(ctx.temp)
@@ -663,6 +663,32 @@ export function officeCoverage(items){
   return {lightTees:count(p=>p.base==='tee'&&pale.has(p.hue)),shirts:count(p=>p.base==='shirt'),
     closed:count(p=>p.knit&&teeOnly(p)),other:count(p=>p.knit&&!teeOnly(p)),
     bottoms:count(p=>p.category==='bottom'),shoes:count(p=>p.category==='shoes')}
+}
+// Reuse the same rules for outside advice. Nothing in this assessment
+// changes the selected IDs, a journal entry or the user's ability to edit it.
+export function assessLook(items,input={}) {
+ const c=dayContext(input),shapes=items.map(palette)
+ const dress=shapes.some(i=>i.category==='dress')
+ const knit=shapes.find(i=>i.knit),top=shapes.find(i=>i.base)
+ const messages=[]
+ if(!dress&&knit&&(!top||!fitsUnder(top,knit)))messages.push(layerTip(shapes))
+ else if(!dress&&!top)messages.push('Choisis un haut pour compléter la tenue.')
+ if(!dress&&!shapes.some(i=>i.category==='bottom'))messages.push('Il manque un bas.')
+ if(!shapes.some(i=>i.category==='shoes'))messages.push('Ajoute tes chaussures.')
+ const outside=items.find(i=>(c.weekly.get(i.id)||0)>=weeklyLimit(i,c.limit))
+ if(outside)messages.push('Rotation atteinte cette semaine pour « '+outside.name+' ».')
+ const ids=new Set(items.map(i=>i.id))
+ if(items.some(i=>readRules(i.wearRules).some(r=>matchingRule(r,c)||r.kind==='pair'&&ids.has(r.value))))
+  messages.push('Une de tes préférences écarte cette association.')
+ if(veto(shapes))messages.push('Avec la chemise bleue et la maille blanche, préfère un pantalon beige au bas sombre.')
+ else if(dressed(c)&&!dress){
+  const office=items.map((i,n)=>officeCue(i,shapes[n]))
+  if(office.some(o=>!o)||!officeMatch(office.map((o,n)=>({...shapes[n],...o}))))
+   messages.push('Pour le bureau, vérifie le col, les motifs et le contraste des pièces.')
+ }
+ const blocked=items.find(i=>!profile(i,c))
+ if(!messages.length&&blocked)messages.push('Vérifie si « '+blocked.name+' » convient à la météo et à ton programme.')
+ return messages
 }
 // Discouraged combinations remain available through the manual picker.
 export function selectionLimit(items,context={}) {

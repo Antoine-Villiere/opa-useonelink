@@ -1,0 +1,94 @@
+/* ChatGPT lives on the same paper and baseline as the dressing. */
+[data-chat-slot][hidden],[data-chat-entry]:empty,.chatRoom [hidden]{display:none!important}
+.aiSetup:has(.chatCard){gap:14px}
+.aiSetup:has(.chatCard) .aiJewel{display:none}
+.aiSetup:has(.chatCard) .aiBody{gap:12px}
+.chatCard,.chatRoom,.chatRoom form,.chatChoices,.chatPieces,.chatCard>div{min-width:0}
+.chatCard,.chatRoom,.chatRoom form{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+.chatCard{background:var(--card);padding:17px 18px 14px;box-shadow:var(--shadow);border-radius:24px;text-align:left;gap:12px}
+.chatTitle,.chatKicker,.chatLinks,.chatRoom a,.chatOptions,.chatPiece,.chatRoom .chatUpload,.chatRoom .chatPicker summary{display:flex;align-items:center;gap:10px}
+.chatTitle>.ico,.chatKicker>.ico,.chatUpload .ico{color:var(--blue);width:22px;height:22px;flex:none}
+.chatTitle strong{font-size:18px;font-weight:680;letter-spacing:-.024em}
+.chatTitle small,.chatKicker{color:var(--blue);font-weight:600;font-size:13px;line-height:1.3}
+.chatTitle small{margin-left:auto;background:var(--ice);padding:6px 10px;border-radius:99px;text-align:center}
+.chatCard p,.chatRoom p{margin:0;color:var(--muted);font-size:15px;line-height:1.43;text-wrap:pretty}
+.chatCard>.link{justify-self:center;min-height:40px;margin-top:-6px}
+.chatCard a,.chatRoom a{display:flex;text-decoration:none;justify-content:center;align-items:center;gap:7px}
+.chatLinks{flex-wrap:wrap;justify-content:space-evenly;gap:6px 16px}
+.chatLinks .link,.chatRoom a.link,[data-added] .link{font-size:14px;min-height:44px}
+.chatRoom>h3{margin:0;font-size:27px;text-transform:none;letter-spacing:-.04em;font-weight:680;color:var(--ink)}
+.chatRoom .chatAdvice{color:var(--ink);font-weight:530;font-size:19px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.chatRoom details,.chatChoices,.chatPieces{padding:0 15px;background:var(--card);border-radius:19px;min-width:0}
+.chatRoom details{margin:0}
+.chatRoom details summary{min-height:50px;padding:14px 0;cursor:pointer;font-weight:575;font-size:15px}
+.chatRoom details[open] summary{margin-bottom:4px}
+.chatRoom details .chatChoices{padding:0}
+.chatRoom .check,.chatRoom .chatUpload,.chatPiece{padding:12px 0;min-height:52px;margin:0;font-size:15px;font-weight:540;text-align:left;line-height:1.3}
+.chatRoom .chatUpload{cursor:pointer;position:relative}
+.chatRoom .check input,.chatPiece input{width:21px;height:21px;accent-color:var(--blue);flex:none;margin:0}
+.chatRoom small,.chatRoom .check small,.chatPiece small{display:block;color:var(--muted);font-size:13px;line-height:1.38;font-weight:430;overflow-wrap:anywhere}
+.chatRoom>small,.chatRoom form>small{text-align:center;text-wrap:pretty}
+.chatRoom .check small,.chatPiece small{margin-top:3px}
+.chatChoices>*+*,.chatPiece+.chatPiece{border-top:1px solid var(--line)}
+.chatRecap{font-size:14px;color:var(--blue);text-align:center;font-weight:530;text-wrap:balance;margin:1px 0 -4px}
+.chatRecap.chatIssue{color:var(--muted);font-weight:425}
+.chatRoom textarea{margin-top:6px;resize:vertical;min-height:82px}
+.chatRoom .chatPicker summary{padding:10px 0;min-height:61px;gap:8px;list-style:none}
+.chatRoom .chatPicker summary::-webkit-details-marker{display:none}
+.chatRoom .chatPicker summary:after{content:"";width:8px;height:8px;border-bottom:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 2px}
+.chatRoom .chatPicker[open] summary:after{transform:rotate(225deg);margin-top:4px}
+.chatPicker [data-strip]{display:flex;margin-left:auto}
+.chatPicker [data-strip]>span{width:34px;height:39px;display:grid;place-items:center;overflow:hidden;border-radius:9px;background:var(--art);border:2px solid var(--card)}
+.chatPicker [data-strip]>span+span{margin-left:-7px}
+.chatPicker [data-strip] img,.chatPicker [data-strip] .no-photo{width:100%;height:35px;object-fit:contain}
+.chatPicker [data-strip] .no-photo span{display:none}
+.chatRoom .chatSearch{display:block;margin:0}
+.chatRoom .chatSearch input{background:var(--art);margin:0;width:100%;font-size:16px}
+.chatRoom .chatOptions{gap:5px;flex-wrap:wrap;margin:9px 0}
+.chatRoom .chip{padding:8px 11px;min-height:40px;background:var(--ice);color:var(--blue);font-size:13px}
+.chatRoom [data-pick]{max-height:min(42dvh,358px);overflow-y:auto;overscroll-behavior-y:contain}
+.chatRoom [data-pick]>p{padding:14px 0}
+.chatRoom [data-pick] .link{width:100%;min-height:52px}
+.chatPiece .smallArt{flex:0 0 45px;height:50px}
+.chatPiece>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.chatPiece:has(input:checked){color:var(--blue)}
+.chatRoom label.chatPiece{cursor:pointer}
+.chatComparison{display:flex;align-items:center;gap:10px}
+.chatComparison img{flex:1;min-width:0;width:45%;height:36dvh;border-radius:18px;object-fit:contain;background:var(--card)}
+.chatKicker{padding:6px 0}
+.chatKicker+.chatAdvice{margin-top:-7px}
+.chatWait{display:flex;align-items:center;gap:12px;padding:15px;background:var(--card);border-radius:18px}
+.chatWait:before{content:"";border-radius:50%;width:10px;height:10px;background:var(--blue);box-shadow:0 0 0 5px var(--ice);flex:none}
+.chatWorking{position:relative;overflow:hidden}
+.chatWorking:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#8887,transparent)}
+body.modal #chat-arrival{display:none}
+#chat-arrival{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));z-index:31;display:flex;align-items:center;left:50%;max-width:min(94vw,460px);width:max-content;transform:translateX(-50%);background:var(--ink);border-radius:24px;box-shadow:0 4px 22px #15152733;overflow:hidden}
+#chat-arrival .chatHide{width:48px;min-height:48px;display:grid;place-items:center;color:var(--card);flex:none}
+#chat-arrival .chatHide .ico{width:18px;height:18px}
+#chat-arrival .chatJump{box-shadow:none;border-radius:0;padding-right:4px}
+.chatJump{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:51px;border-radius:24px;color:var(--card);background:var(--ink);box-shadow:0 4px 22px #15152733;padding:11px 17px;font-size:15px;font-weight:580;line-height:1.2}
+.chatJump .ico{flex:none;width:19px;height:19px}
+.chatChange{outline:2px solid var(--blue)}
+[data-chat-entry]:not(:empty){margin:12px 0}
+[data-chat-entry] .secondary,.chatRoom .secondary{display:flex;gap:9px;align-items:center;justify-content:center;color:var(--blue);background:var(--ice);width:100%;min-height:50px;border-radius:16px;font-weight:615}
+[data-chat-entry] .secondary .ico{width:21px;height:21px}
+.chatRoom :focus-visible,.chatCard :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ .chatCard,.chatRoom,.chatJump{animation:chatEnter .26s cubic-bezier(.2,.8,.3,1) both}
+ @keyframes chatEnter{from{opacity:0;translate:0 7px}}
+ .chatWait:before{animation:chatGlow 2.4s ease-in-out infinite}
+ @keyframes chatGlow{50%{opacity:.5;box-shadow:0 0 0 8px var(--ice)}}
+ .chatWorking:after{animation:chatSlide 1.5s ease-in-out infinite}
+ @keyframes chatSlide{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+}
+@media(max-width:355px){
+ .chatCard{padding:15px 14px 12px}.chatTitle{gap:6px}.chatTitle small{font-size:12px}
+ .chatPicker [data-strip]>span:nth-child(n+4){display:none}
+}
+.chatCaution{background:var(--ice);padding:15px;border-radius:17px}
+.chatCaution strong{color:var(--blue)}
+.chatCaution p{margin:5px 0 0;color:var(--ink);font-size:14px}
+/* Avoid displaying an unrelated API entitlement as the state of ChatGPT. */
+.aiSetup:has(.chatCard) .aiOnline:has([data-access="disabled"],[data-access="denied"]){display:none}
+.chatRoom .chatPicker [data-strip] span{flex:none}
+.chatRoom [data-target]{overflow-wrap:anywhere}

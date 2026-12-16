@@ -1,8 +1,8 @@
 // WebMCP is optional. The browser can discover help, but receives no wardrobe
 // data before a local, time-limited opt-in. No provider credential lives here.
-import {day,shift,clean} from './local.js?opa=046be1f4254727b5';
-import {analyse,recordDate,composeLook} from './wardrobe-talk.js?opa=046be1f4254727b5';
-import {outfitSlot,outfitTip} from './stylist.js?opa=046be1f4254727b5';
+import {day,shift,clean} from './local.js?opa=6640b3263e0d41c8';
+import {analyse,recordDate,composeLook} from './wardrobe-talk.js?opa=6640b3263e0d41c8';
+import {outfitSlot,outfitTip} from './stylist.js?opa=6640b3263e0d41c8';
 
 const lifetime=20*60*1000;
 const object=(properties={},required=[])=>({type:'object',properties,required,additionalProperties:false});
@@ -33,7 +33,7 @@ export function siteTools({get,identity,context,review,fit,available,free,notify
   if(!ready||!available())return '';
   return grant?
    '<button type="button" class="quiet" data-a="site-stop">Déconnecter l’assistant du navigateur</button>':
-   `<details class="site-open"><summary>Utiliser ChatGPT ou l’assistant du navigateur</summary>
+   `<details class="site-open"><summary>Assistant de ce navigateur</summary>
    <p>Pendant 20 minutes, l’assistant de cet onglet pourra lire les noms, marques et couleurs des pièces, les suggestions et un bilan des ports. Tes photos, notes et rendez-vous restent ici.</p>
    <p>Tu gardes la main sur chaque enregistrement et chaque envoi.</p>
    <button type="button" class="quiet" data-a="site-start">Autoriser pendant 20 min</button></details>`;

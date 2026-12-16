@@ -1,36 +1,37 @@
-import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=046be1f4254727b5';
-import {composeLook} from './wardrobe-talk.js?opa=046be1f4254727b5';
-import {forecast,due,followDate} from './weather.js?opa=046be1f4254727b5';
-import {program,occasion} from './programme.js?opa=046be1f4254727b5';
-import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=046be1f4254727b5';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=046be1f4254727b5';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=046be1f4254727b5';
-import {icon as ic} from './icons.js?opa=046be1f4254727b5';
-import {garment} from './illustrations.js?opa=046be1f4254727b5';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=046be1f4254727b5';
-import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=046be1f4254727b5';
-import {community} from './circle.js?opa=046be1f4254727b5';
-import {advisors} from './advisors.js?opa=046be1f4254727b5';
-import {siteTools} from './site-tools.js?opa=046be1f4254727b5';
-import {ticketImport,ticketButton} from './receipts.js?opa=046be1f4254727b5';
-import {journalEditor} from './journal.js?opa=046be1f4254727b5';
-import {fitting} from './fitting.js?opa=046be1f4254727b5';
-import {composition,previewFor} from './arrangement.js?opa=046be1f4254727b5';
-import {pieceTools} from './piece-tools.js?opa=046be1f4254727b5';
-import {retouch} from './retouch.js?opa=046be1f4254727b5';
-import {reminders} from './push.js?opa=046be1f4254727b5';
-import {welcome,tourLength} from './welcome.js?opa=046be1f4254727b5';
-import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=046be1f4254727b5';
-import {availability} from './intelligence.js?opa=046be1f4254727b5';
-import {auth,account,connect,rpc} from './account.js?opa=046be1f4254727b5';
-import {privacyPanel} from './privacy.js?opa=046be1f4254727b5';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=6640b3263e0d41c8';
+import {composeLook} from './wardrobe-talk.js?opa=6640b3263e0d41c8';
+import {forecast,due,followDate} from './weather.js?opa=6640b3263e0d41c8';
+import {program,occasion} from './programme.js?opa=6640b3263e0d41c8';
+import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=6640b3263e0d41c8';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=6640b3263e0d41c8';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=6640b3263e0d41c8';
+import {icon as ic} from './icons.js?opa=6640b3263e0d41c8';
+import {garment} from './illustrations.js?opa=6640b3263e0d41c8';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=6640b3263e0d41c8';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=6640b3263e0d41c8';
+import {community} from './circle.js?opa=6640b3263e0d41c8';
+import {advisors} from './advisors.js?opa=6640b3263e0d41c8';
+import {siteTools} from './site-tools.js?opa=6640b3263e0d41c8';
+import {ticketImport,ticketButton} from './receipts.js?opa=6640b3263e0d41c8';
+import {journalEditor} from './journal.js?opa=6640b3263e0d41c8';
+import {fitting} from './fitting.js?opa=6640b3263e0d41c8';
+import {composition,previewFor} from './arrangement.js?opa=6640b3263e0d41c8';
+import {pieceTools} from './piece-tools.js?opa=6640b3263e0d41c8';
+import {retouch} from './retouch.js?opa=6640b3263e0d41c8';
+import {reminders} from './push.js?opa=6640b3263e0d41c8';
+import {welcome,tourLength} from './welcome.js?opa=6640b3263e0d41c8';
+import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=6640b3263e0d41c8';
+import {availability} from './intelligence.js?opa=6640b3263e0d41c8';
+import {auth,account,connect,rpc} from './account.js?opa=6640b3263e0d41c8';
+import {privacyPanel} from './privacy.js?opa=6640b3263e0d41c8';
+import {chatLink} from './chat-link.js?opa=6640b3263e0d41c8';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=046be1f4254727b5';
-import {readCloset} from './relecture.js?opa=046be1f4254727b5';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=046be1f4254727b5';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=6640b3263e0d41c8';
+import {readCloset} from './relecture.js?opa=6640b3263e0d41c8';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=6640b3263e0d41c8';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 let preparing=null;
@@ -82,7 +83,7 @@ function close(){
  if((currentSheet==='private'&&privacy.busy()||currentSheet==='many'&&photos.writing()||currentSheet==='reread'&&reread.writing())&&scope!==null)return;
  preparing?.abort();preparing=null;
  afterSetup=null;
- reread.clear();photos.clear();tickets.clear();studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
+ chat.resetView();reread.clear();photos.clear();tickets.clear();studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
  pendingSource=null;pendingPic='';originalPic='';incoming=null;importFile=null;download=null;currentSheet='';
  dialog.close();dialog.innerHTML='';dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
  document.body.classList.remove('modal');
@@ -185,6 +186,7 @@ let assistantCheck=0;
 async function checkAssistant(box,force=true){
  const user=scope;
  if(!box?.isConnected||user===null||preparing)return;
+ if(user)chat.panel(force);
  const ticket=++assistantCheck,body=box.querySelector('.aiBody');
  const current=()=>ticket===assistantCheck&&box.isConnected&&user===scope&&user===(account.id||'')&&!preparing;
  const request=availability(force);
@@ -193,7 +195,7 @@ async function checkAssistant(box,force=true){
  const display=status=>{
   const expanded=[...body.querySelectorAll('details[open]')].map(x=>x.className);
   const focused=body.contains(document.activeElement)?document.activeElement.dataset.a:null;
-  body.innerHTML=assistantPanel({status,btn,primary,ios:appleMobile(navigator),mode:s.assistantMode,automatic:s.autoIdentify===true,inline:app.contains(box),count:s.items.length,installed});
+  body.innerHTML=assistantPanel({status,btn,primary,mode:s.assistantMode,automatic:s.autoIdentify===true,inline:app.contains(box),count:s.items.length,installed});
   for(const details of body.querySelectorAll('details'))if(expanded.includes(details.className))details.open=true;
   if(focused)[...body.querySelectorAll('button[data-a]')].find(x=>x.dataset.a===focused)?.focus({preventScroll:true});
  };
@@ -261,7 +263,7 @@ async function chooseAssistant(mode){
  s=next;
  if(!box.isConnected)return;
  close();render();window.scrollTo(0,0);
- if(mode==='iphone')return importView();
+ if(mode==='chat'){if(go)return go();if(s.onboarded)notify('ChatGPT relié.');return}
  if(go)return go();
  if(mode==='vision')notify('Identification locale activée.');
  else if(s.onboarded)notify(mode==='studio'?'OpenAI sélectionné.':'Mode local sélectionné.');
@@ -276,7 +278,11 @@ const browserTools=siteTools({get:()=>s,identity:()=>scope,context:adviceContext
  free:read=>!busy&&(read||!dialog.open),
  review:(...args)=>advice.review(...args),fit:ids=>fittings.start(ids)
 });
-const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,sitePanel:browserTools.panel,
+const chat=chatLink({get:()=>s,scope:()=>scope,context:adviceContext,ready:readyView,when,
+ look:()=>fake()?[]:look?.ids?.slice()||[],sheet,btn,row,primary,pic,setup:setupAssistant,notify,
+ choose:()=>chooseAssistant(s?.assistantMode==='vision'?'vision':'chat'),openDraft:openChatDraft,
+ photo:()=>pendingSource,fitIds:()=>fittings.selection()});
+const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,sitePanel:browserTools.panel,chat:chat.shortcut,
  context:adviceContext,
  preview(result){
   changeDay(result.date);
@@ -285,7 +291,7 @@ const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,site
   navigate('home');
  }
 });
-const fittings=fitting({get:()=>s,find,sheet,btn,row,primary,notify,edit,
+const fittings=fitting({get:()=>s,find,sheet,btn,row,primary,notify,edit,chat:chat.shortcut,
  preview(ids){
   const earlier=look;
   const previous=hist().find(v=>v.date===date);
@@ -608,9 +614,7 @@ function importView(){
  if(!choseAssistant(s))return setupAssistant(importView);
  sheet('Mon dressing',`<p>Choisis ta sauvegarde <b>.opa</b> ou ton ancien fichier JSON. Tes photos restent sur cet appareil.</p>
  <label class="primary local-file">${ic('upload')} Choisir le fichier<input type="file" aria-label="Choisir le fichier" id="backup" ${isAndroid?'accept="application/octet-stream,application/json"':''}></label>
- ${appleMobile(navigator)&&s.assistantMode==='vision'?`<details class="transferTip"><summary>Transférer depuis OPA! pour iPhone</summary>
- <p>Dans OPA! pour iPhone à partir de la version 39, choisis « Préparer une copie locale », puis « Sur mon iPhone ». Reviens ici pour choisir le fichier.</p>
- <a class="secondary" href="opa-dressing-16://studio/prepare">Ouvrir OPA! pour iPhone ${ic('next')}</a></details>`:''}
+
  ${s.assistantMode==='vision'?multiButton():''}${ticketButton()}${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()&&readyView()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
 }
 const privacy=privacyPanel({sheet,row,btn,primary,scope:()=>scope,finalize:async removed=>{
@@ -635,17 +639,59 @@ function accountView(){
 
 const field=(title,name,val='',hint='',size=100)=>`<label>${title}<input name="${name}" value="${e(val)}" placeholder="${e(hint)}" maxlength="${size}"></label>`;
 const select=(title,name,values,current)=>`<label>${title}<select name="${name}">${Object.entries(values).map(([k,v])=>`<option value="${k}" ${k===current?'selected':''}>${e(v)}</option>`).join('')}</select></label>`;
+async function openChatDraft({draft,target,pieces,file,source,date:targetDate}){
+ const bundle=scope,state=s,prior=dialog.querySelector('[data-chat-view="detail"]');
+ const check=()=>{if(scope!==bundle||s!==state||account.id!==bundle||!prior?.isConnected)throw new DOMException('Interrompu','AbortError')};
+ check();
+ if(draft.action==='essayer')return fittings.start(pieces.map(i=>i.id));
+ if(draft.action==='tenue'||draft.action==='journal'){
+  const record=draft.action==='journal';
+  return advice.review({action:record?'record':'match',date:targetDate,ids:pieces.map(i=>i.id),chat:true,
+   generated:true,answer:draft.commentaire},record?'record':'compose','');
+ }
+ if(draft.action==='image'&&['portrait','essayage'].includes(draft.ref))return fittings.fromChat(file,draft.ref,pieces);
+ if(!['image','fiche'].includes(draft.action)||!target&&!source)throw Error('Cette fiche n’est plus disponible.');
+ if(source){
+  const duplicate=copyIndex([...s.items,...s.trash]).get(await digest(source));
+  if(duplicate){
+   if(!s.items.includes(duplicate)||duplicate.sourceHash!==await digest(source))throw Error('Photo déjà associée à « '+duplicate.name+' ».');
+   target=duplicate;source=null;
+  }
+ }
+ const initial=source?await asDataURL(await thumbnail(source,1536)):'';
+ const next=file?await asDataURL(file):'';
+ check();
+ await edit(target||{});
+ if(scope!==bundle||s!==state||!$('#editor'))return;
+ if(source){pendingSource=source;originalPic=initial;showPhoto(initial)}
+ if(next)showPhoto(next);
+ const form=$('#editor');
+ for(const [k,name]of Object.entries({nom:'name',categorie:'category',couleur:'color',marque:'brand',taille:'size',matiere:'material',coupe:'fit'})){
+  if(!draft[k])continue;
+  const field=form.elements.namedItem(name);
+  if(field&&field.value!==draft[k]){
+   field.value=draft[k];field.classList.add('chatChange');
+   if(field.closest('details'))field.closest('details').open=true;
+  }
+ }
+ form.dataset.dirty='true';
+ form.insertAdjacentHTML('afterbegin','<div class="chatKicker">'+ic('chat')+' Proposition à vérifier</div>');
+}
 async function edit(i={},fromLook=false){
  if(!choseAssistant(s))return setupAssistant(()=>edit(i,fromLook));
  if(i.id&&!items().includes(i))throw Error('Restaure cette pièce avant de la modifier.');
  tools.start(i);pendingSource=null;
  returnToLook=fromLook;
  const id=i.id||'';
- originalPic=pendingPic=i.imageHash?await asDataURL(await media(i.imageHash)):i.image||'';
+ const owner=scope,origin=dialog.firstElementChild;
+ const image=i.imageHash?await asDataURL(await media(i.imageHash)):i.image||'';
+ if(owner!==scope||owner!==(account.id||'')||origin!==dialog.firstElementChild)throw new DOMException('Interrompu','AbortError');
+ originalPic=pendingPic=image;
  sheet(id?'Ma pièce':'Nouvelle pièce',`<form id="editor" data-id="${e(id)}">
  ${['vision','studio'].includes(s.assistantMode)&&s.autoIdentify===true?`<p class="fine autoTip">${s.assistantMode==='vision'?'Identification sur cet appareil.':'Photo identifiée par OpenAI à l’ajout.'} ${btn('disableIdentify','Désactiver l’identification automatique','Désactiver','link')}</p>`:''}
  <label class="take"><div id="preview">${id?pic(i):ic('photo')}</div><span>${id?'Changer la photo':'Photo ou appareil photo'}</span><input type="file" accept="image/*" id="pieceFile" class="visually"></label>
  ${tools.controls(i)}
+ ${!id||!fake()?chat.shortcut(id?'piece':'new'):''}
  ${!id&&!fromLook&&s.assistantMode==='vision'?multiButton():''}
  <div class="${!id&&!fromLook?'scan-choices':''}"><label class="scan-qr">${ic('photo')} Étiquette<input type="file" class="visually" id="piece-code" accept="image/*" aria-label="Lire une étiquette ou un QR code"></label>
  ${!id&&!fromLook?ticketButton(true):''}</div>
@@ -668,6 +714,7 @@ async function edit(i={},fromLook=false){
  <button class="primary" type="submit">${id&&!fake()?'Enregistrer':'Ajouter au dressing'}</button>
  ${id?btn('discard','Supprimer cette pièce',ic('trash')+'Supprimer cette pièce','danger',id):''}
  </form>`,'editor');
+ $('#editor').addEventListener('input',ev=>{if(ev.target.type!=='file')$('#editor').dataset.dirty='true'});
  dialog.querySelector('.sheetHead [data-a=close]').insertAdjacentHTML('beforebegin',btn('savePiece','Enregistrer la pièce',id?'Enregistrer':'Ajouter','doneEditor'));
 }
 const planner=program({get:()=>s,sheet,primary,btn,row,select,async update(change){
@@ -815,7 +862,7 @@ async function sharing(){
   </div>`,'share');
  const box=dialog.querySelector('.appShare .f-qr');
  try{
-  const {default:qrcode}=await import('./qrcode.js?opa=046be1f4254727b5');
+  const {default:qrcode}=await import('./qrcode.js?opa=6640b3263e0d41c8');
   if(!box.isConnected)return;
   const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
   box.innerHTML=qr.createSvgTag(7,28);
@@ -907,6 +954,7 @@ function previewImport(result,reopen=false){
   ${primary('commitImport','Importer','check')}`,'archive');
 }
 async function action(a,id,node){
+ if(a.startsWith('chat-'))return chat.action(a,id);
  if(a.startsWith('privacy-'))return privacy.action(a,node);
  if(a==='plan'||a.startsWith('plan-'))return planner.action(a);
  if(a==='adv-log')return advice.open('record');
@@ -951,7 +999,6 @@ async function action(a,id,node){
  case 'assistantRefresh':return checkAssistant(visibleSetup());
  case 'assistantUse':return chooseAssistant('studio');
  case 'assistantLocal':return chooseAssistant('local');
- case 'assistantIphone':if(appleMobile(navigator))return chooseAssistant('iphone');return;
  case 'ai':return advice.open();
  case 'studioDressing':filter='';tabFilter='';return navigate('dressing');
  case 'visit':case 'replay':{
@@ -1053,7 +1100,7 @@ async function action(a,id,node){
  case 'prompt':if(deferred){await deferred.prompt();await deferred.userChoice;deferred=null;close()}return;
  case 'account':return accountView();
  case 'email':account.pending='';return stage()==='signup'?render():accountView();
- case 'google':case 'logout':if(a==='logout')await reminder.beforeLogout();await auth(a);if(s){close();render()}return;
+ case 'google':case 'logout':if(a==='logout'){await chat.beforeLogout();await reminder.beforeLogout()}await auth(a);if(s){close();render()}return;
  case 'theme':s.theme=id;await save();return render();
  case 'share':return sharing();
  case 'app-send':case 'app-copy':return publicShare(a);
@@ -1116,6 +1163,7 @@ document.addEventListener('submit',ev=>{
  ev.preventDefault();const form=ev.target;
  guarded(async()=>{
   const data=new FormData(form),f=Object.fromEntries(data);
+  if(form.id==='chat-share')return chat.send(form);
   if(form.id==='photo-results')return photos.submit(form);
   if(form.id==='reading-results')return reread.submit(form);
   if(form.id==='receipt-results')return tickets.submit(form);
@@ -1258,6 +1306,10 @@ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();deferred=
 window.addEventListener('appinstalled',()=>{deferred=null;if(dialog.open&&$('#sheet [data-a="prompt"]'))close();notify('Installation demandée. Ouvre OPA! depuis son icône.')});
 sysDark.addEventListener('change',()=>{if(s)theme()});
 window.addEventListener('pageshow',resumeDay);
+window.addEventListener('pageshow',chat.resume);
+window.addEventListener('online',chat.resume);
+window.addEventListener('offline',chat.resume);
+document.addEventListener('visibilitychange',chat.resume);
 window.addEventListener('online',()=>{lastWeatherTry=0;resumeDay();checkAssistant(visibleSetup())});
 window.addEventListener('offline',()=>checkAssistant(visibleSetup()));
 document.addEventListener('visibilitychange',resumeDay);
@@ -1288,7 +1340,12 @@ async function start(){
     s.onboarded=!!(s.started&&s.items.length>=3);
     await save();
    }
-   changeDay(pendingEvening||day());render();friends.start();resumeDay();browserTools.boot();
+   changeDay(pendingEvening||day());chat.boot();render();friends.start();resumeDay();browserTools.boot();
+   if(params.get('assistant')==='chatgpt'){
+    const url=new URL(location.href);url.searchParams.delete('assistant');history.replaceState(history.state,'',url);
+    if(scope&&!dialog.open)chat.returnToApp().catch(report);
+    else if(!scope&&!dialog.open)sheet('Retrouve ton dressing',`<p>Rouvre OPA! depuis l’icône de ton écran d’accueil, sur l’appareil qui a lancé la connexion. La liaison s’y actualise automatiquement.</p>${primary('close','Compris')}`);
+   }
    try{
     const done=sessionStorage.getItem('opa-after-privacy');
     if(done){sessionStorage.removeItem('opa-after-privacy');notify(done==='closed'?'Compte supprimé.':'Dressing effacé sur cet appareil.')}
@@ -1303,7 +1360,7 @@ function accountChanged(event){
   // wardrobe synchronously before loading the other user's private vault.
   accountPreference('account');
   pendingWeather?.abort();clearTimeout(dayTimer);
-  browserTools.stop();scope=null;s=null;look=null;question=null;pendingEvening='';friends.reset();close();closeVault();app.replaceChildren();
+  browserTools.stop();chat.reset();scope=null;s=null;look=null;question=null;pendingEvening='';friends.reset();close();closeVault();app.replaceChildren();
   status.replaceChildren();status.classList.remove('show');
   location.replace(location.pathname);
   return;

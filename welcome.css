@@ -29,8 +29,7 @@
 .aiSetup summary {padding:14px 0;font-weight:560;min-height:46px}
 .aiSetup details[open] {padding-bottom:15px}
 .aiSetup details+details {margin-top:-6px}
-.aiSetup .aiNative a {text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0}
-.aiSetup .aiNative button {border:1px solid var(--line);margin-top:10px}
+
 .aiSetup .aiActions {gap:5px}
 .aiSetup .aiActions .link {min-height:44px}
 .assistantLinks {display:flex;justify-content:center;align-items:center;gap:22px}
@@ -56,8 +55,7 @@
 .aiSetup:has(.autoRead) .aiJewel .ico {width:33px;height:33px}
 .aiSetup:has(.autoRead) .aiBody {gap:11px}
 .aiSetup:has(.autoRead) .aiSummary {display:none}
-.aiSetup:has(.aiNative[open]) .aiJewel {display:none}
-.aiSetup:has(.aiNative[open]) {gap:12px}
+
 
 .localChoice,.aiOnline {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .localChoice {background:var(--card);padding:19px;text-align:left;border-radius:23px;box-shadow:var(--shadow);gap:12px}

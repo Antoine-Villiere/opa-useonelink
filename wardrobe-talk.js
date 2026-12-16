@@ -1,5 +1,5 @@
-import {clean,day,shift} from './local.js?opa=046be1f4254727b5';
-import {suggest,outfitSlot,selectionLimit,officeCoverage,trouserLimit} from './stylist.js?opa=046be1f4254727b5';
+import {clean,day,shift} from './local.js?opa=6640b3263e0d41c8';
+import {suggest,outfitSlot,selectionLimit,officeCoverage,trouserLimit,eventStyle} from './stylist.js?opa=6640b3263e0d41c8';
 
 export function counts(state){
  const uses=new Map(),dates=new Set();
@@ -178,12 +178,12 @@ function equivalent(item,wish){
  if(['chino','jean','pantalon'].includes(wish.noun))return typical('pantalon',item,garmentWords(item.name),slot);
  return typical(wish.noun,item,garmentWords(item.name),slot);
 }
-export function composeLook(items,context={},request=''){
+export function requestContext(items,context={},request=''){
  const prompt=[context.mood,request].filter(Boolean).join('. ');
- if(!prompt)return suggest(items,context);
+ if(!prompt)return {c:context,active:items,choices:[]};
  const {choices,omit,mood}=wishes(items,prompt);
  const active=omit.size?items.filter(i=>!omit.has(i.id)):items;
- const c={...context,mood,requests:choices.map(w=>new Set(w.matches.map(i=>i.id)))};
+ const c={...context,mood,requestedStyle:eventStyle(request),requests:choices.map(w=>new Set(w.matches.map(i=>i.id)))};
  // Only affect this proposal, never overwrite the saved weather.
  const temperatures=[...clean(prompt).matchAll(/(?:^|[\s(])([+\-−]?\d{1,2}(?:[.,]\d)?)\s*(?:°(?:\s*c\b)?|degres?\b)(?!\s*f\b)/g)];
  if(temperatures.length===1){
@@ -191,6 +191,10 @@ export function composeLook(items,context={},request=''){
   if(temp>=-45&&temp<=55){c.temp=temp;c.min=temp}
  }
  if(/\b(?:sous la pluie|il (?:va )?pleu(?:t|voir)|averses? prevues?|journee pluvieuse)\b/.test(clean(prompt)))c.rain=true;
+ return {active,c,choices};
+}
+export function composeLook(items,context={},request=''){
+ const {active,c,choices}=requestContext(items,context,request);
  const look=suggest(active,c);
  // A broad wish like "un pull" is not a vote for the selected model.
  // Remember a specific requested piece only after the outfit is confirmed.

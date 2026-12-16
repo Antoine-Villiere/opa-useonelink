@@ -162,7 +162,7 @@ function offscreenPreview(source){
   const id=++previewID;
   try{
    if(!decoder){
-    const instance=new Worker(new URL('./preview-worker.js?opa=046be1f4254727b5',import.meta.url),{type:'module',name:'opa-photos'});
+    const instance=new Worker(new URL('./preview-worker.js?opa=6640b3263e0d41c8',import.meta.url),{type:'module',name:'opa-photos'});
     decoder=instance;
     const stop=()=>{if(decoder===instance)stopDecoder()};
     instance.onerror=e=>{e.preventDefault();stop()};
@@ -219,6 +219,31 @@ export function rememberForecast(value){
  if(!db)return Promise.reject(error());
  const tx=db.transaction('cache','readwrite');
  return request(tx.objectStore('cache').put(value,'weeklyWeather'));
+}
+// ChatGPT can only return results to the installation that shared the pieces.
+// The temporary, non-extractable key never goes into a profile or an archive.
+// Compare the bundle inside one transaction so another tab can't overwrite it.
+export async function chatSession(owner){
+ if(owner!==generation||!db)throw error();
+ const session=await get('cache','chat-session-v1');
+ if(owner!==generation)throw error();
+ return session||null;
+}
+export async function rememberChat(owner,value,expected=null){
+ if(owner!==generation||!db)throw error();
+ const tx=db.transaction('cache','readwrite'),cache=tx.objectStore('cache');
+ const done=new Promise((resolve,reject)=>{
+  tx.onabort=tx.onerror=()=>reject(tx.error||error());
+  tx.oncomplete=()=>owner===generation?resolve():reject(error());
+ });
+ let conflict=false;
+ const read=cache.get('chat-session-v1');
+ read.onsuccess=()=>{
+  if(owner!==generation||(read.result?.bundle||null)!==expected){conflict=true;return}
+  cache.put(value,'chat-session-v1');
+ };
+ await done;
+ if(conflict)throw Error('La sélection a changé. Actualise ChatGPT dans Mon IA.');
 }
 export async function stagePhoto(item,original,assets){
  if(original){

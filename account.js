@@ -1,5 +1,5 @@
-import { createClient } from './supabase.js?opa=046be1f4254727b5';
-import { config } from './public-config.js?opa=046be1f4254727b5';
+import { createClient } from './supabase.js?opa=6640b3263e0d41c8';
+import { config } from './public-config.js?opa=6640b3263e0d41c8';
 let api;
 export const account={id:'',email:'',google:false,pending:''};
 export async function connect(onUpdate){
@@ -57,7 +57,7 @@ export async function rpc(action,payload={}){
 }
 
 export async function edge(name,{payload,photo,query,signal,method='POST',binary=false}={}){
- if(!['opa-media','opa-studio','opa-me'].includes(name))throw Error('Fonction inconnue.');
+ if(!['opa-media','opa-studio','opa-me','opa-chat'].includes(name))throw Error('Fonction inconnue.');
  if(!api||!account.id)throw Error('Connecte-toi pour continuer.');
  if(!navigator.onLine)throw Error('Connexion nécessaire.');
  const owner=account.id;
@@ -75,7 +75,8 @@ export async function edge(name,{payload,photo,query,signal,method='POST',binary
     unavailable:'Ce service est indisponible pour le moment.',configuration:'Le service IA n’est pas encore configuré.',
     not_configured:'Le service IA n’est pas encore activé.',too_many:'Tu as atteint la limite de demandes. Réessaie plus tard.',
     size:'Le fichier est trop volumineux.',photo:'La photo ne peut pas être utilisée.',not_found:'Cette tenue n’est plus disponible.',
-    stale:'La tenue a changé.',provider:'Le fournisseur IA ne peut pas traiter cette demande pour le moment.',
+    busy:'Un partage est déjà ouvert. Actualise pour le retrouver.',expired:'Le partage a pris fin. Choisis à nouveau les pièces à montrer.',
+    linked:'Le compte est déjà relié. Actualise la liaison.',stale:name==='opa-chat'?'La sélection a changé. Actualise la liaison.':'La tenue a changé.',provider:'Le fournisseur IA ne peut pas traiter cette demande pour le moment.',
     incomplete:'La réponse reste incertaine. Précise la demande ou choisis toi-même les pièces.',
     invalid:'Vérifie ta demande et réessaie.',fresh:'Reconnecte-toi avant cette action.',
     closing:'La fermeture reste à terminer. Réessaie avec une connexion stable.'})[code]||'Service indisponible. Réessaie plus tard.');

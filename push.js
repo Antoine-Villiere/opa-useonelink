@@ -1,5 +1,5 @@
-import {esc} from './local.js?opa=046be1f4254727b5';
-import {icon} from './icons.js?opa=046be1f4254727b5';
+import {esc} from './local.js?opa=6640b3263e0d41c8';
+import {icon} from './icons.js?opa=6640b3263e0d41c8';
 const tz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Zurich';
 const iOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 const supported=()=>'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;

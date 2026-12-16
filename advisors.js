@@ -1,15 +1,15 @@
-import {icon} from './icons.js?opa=046be1f4254727b5';
-import {esc as e,day} from './local.js?opa=046be1f4254727b5';
-import {account} from './account.js?opa=046be1f4254727b5';
-import {analyse,recordDate} from './wardrobe-talk.js?opa=046be1f4254727b5';
-import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=046be1f4254727b5';
+import {icon} from './icons.js?opa=6640b3263e0d41c8';
+import {esc as e,day} from './local.js?opa=6640b3263e0d41c8';
+import {account} from './account.js?opa=6640b3263e0d41c8';
+import {analyse,recordDate} from './wardrobe-talk.js?opa=6640b3263e0d41c8';
+import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=6640b3263e0d41c8';
 const modes={
  compose:['Composer','Que porter avec mon chino au bureau ?','Chercher une tenue'],
  record:['J’ai porté','Chino beige, pull gris et bottines…','Retrouver mes pièces'],
  usage:['Bilan','','Voir mon bilan'],gaps:['À compléter','','Analyser le dressing'],
  consult:['Question','Comment porter un chino beige au bureau ?','Demander à OpenAI']
 };
-export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountView,when,sitePanel}){
+export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountView,when,sitePanel,chat}){
  let result=null,controller=null,question='',mode='compose',remote=false,notes=false,version=0;
  const find=id=>get().items.find(i=>i.id===id);
  function cancel(){version=0;controller?.abort();controller=null;result=null;question='';notes=remote=false}
@@ -31,12 +31,13 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
  function render(){
   const online=capabilities(),can=online&&!accessText(online);
   const m=modes[mode],ctx=context();
-  sheet('Mon styliste',`<form id="adv-form" class="adv">
+  sheet('Mon styliste',`<form id="adv-form" data-mode="${e(mode)}" class="adv">
    <div class="chips">${Object.entries(modes).filter(([n])=>n!=='consult'||can||n===mode).map(([n,[t]])=>btn('adv-mode',t,e(t),'chip '+(n===mode?'selected':''),n)).join('')}</div>
    ${m[1]?`<label>${e(when(ctx.date))}<textarea name="prompt" maxlength="1000" rows="3" placeholder="${e(m[1])}" ${mode==='compose'?'':'required'}>${e(question)}</textarea></label>`:''}
    <div class="adv-access">${access(online)}</div>
    <button class="primary" type="submit">${e(m[2])}</button>
    <p class="fine adv-private">${mode==='record'?'Tu valides chaque tenue avant tout changement du journal.':mode==='usage'?'Seules les tenues confirmées sont comptées.':''}</p>
+   ${chat?.()||''}
    <div data-site-tools>${sitePanel?.()||''}</div>
    ${can?btn('assistant','Mon IA','Gérer mon IA','link'):''}
    </form>`,'advisors');
@@ -69,7 +70,7 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
   const report=r.stats?`<div class="adv-stats">${['Jours','Portées','À découvrir'].map((v,n)=>`<div><strong>${r.stats[n]}</strong>${v}</div>`).join('')}</div>`:'';
   const mini=i=>`<span class="row"><span class="smallArt">${pic(i)}</span><span>${e(i.name)}<small>${e([i.brand,i.color].filter(Boolean).join(' · '))}</small></span></span>`;
   sheet(list?'Vérifie les pièces':modes[mode][0],`<form class="adv" id="adv-result">
-   <p class="adv-status">${icon('spark')} ${r.generated?'OpenAI':'Sur cet appareil'} · ${e(when(r.date))}</p>
+   <p class="adv-status">${icon('spark')} ${r.chat?'ChatGPT':r.generated?'OpenAI':'Sur cet appareil'} · ${e(when(r.date))}</p>
    ${report}${r.answer?`<p class="adv-answer">${e(r.answer)}</p>`:''}
    ${r.samples?.length&&r.stats[0]?'<h3>À redécouvrir</h3>'+r.samples.map(mini).join(''):''}
    ${list?list.map(matched).join(''):items.length?`<div class="adv-composition" aria-label="Pièces proposées">${items.map(mini).join('')}</div>`:''}
