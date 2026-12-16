@@ -40,8 +40,17 @@ export function reapplyFace(old,refs){
  const face=chosenFace(old);
  return face&&face===refs[1]&&refs[0]!==face?{faceRef:face,portrait:face}:{};
 }
+// Bind the original body and the user's chosen close-up before any old
+// rendering. An angle reference may guide fabric continuity only.
+export function fittingAnchors(a,refs,turn){
+ const face=chosenFace(a);
+ if(!face)return turn?[refs[0],turn,...refs.slice(1)].slice(0,3):refs;
+ const body=bodySource(a);
+ if(!body||!refs.includes(face)||!refs.includes(body))throw Error('Vérifie ton portrait et ta photo en pied.');
+ return [...new Set([body,face,turn||a.hash,...refs])].slice(0,3);
+}
 export function anchoredPrompt(text,face,index=2){
- const guide='Photo '+index+' uniquement pour le visage. Préserve ses traits, sa peau, sa pilosité et son expression. ';
+ const guide='Photo '+index+' uniquement pour le visage. Préserve le contour du visage, la mâchoire, le menton, la peau, la pilosité et l’expression. ';
  if(!face||guide.length+text.length>380)return text;
  return guide+text;
 }

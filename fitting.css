@@ -56,3 +56,15 @@
 .fit-proof~p{font-size:15px;line-height:1.44}
 .fit-proof~p.fine{font-size:13px}
 
+
+.fit-together{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+.fit-together .fit-enlarge{width:100%;min-height:44px;padding:0 3px;font-size:14px;letter-spacing:-.025em;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600}
+.fit-enlarge .ico{width:15px;height:15px;stroke-width:2;color:var(--blue)}
+.fit-full .fit-together .fit-stage{height:auto;width:100%;aspect-ratio:3/4;border-radius:16px}
+.fit-together .fit-controls{display:grid;grid-template-columns:1fr 1.1fr 1fr;padding:0;gap:0;margin:6px 0}
+.fit-together .fit-controls button,.fit-together .fit-controls [data-move=reset]{width:100%;min-width:0;padding:0}
+.fit-together .fit-controls [data-move=reset]{font-size:13px}
+.fit-together+.fine{line-height:1.4;text-align:center;margin:8px 0 12px}
+.fit-full .fit-together img{width:100%;will-change:auto;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--zoom,1))}
+@media(max-height:525px) and (orientation:landscape){.fit-full .fit-together .fit-stage{height:46dvh;aspect-ratio:auto}}
+

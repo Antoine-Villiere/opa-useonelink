@@ -1,7 +1,7 @@
-import {account,edge} from './account.js?opa=2b748f661ed4248b';
-import {uid,clean,day} from './local.js?opa=2b748f661ed4248b';
-import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage} from './vault.js?opa=2b748f661ed4248b';
-import {suggest,outfitSlot} from './stylist.js?opa=2b748f661ed4248b';
+import {account,edge} from './account.js?opa=d828f264fdaec41e';
+import {uid,clean,day} from './local.js?opa=d828f264fdaec41e';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage} from './vault.js?opa=d828f264fdaec41e';
+import {suggest,outfitSlot} from './stylist.js?opa=d828f264fdaec41e';
 let status,owner='',time=0,request;
 export const capabilities=()=>account.id===owner&&account.id?status:null;
 export async function availability(force=false){
@@ -65,11 +65,11 @@ export async function sourceImage(source,max=1500){
  }
  throw Error('Photo trop volumineuse.');
 }
-export async function selectedImages(sources,detail=1360){
+export async function selectedImages(sources,detail=1360,withPortrait=false){
  const images=[];
  let size=0;
  for(let i=0;i<sources.length;i++){
-  const img=await sourceImage(sources[i],i?detail:1680);
+  const img=await sourceImage(sources[i],i===0||withPortrait&&i===1?1680:detail);
   size+=img.length;
   if(size>11800000)throw Error('Sélection trop lourde. Essaie avec moins de pièces.');
   images.push(img);
@@ -82,7 +82,7 @@ export function summary(i,index=0,uses=0,notes=false){
   fit:line(i.fit,80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
   uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
 }
-import {counts} from './wardrobe-talk.js?opa=2b748f661ed4248b';
+import {counts} from './wardrobe-talk.js?opa=d828f264fdaec41e';
 export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
  const {uses}=counts(state);
  const candidates=[],describe=String(prompt).trim();

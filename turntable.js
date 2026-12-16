@@ -1,4 +1,4 @@
-import {media} from './vault.js?opa=2b748f661ed4248b';
+import {media} from './vault.js?opa=d828f264fdaec41e';
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 const modulo=a=>(a%360+360)%360;
 export function nearest(frames,angle){
@@ -15,10 +15,10 @@ export function portraitFocus(width,height,naturalWidth,naturalHeight){
  const zoom=limit(5*height/h,5,6);
  return {zoom,y:Math.min(0.4*h*zoom,(zoom-1)*height/2)};
 }
-export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},volume=false,read=media,head=false}={}){
+export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},volume=false,read=media,head=false,frame:framing=null}={}){
  const ordered=frames.slice().sort((a,b)=>a.angle-b.angle);
  const stage=root.querySelector('[data-stage]'),position=root.querySelector('[data-position]');
- let shown,aim=nearest(ordered,initial),active=true,job=0,zoom=1,x=0,y=0,view=aim.angle;
+ let shown,shownImage,aim=nearest(ordered,initial),active=true,job=0,zoom=1,x=0,y=0,view=aim.angle;
  let drag=null,lastTap=0,timer=0,moved=false;
  let playing=false,orbitTimer=0,run=0;
  const orbit=root.querySelector('[data-orbit]');
@@ -32,6 +32,13 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
  const bindScale=()=>{
   const w=stage.clientWidth,h=stage.clientHeight;
   x=limit(x,-(zoom-1)*w/2,(zoom-1)*w/2);y=limit(y,-(zoom-1)*h/2,(zoom-1)*h/2);
+  if(framing&&shown&&w>0&&h>0){
+   const iw=shownImage?.naturalWidth,ih=shownImage?.naturalHeight;
+   if(iw&&ih){
+    const k=Math.min(w/iw,h/ih);
+    Object.assign(framing,{zoom,x:x/(k*iw*zoom),y:y/(k*ih*zoom)});
+   }
+  }
   stage.style.setProperty('--zoom',zoom);stage.style.setProperty('--dx',x+'px');stage.style.setProperty('--dy',y+'px');
   const reset=root.querySelector('[data-move=reset]');
   if(reset)reset.textContent=Math.round(zoom*100)+' %';
@@ -82,7 +89,13 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
    const photo=await obtain(frame);
    if(!active||!photo||ticket!==job)return;
    stage.replaceChildren(photo);stage.removeAttribute('aria-busy');
-   if(head&&!shown){
+   shownImage=photo;
+   if(!shown&&framing?.zoom){
+    zoom=limit(framing.zoom,1,head?6:4.5);
+    const iw=photo.naturalWidth,ih=photo.naturalHeight;
+    const k=Math.min(stage.clientWidth/iw,stage.clientHeight/ih);
+    x=framing.x*iw*k*zoom;y=framing.y*ih*k*zoom;
+   }else if(head&&!shown){
     const start=portraitFocus(stage.clientWidth,stage.clientHeight,photo.naturalWidth,photo.naturalHeight);
     zoom=start.zoom;y=start.y;
    }
@@ -200,7 +213,8 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
  }
  for(const k of ['pointerup','pointercancel','lostpointercapture'])handle(stage,k,end);
  handle(stage,'wheel',ev=>{ev.preventDefault();scale(zoom*Math.exp(-ev.deltaY*.002),...focus(ev.clientX,ev.clientY))},{passive:false});
- const actions={next:()=>move(1),prev:()=>move(-1),zoomIn:()=>scale(zoom+.5),zoomOut:()=>scale(zoom-.5),reset:()=>scale(1)};
+ const step=()=>framing&&zoom<=2 ? .1 : .5;
+ const actions={next:()=>move(1),prev:()=>move(-1),zoomIn:()=>scale(zoom+step()),zoomOut:()=>scale(zoom-step()),reset:()=>scale(1)};
  handle(root,'click',ev=>{const k=ev.target.closest('[data-move]')?.dataset.move;if(Object.hasOwn(actions,k))actions[k]()});
  handle(root,'keydown',ev=>{
   const key=({ArrowRight:'next',ArrowLeft:'prev','+':'zoomIn','=':'zoomIn','-':'zoomOut','0':'reset'})[ev.key];
@@ -261,7 +275,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
   box.className='fit-volume';canvas.setAttribute('aria-label','Volume 3D estimé de la tenue');
   box.append(canvas);
   try{
-   const {buildVolume}=await import('./volume.js?opa=2b748f661ed4248b');
+   const {buildVolume}=await import('./volume.js?opa=d828f264fdaec41e');
    const model=await buildVolume(ordered,canvas,signal,n=>{
     if(!signal.aborted&&caption)caption.textContent='Création du volume · '+n+'/4';
    },read);
@@ -285,5 +299,5 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
  handle(window,'resize',bindScale);
  stage.setAttribute('aria-busy','true');display(aim);
  if(volume&&toggle){view=modulo(initial);volumeMode()}
- return ()=>{active=false;job++;clearTimeout(timer);stop();releaseGeometry();for(const unbind of bindings)unbind();stage.replaceChildren();for(const key of cache.keys())dispose(key)};
+ return ()=>{active=false;shownImage=null;job++;clearTimeout(timer);stop();releaseGeometry();for(const unbind of bindings)unbind();stage.replaceChildren();for(const key of cache.keys())dispose(key)};
 }
