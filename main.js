@@ -831,6 +831,7 @@ async function action(a,id,node){
  }
  case 'empty':s.started=true;look=null;editing='';await save();return navigate('dressing');
  case 'filter':tabFilter=id;render();$('.chips .selected')?.scrollIntoView({block:'nearest',inline:'center'});return;
+ case 'ticket-sources':return tickets.sources();
  case 'add':return edit({},tab==='home'&&!!look?.ids.length&&dialog.open&&readyView());
  case 'edit':return edit(find(id),tab==='home'&&!!look?.ids.length&&readyView());
  case 'discard':{
@@ -948,7 +949,7 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{
  const input=ev.target,file=input.files?.[0];if(!file)return;
  guarded(async()=>{
-  if(input.id==='receipt-file')return tickets.start(input,file);
+  if(input.id==='receipt-file'||input.id==='receipt-pdf')return tickets.start(input,file);
   if(input.id==='invite-code')return friends.readInvite(input,file);
   if(input.id==='piece-code')return tools.label(input,file);
   if(input.id==='plan-upload')return planner.upload(input,file);

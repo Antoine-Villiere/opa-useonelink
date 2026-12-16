@@ -28,3 +28,12 @@
 .ticket-end{position:sticky;bottom:0;z-index:2;background:linear-gradient(0deg,var(--bg) 75%,transparent);padding:14px 0 4px}
 .ticket-end .primary{width:100%}
 .ticket-end .primary[disabled]{opacity:1;background:var(--line);color:var(--muted)}
+button.receipt-pick,.ticket-buttons label.scan-qr{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:48px;font-weight:600;font-size:15px;color:var(--blue)}
+button.receipt-pick .ico{width:19px;height:19px}
+.ticket-buttons{display:grid;gap:11px}
+.ticket-buttons label.scan-qr{padding:14px;border-radius:18px;background:var(--card);color:var(--ink);min-height:60px}
+.ticket-buttons .fine{text-align:center;margin:3px 7px}
+[data-theme=dark] .board:not(:has(.dressed)) .part :is(.baseName,.no-photo){color:#1c1c21}
+[data-theme=dark] .take #preview:not(:has(img)){background:var(--art);color:var(--blue)}
+[data-theme=dark] .dressed .part:has(.no-photo){background:var(--art)}
+[data-theme=dark] .dressed .part .no-photo{color:var(--muted)}

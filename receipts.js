@@ -2,7 +2,14 @@ import {esc as e,categories} from './local.js';
 import {icon} from './icons.js';
 import {parseReceipt,receiptItem,duplicatePiece} from './receipt-lines.js';
 
-export const ticketButton=(short=false)=>`<label class="scan-qr receipt-pick">${icon('journal')}${short?'Ticket ou PDF':'Importer un ticket de caisse'}<input class="visually" type="file" id="receipt-file" aria-label="Photo ou PDF du ticket" accept="image/*,application/pdf"></label>`;
+const pickFile=(id,accept,label,glyph,aria=label)=>`<label class="scan-qr receipt-pick">${icon(glyph)}${e(label)}
+ <input class="visually" type="file" id="${id}" aria-label="${e(aria)}" accept="${accept}"></label>`;
+export function ticketButton(short=false){
+ const label=short?'Ticket ou PDF':'Importer un ticket de caisse';
+ // Firefox on Android routes a mixed image and PDF input to Photos only.
+ if(/Android/i.test(navigator.userAgent))return `<button type="button" data-a="ticket-sources" class="scan-qr receipt-pick">${icon('journal')}${label}</button>`;
+ return pickFile('receipt-file','image/*,application/pdf',label,'journal','Photo ou PDF du ticket');
+}
 const option=(key,v,chosen)=>`<option value="${e(key)}" ${chosen===key?'selected':''}>${e(v)}</option>`;
 const field=(label,key,piece,max=80)=>`<label>${label}<input data-field="${key}" maxlength="${max}" value="${e(piece[key])}" autocomplete="off"></label>`;
 function choice(i,n){
@@ -91,5 +98,13 @@ export function ticketImport({get,sheet,row,save}){
   }
   await save(batch);
  }
- return {start,submit,clear};
+ function sources(){
+  if(document.querySelector('#editor[data-changed]'))throw Error('Enregistre ta pièce avant de lire le ticket.');
+  sheet('Mon ticket',`<div class="ticket-buttons">
+   ${pickFile('receipt-file','image/*','Photo du ticket','photo')}
+   ${pickFile('receipt-pdf','application/pdf','Choisir un PDF','upload')}
+   <p class="fine">Le ticket reste sur cet appareil. Tu choisiras les pièces à garder.</p>
+  </div>`,'receipt');
+ }
+ return {start,submit,clear,sources};
 }
