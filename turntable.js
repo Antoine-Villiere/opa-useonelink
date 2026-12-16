@@ -266,7 +266,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
    watch=new ResizeObserver(()=>redraw(view));watch.observe(stage);
    bindScale();redraw(view);
   }catch(e){
-   if(active&&!signal.aborted)photoMode(e.message?.startsWith('Le volume')?e.message:'Rotation 3D indisponible. Les photos restent accessibles.');
+   if(active&&!signal.aborted)photoMode(e.message?.startsWith('Le volume')?'Pose trop irrégulière pour la 3D. Glisse pour tourner.':'3D indisponible. Glisse pour tourner.');
   }
  }
  if(toggle)handle(toggle,'click',volumeMode);

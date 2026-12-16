@@ -18,13 +18,46 @@ export function manualOptions(items,ctx,ids,oldId=''){
  }
  return choices.sort((a,b)=>a.rank-b.rank);
 }
-export function matching(choices,q='',scope='all'){
- const terms=clean(q).split(/\s+/).filter(Boolean);
- return choices.filter(({piece:i,same,suggested})=>{
-  if(scope==='similar'&&!same||scope==='ideas'&&!suggested)return false;
-  const data=clean([i.name,i.color,i.brand,i.notes,i.size,i.style,i.material,i.model,i.fit,i.sku,i.features,i.aliases].join(' '));
+const normalized=value=>clean(value).replace(/['’&]/g,'').replace(/[-·]/g,' ');
+export function matchesPiece(q=''){
+ const terms=normalized(q).split(/\s+/).filter(Boolean);
+ return i=>{
+  if(!terms.length)return true;
+  const data=normalized([i.name,i.color,i.brand,i.notes,i.size,i.style,i.material,i.model,i.fit,i.sku,i.features,i.aliases].join(' '));
   return terms.every(t=>data.includes(t));
+ };
+}
+export function matching(choices,q='',scope='all'){
+ const matches=matchesPiece(q);
+ return choices.filter(({piece,same,suggested})=>{
+  if(scope==='similar'&&!same||scope==='ideas'&&!suggested)return false;
+  return matches(piece);
  });
+}
+// During a search the order and contents of the collection are stable.
+// Keep matching buttons and decoded pictures in place as each letter arrives.
+export function filterGallery(root,items,gallery,mode,empty){
+ const existing=root.querySelector(':scope > .gallery');
+ if(!items.length||!existing){
+  root.innerHTML=items.length?gallery(items,mode):empty;
+  return;
+ }
+ const targets=new Set(items.map(i=>i.id)),nodes=new Map();
+ for(const button of Array.from(existing.children)){
+  const id=button.dataset.id;
+  if(targets.has(id))nodes.set(id,button);else button.remove();
+ }
+ const added=items.filter(i=>!nodes.has(i.id));
+ if(!added.length)return;
+ const holder=document.createElement('template');
+ holder.innerHTML=gallery(added,mode);
+ for(const node of holder.content.querySelectorAll('[data-id]'))nodes.set(node.dataset.id,node);
+ let before=existing.firstElementChild;
+ for(const {id} of items){
+  const candidate=nodes.get(id);
+  if(candidate===before)before=before.nextElementSibling;
+  else existing.insertBefore(candidate,before);
+ }
 }
 export function changeOne(look,items,ctx,oldId,newId){
  const before=look.ids;
@@ -50,9 +83,9 @@ export function createPicker({sheet,btn,row,pic,gallery,items,find,context,curre
  let replacing='',choices=[],q='',scope='all';
  function update(){
   const list=matching(choices,q,scope),el=document.getElementById('optionsGrid');
-  el.innerHTML=list.length?gallery(list.map(c=>c.piece),'swap'):
+  filterGallery(el,list.map(c=>c.piece),gallery,'swap',
    choices.length?`<p class="fine">Aucun résultat pour ce filtre.</p>${btn('pickScope','Tout afficher','Tout afficher','link','reset')}`:
-   `<p class="fine">Toutes tes pièces sont déjà dans cette tenue.</p>${row('add','Ajouter un vêtement','plus')}`;
+   `<p class="fine">Toutes tes pièces sont déjà dans cette tenue.</p>${row('add','Ajouter un vêtement','plus')}`);
   for(const button of document.querySelectorAll('button[data-a=pickScope]')){
    button.setAttribute('aria-pressed',String(scope===button.dataset.id));
    button.classList.toggle('selected',scope===button.dataset.id);

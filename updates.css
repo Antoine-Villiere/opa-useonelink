@@ -136,8 +136,7 @@
 @media(prefers-reduced-motion:no-preference){
  .evening .baseName{animation:eveningRise .42s ease-out .58s backwards}
 }
-.board .arrange:has(.part:nth-child(7)){grid-template-rows:none;grid-auto-rows:minmax(66px,1fr)}
-.board:has(.part:nth-child(7)){height:auto;max-height:none}
+/* La composition définit ses propres lignes, y compris pour sept pièces. */
 
 .pickSummary{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:14px;background:var(--card);border-radius:18px}
 .pickSummary button:not(.circle){flex:1;min-width:0;text-align:left;line-height:1.35}

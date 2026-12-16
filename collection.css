@@ -5,11 +5,15 @@
 .composition>.part:nth-child(n){grid-area:auto;min-width:0;min-height:0}
 .record .composition.mini{gap:2px;flex-basis:82px;height:86px}
 .record .mini .art{padding:1px}
-.board:has(.composition),.board:has(.composition .part:nth-child(7)){
+.board:has(.composition){
  height:clamp(344px,calc(100svh - 336px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),570px);max-height:none
 }
 .board:has(.composition .part:nth-child(10)){height:auto;min-height:438px}
 .board .composition{padding:10px 2px;gap:6px}
+.composition.balanced:has(>.part:nth-child(7)){row-gap:2px}
+.board .composition .piece-accessory .art{max-height:115px;margin:auto}
+.board .composition .part:has(.baseName) .art{max-width:100%}
+[data-theme=dark] .board .composition:not(.beside) .baseName{color:#18181b}
 .board .composition.grid{grid-auto-rows:minmax(76px,1fr)}
 .board .composition.grid:has(.part:nth-child(10)){grid-template-rows:repeat(var(--rows),minmax(76px,1fr))}
 .composition .part{position:relative;isolation:isolate;border-radius:15px}
@@ -18,7 +22,9 @@
 .composition.balanced .piece-accessory .art{padding:4px 10%}
 .dressed{min-height:0;display:grid;align-items:stretch;flex:1;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:10px;padding:13px 0}
 .look-photo{position:relative;isolation:isolate;min-height:0;width:100%;align-self:center;max-height:100%;aspect-ratio:1/1.85;overflow:hidden;border-radius:20px;background:var(--art)}
+.look-photo{container-type:size}
 .look-photo img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%}
+@container (aspect-ratio > 2/3){.look-photo img{object-fit:contain}}
 
 .dressed .part{background:var(--bg);border-radius:15px}
 .dressed .art{padding:10%;filter:drop-shadow(0 4px 3px #1111171f)}

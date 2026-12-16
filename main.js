@@ -7,7 +7,7 @@ import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,
 import {icon as ic} from './icons.js';
 import {garment} from './illustrations.js';
 import {suggest,infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js';
-import {createPicker,journalSelection} from './selection.js';
+import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js';
 import {community} from './circle.js';
 import {advisors} from './advisors.js';
 import {siteTools} from './site-tools.js';
@@ -301,7 +301,11 @@ function home(){
  const rec=hist().find(r=>r.id===editing);
  const chosen=ids.map(find).filter(Boolean),rendered=previewFor(s,chosen);
  const saved=rec&&(rec.worn!==false||date>day())&&same(rec.ids,ids)&&(rec.mood||'')===(c.mood??rec.mood??'')&&(rec.event||'')===(c.event??rec.event??'');
- const datebar=`<div class="datebar">${round('prev','Jour précédent','prev')}${btn('date','Choisir le jour',`<span class="kicker">${e(date===day()||date===shift(day(),1)?label(date):date.slice(0,4))}</span><h1>${e(when(date))}</h1>`,'date')}${round('next','Jour suivant','next')}${btn('weather','Météo',ic(c.rain?'cloud':'sun')+(c.temp!=null?e(c.temp)+'°':'Météo'),'weather')}</div>`;
+ const relative=date===day()||date===shift(day(),1);
+ const fullDate=label(date);
+ const heading=relative?when(date):fullDate.split(' ')[0];
+ const subtitle=relative?fullDate:fullDate.slice(heading.length+1)+' '+date.slice(0,4);
+ const datebar=`<div class="datebar">${round('prev','Jour précédent','prev')}${btn('date','Choisir le jour',`<span class="kicker">${e(subtitle)}</span><h1>${e(heading)}</h1>`,'date')}${round('next','Jour suivant','next')}${btn('weather','Météo',ic(c.rain?'cloud':'sun')+(c.temp!=null?e(c.temp)+'°':'Météo'),'weather')}</div>`;
  if(!ids.length&&items().length)return datebar+`<section class="empty hero">${ic('shirt')}<h2>À toi de composer</h2><p>Les conseils du jour sont épuisés. Toutes tes pièces restent disponibles.</p>${primary('more','Choisir dans mon dressing','closet')}${row('ai','Décrire ma tenue','spark')}${row('context','Modifier mon envie','edit')}${row('rotation','Rotation du dressing','repeat')}${row('studioDressing','Voir mon dressing','closet')}</section>`;
  if(!ids.length)return datebar+`<section class="empty hero">${ic('shirt')}<h2>Ta première pièce</h2><p>Photographie un vêtement ou importe ton dressing.</p>${primary('add','Ajouter une pièce','plus')}${row('import','Importer mon dressing','upload')}</section>`;
  return datebar+`<section class="board">
@@ -319,15 +323,17 @@ function home(){
 function gallery(list,mode='edit'){
  return `<div class="gallery">${list.map(i=>btn(mode,pieceName(i),`<span class="thumb">${pic(i)}${i.favorite?ic('bookmark',true):''}</span><strong>${e(i.name)}</strong><small>${e([i.brand,i.color].filter(Boolean).join(' · ')||categories[i.category])}</small>`,'tile '+(i.available===false?'off':''),i.id)).join('')}</div>`;
 }
+const noMatch='<p class="muted center" role="status">Aucune pièce trouvée.</p>';
 function subset(){
- const cards=items().filter(i=>(!tabFilter||i.category===tabFilter||tabFilter==='star'&&i.favorite||tabFilter==='review'&&!!i.proposal||tabFilter==='noPhoto'&&!i.imageHash)&&clean([i.name,i.brand,i.color,i.size,i.notes,i.style,i.material,i.fit,i.sku,i.model,i.features,i.aliases].join(' ')).includes(clean(filter)));
- return cards.length?gallery(cards):'<p class="muted center">Aucune pièce trouvée.</p>';
+ const matches=matchesPiece(filter);
+ return items().filter(i=>(!tabFilter||i.category===tabFilter||tabFilter==='star'&&i.favorite||tabFilter==='review'&&!!i.proposal||tabFilter==='noPhoto'&&!i.imageHash)&&matches(i));
 }
 function wardrobe(){
+ const shown=subset();
  return `<div class="heading"><h1>Dressing</h1><span>${items().length} pièces</span>${round('add','Ajouter une pièce','plus')}</div>${fake()?row('import','Importer mon dressing','upload','Tu explores la collection d’essai.'):''}
  <div class="search">${ic('search')}<input type="search" id="search" placeholder="Nom, couleur, marque…" aria-label="Rechercher" value="${e(filter)}"></div>
  <div class="chips">${[['','Tout'],['star','Favoris'],...(items().some(i=>i.proposal)?[['review','À vérifier']]:[]),...(items().some(i=>!i.imageHash)?[['noPhoto','Sans photo']]:[]),...Object.entries(categories)].map(([k,v])=>tag(k,v,tabFilter)).join('')}</div>
- <div id="cards">${items().length?subset():primary('add','Ajouter ma première pièce','photo')}</div>`;
+ <div id="cards">${items().length?(shown.length?gallery(shown):noMatch):primary('add','Ajouter ma première pièce','photo')}</div>`;
 }
 function diary(){
  const list=(journal==='history'?hist():likes()).slice().sort((a,b)=>b.date.localeCompare(a.date));
@@ -938,7 +944,7 @@ document.addEventListener('input',ev=>{
  const t=ev.target;
  if(t.id==='optCircle'){$('#firstNameWrap').hidden=!t.checked;if(t.checked)$('#firstName').focus();return}
  if(t.name==='sendLook'){for(const b of document.querySelectorAll('[name=sendLook]'))b.checked=t.checked;return}
- if(t.id==='search'){filter=t.value;$('#cards').innerHTML=subset();return}
+ if(t.id==='search'){filter=t.value;filterGallery($('#cards'),subset(),gallery,'edit',noMatch);return}
  const form=t.form;if(form?.id!=='editor')return;
  if(t.id!=='receipt-file')form.dataset.changed='true';
  const el=form.elements;

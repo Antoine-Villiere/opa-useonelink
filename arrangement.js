@@ -36,12 +36,17 @@ export function composition(items,mini=false){
     balanced=true;
     areas.push([main[0],'1/1/4/2'],[main[1],'4/1/7/2'],[main[2],'1/3/4/4']);
     if(count===6)areas.push([small[0],'4/3/7/4']);
-    else areas.push([small[0],'4/3/6/4'],[small[1],'6/3/7/4']);
+    else{
+     // Three slots on the right. The outer layer takes half of the
+     // column. The last two controls each retain a quarter, even in dark mode.
+     for(const pair of areas)pair[1]=pair[1].split('/').map((v,n)=>n%2?v:Number(v)*2-1).join('/');
+     areas.push([small[0],'7/3/10/4'],[small[1],'10/3/13/4']);
+    }
    }
   }
  }
  if(balanced)for(const [part,area] of areas)part.area=area;
- const rows=balanced?(count===4?5:count>=6?6:2):Math.ceil(count/columns);
+ const rows=balanced?(count===4?5:count===7?12:count===6?6:2):Math.ceil(count/columns);
  return {kind:balanced?'balanced':'grid',columns,rows,parts:result};
 }
 export function previewFor(state,items){

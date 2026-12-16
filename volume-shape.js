@@ -96,6 +96,9 @@ export function silhouette(data,w,h,side){
  const sizes=[.06,.30,.44,.76,.94].map(width);
  if(sizes[0]<.055||sizes[0]>.184||sizes[1]<(side?.1:.16)||sizes[1]>(side?.34:.49)||
     sizes[2]>.5||sizes[3]>(side?.196:.33)||Math.abs(mid-w/2)/height>.11)fail();
+ // Wide arm poses need more than four silhouettes to infer the gap
+ // between the torso and forearm. Keep these as a photographic rotation.
+ if(!side&&(width(.49)>.447||width(.50)-width(.28)>.09))fail();
  const legGap=Array.from({length:23},(_,j)=>span(.66+j*.01)).filter(s=>s[2]<0&&s[3]>0).length;
  if(!side&&legGap<15)fail();
  // Reproject every texture coordinate onto a valid line of its own

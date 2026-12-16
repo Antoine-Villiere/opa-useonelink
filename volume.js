@@ -148,7 +148,7 @@ export async function buildVolume(frames,canvas,signal,report=()=>{},read=media)
  const raster=document.createElement('canvas'),ctx=raster.getContext('2d',{willReadFrequently:true});
  let renderer,mesh;
  try{
-  renderer=scene(canvas);
+  if(canvas)renderer=scene(canvas);
   for(const [index,pose] of poses.entries()){
    const blob=await read(pose.hash);
    signal.throwIfAborted();
@@ -161,12 +161,13 @@ export async function buildVolume(frames,canvas,signal,report=()=>{},read=media)
     if(w/h>.97||w/h<.36||h<480)throw Error(geometryError);
     raster.height=Math.min(h,1400);raster.width=Math.round(raster.height*w/h);
     ctx.drawImage(img,0,0,raster.width,raster.height);
-    renderer.texture(raster,index);
+    renderer?.texture(raster,index);
     mesh=await measure(worker,raster,signal,index);
     report(index+1);
    }finally{URL.revokeObjectURL(url)}
   }
   signal.throwIfAborted();
+  if(!renderer)return true;
   const draw=renderer.mesh(mesh);
   return {draw,destroy:renderer.destroy,points:mesh.vertices.length/15,faces:mesh.indices.length/3};
  }catch(e){

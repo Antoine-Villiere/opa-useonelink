@@ -47,6 +47,7 @@ export function layerOptions(state,items,root){
 export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,preview}){
  let layers=[],pieces=[],room='studio',kind='avatar',chosen=null,record=null,viewer=null,controller=null,anchor=null;
  let filmed=null;
+ const projection=new WeakMap();
  let editsStarted=false,source=[],candidate=null,prompt='',angle=0,sourcesForReview=[],page=0,urls=[],openedFromLook=false;
  const ready=()=>document.getElementById('fit');
  const selected=()=>renderInputs(get().avatar,pieces);
@@ -214,7 +215,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   filmed=null;
   present('Une tenue à 360°',()=>`<div class="fit-turn-hint"><span>${icon('repeat')}</span>
    <strong>Un seul tour en 6 à 18 secondes</strong>
-   <p>Pose le téléphone à la verticale. Cadre-toi des pieds à la tête devant un fond uni.</p>
+   <p>Cadre-toi en pied, bras près du corps, devant un fond clair et uni. Garde le téléphone vertical.</p>
    <p>Commence de face, tourne à vitesse régulière vers ta gauche et termine de face.</p></div>
    <label class="fit-photo">${icon('photo')}<span>Choisir ou filmer une vidéo</span>
     <input type="file" id="fit-film" accept="video/*" class="visually" aria-label="Vidéo de ma tenue"></label>
@@ -297,12 +298,14 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   const canSpin=data.frames.length>1;
   const canReconstruct=[0,90,180,270].every(n=>data.frames.some(f=>f.angle===n))&&new Set(data.frames.map(f=>f.hash)).size===data.frames.length&&!!window.WebGL2RenderingContext&&!!window.Worker;
   const local=v?.origin==='photo';
+  const check=canReconstruct&&local&&!projection.has(v);
+  const show3D=canReconstruct&&projection.get(v)!==false;
   const canAdd=!full&&!local&&openedFromLook&&upToDate(v,selected())&&directions.some(k=>!data.frames.some(f=>f.angle===k));
   const ctrl=(key,title,html)=>`<button type="button" data-move="${key}" aria-label="${title}">${html}</button>`;
   present(full?original?'Ma photo':head?'Mon portrait':'Ma silhouette':local?(canSpin?'Mon tour':'Ma photo'):studios[v.studio],()=>`
    ${group}${detailTabs}
    <div class="fit-view">
-    ${canReconstruct?'<button data-volume type="button" aria-pressed="false" aria-label="Voir en trois dimensions">3D</button>':''}
+    ${show3D?`<button data-volume ${check?'hidden':''} type="button" aria-pressed="false" aria-label="Voir en trois dimensions">3D</button>`:''}
     ${data.frames.length>=6||canReconstruct?`<button data-orbit ${data.frames.length<6?'hidden':''} type="button" aria-label="Lancer un tour complet" aria-pressed="false">${icon('repeat')}</button>`:''}
     <div class="fit-stage" data-stage tabindex="0" aria-label="Pince ou touche deux fois pour agrandir${canSpin?'. Glisse pour tourner.':'.'}"></div>
     ${canSpin?`<div class="fit-rotate" role="slider" tabindex="0" data-position aria-label="Tourner" aria-valuemin="0" aria-valuemax="${Math.max(...data.frames.map(f=>f.angle))}"></div>`:''}
@@ -318,10 +321,21 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    ${canTry?row('fit-preview','Essayer cette sélection','shirt','Aperçu sans modifier le journal'):''}
    ${canAdd?`<div data-requires="image" hidden>${row('fit-angle','Créer un autre angle','repeat')}</div>`:''}
    ${!full?`<details><summary>${data.ids.length} pièces</summary><p>${data.ids.map(id=>e(find(id)?.name||'Pièce retirée')).join(' · ')}</p></details>`:''}`,'fit-full');
-  viewer=turntable(ready(),data.frames,{initial:focus,volume:canReconstruct&&resumeVolume,onTurn:f=>angle=f.angle,notify:message=>{
-   const slot=ready()?.closest('dialog')?.querySelector('.msg');
+  viewer=turntable(ready(),data.frames,{initial:focus,volume:show3D&&!check&&resumeVolume,onTurn:f=>angle=f.angle,notify:message=>{
+   if(local)projection.set(v,false);
+   const slot=ready()?.querySelector('[data-motion]')||ready()?.closest('dialog')?.querySelector('.msg');
    if(slot)slot.textContent=message;else notify(message);
   }});
+  if(check){
+   // A turn captured by the user can have a busy background. Only offer
+   // reconstruction if all four outlines form a usable mesh. No GPU upload.
+   const request=new AbortController(),node=ready().querySelector('[data-volume]');
+   controller=request;
+   import('./volume.js').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
+    .then(()=>{if(!request.signal.aborted){projection.set(v,true);node.hidden=false}})
+    .catch(()=>{if(!request.signal.aborted)projection.set(v,false)})
+    .finally(()=>{if(controller===request)controller=null});
+  }
   if(canAdd)checkOnline();
  }
  function addAngle(){
