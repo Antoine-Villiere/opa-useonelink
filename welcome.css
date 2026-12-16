@@ -13,3 +13,48 @@
 @media(max-width:365px){.navItem{font-size:10px}.boardTop .sample{padding:0 8px;font-size:12px}.boardTop .aiEntry{padding:0 9px}}
 @media(max-height:690px){.introBody{gap:12px;padding:2px 0}.introTop{height:57px}.welcome-art,.visitArt{height:135px}.introCopy h1{font-size:29px}.introCopy p{font-size:15px}.visitCard .introCopy{min-height:154px}}
 @keyframes deckIn{from{opacity:0;translate:0 24px}}
+.aiSetup,.aiBody,.aiActions {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:15px;text-align:center}
+.aiSetup {gap:23px}
+.aiJewel {display:grid;place-items:center;justify-self:center;width:85px;height:85px;border-radius:29px;background:var(--ice);color:var(--blue);animation:arrive .5s ease both}
+.aiJewel .ico {height:48px;width:48px;stroke-width:1.55}
+.aiState {display:grid;gap:0;padding:2px 16px;background:var(--card);border-radius:22px;box-shadow:var(--shadow)}
+.aiLine {display:flex;gap:10px;min-height:58px;align-items:center;text-align:left;font-weight:590;font-size:15px;padding:9px 0}
+.aiLine+.aiLine {border-top:1px solid var(--line)}
+.aiLine .ico {color:var(--blue);flex:none}
+.aiLine small {font-size:12px;line-height:1.24;color:var(--muted);text-align:right;margin-left:auto;font-weight:520;max-width:36%}
+.aiLine .yes {color:var(--blue);font-weight:650}
+.aiWaiting,.aiSummary,.aiSetup details p {font-size:14px;text-wrap:pretty;color:var(--muted);line-height:1.48}
+.aiWaiting {padding:35px 0}
+.aiSetup details {text-align:left;font-size:14px;background:var(--card);padding:0 16px;border-radius:17px}
+.aiSetup summary {padding:14px 0;font-weight:560;min-height:46px}
+.aiSetup details[open] {padding-bottom:15px}
+.aiSetup details+details {margin-top:-6px}
+.aiSetup .aiNative a {text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0}
+.aiSetup .aiNative button {border:1px solid var(--line);margin-top:10px}
+.aiSetup .aiActions {gap:5px}
+.aiSetup .aiActions .link {min-height:44px}
+.assistantLinks {display:flex;justify-content:center;align-items:center;gap:22px}
+@media(max-height:745px) {
+ .intro[data-stage=assistant] .introTop {height:41px}
+ .aiSetup,.aiBody {gap:12px}
+ .aiJewel {width:58px;height:58px;border-radius:20px}
+ .aiJewel .ico {width:33px;height:33px}
+ .aiLine {min-height:49px}
+}
+@media(max-width:355px) {
+ .aiState {padding:2px 11px}
+ .aiLine {gap:6px;font-size:14px}
+ .aiLine .ico {height:18px;width:18px}
+ .aiLine small {font-size:11px}
+}
+.aiSetup .autoRead {text-align:left;align-items:flex-start;background:var(--card);padding:14px;border-radius:18px;font-weight:570}
+.aiSetup .autoRead small {display:block;margin-top:3px;font-size:13px;line-height:1.44;color:var(--muted);font-weight:425}
+.aiSetup .autoRead input {flex:none;margin-top:1px}
+.autoTip .link {min-height:36px;font-size:14px}
+.aiSetup:has(.autoRead) {gap:14px}
+.aiSetup:has(.autoRead) .aiJewel {width:58px;height:58px;border-radius:20px}
+.aiSetup:has(.autoRead) .aiJewel .ico {width:33px;height:33px}
+.aiSetup:has(.autoRead) .aiBody {gap:11px}
+.aiSetup:has(.autoRead) .aiSummary {display:none}
+.aiSetup:has(.aiNative[open]) .aiJewel {display:none}
+.aiSetup:has(.aiNative[open]) {gap:12px}

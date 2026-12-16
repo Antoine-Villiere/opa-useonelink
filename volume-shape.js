@@ -29,11 +29,15 @@ export function silhouette(data,w,h,side){
   const bg=[0,1,2,3].map(c=>(avg(step,c)+avg(w-step-13,c))*.5);
   const clear=bg[3]<64;
   if(!clear&&(mean(bg.slice(0,3))<150||Math.abs(avg(step,1)-avg(w-step-13,1))>39))bad++;
+  // A white shirt may have exactly the same luminosity as a warm
+  // studio wall. Measure the red/blue tint independently of lightness.
+  const warm=!clear&&bg[0]-bg[2]>9&&y>h*.128&&y<h*.65;
   const spans=[];let start=-1;
   for(let x=border;x<w-border;x++){
    const i=offset+4*x;
    const inside=clear?data[i+3]>160:
-    (Math.abs(bg[1]-data[i+1])+Math.abs(bg[2]-data[i+2])+Math.abs(bg[0]-data[i])>(y>h*.85?132:77)||
+    ((warm&&data[i+2]>110&&data[i]-data[i+2]<Math.min(4,bg[0]-bg[2]-9))||
+     Math.abs(bg[1]-data[i+1])+Math.abs(bg[2]-data[i+2])+Math.abs(bg[0]-data[i])>(y>h*.85?132:77)||
      (bg[2]-data[i+2]>42&&data[i]-data[i+2]>45));
    if(inside&&start<0)start=x;
    if(!inside&&start>=0){

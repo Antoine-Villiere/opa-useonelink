@@ -19,13 +19,15 @@ import {pieceTools} from './piece-tools.js';
 import {retouch} from './retouch.js';
 import {reminders} from './push.js';
 import {welcome,tourLength} from './welcome.js';
+import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js';
+import {availability} from './intelligence.js';
 import {auth,account,connect,rpc} from './account.js';
 import {privacyPanel} from './privacy.js';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-let scope=null,undoChoice=null,needsChoice=false;
+let scope=null,undoChoice=null,needsChoice=false,afterSetup=null;
 const guestKey='opa-choose-profile';
 function accountPreference(value){
  try{if(value!==undefined)localStorage.setItem(guestKey,value);return localStorage.getItem(guestKey)}catch{return ''}
@@ -71,6 +73,7 @@ function theme(){
 }
 function close(){
  if(currentSheet==='private'&&privacy.busy()&&scope!==null)return;
+ afterSetup=null;
  tickets.clear();studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
  pendingSource=null;pendingPic='';originalPic='';incoming=null;importFile=null;download=null;currentSheet='';
  dialog.close();dialog.innerHTML='';dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
@@ -165,9 +168,49 @@ function stage(){
  if(needsChoice)return 'signup';
  if(s.onboarded)return '';
  if(!account.email&&!s.localMode)return 'signup';
- return s.touring&&s.items.length>=3?'tour':'collection';
+ if(s.touring&&s.items.length>=3)return 'tour';
+ return choseAssistant(s)?'collection':'assistant';
 }
 function readyView(){return !stage()}
+async function checkAssistant(box,force=true){
+ const user=scope;
+ if(!box?.isConnected||user===null)return;
+ const body=box.querySelector('.aiBody');
+ body.setAttribute('aria-busy','true');
+ const info=await availability(force);
+ if(!box.isConnected||user!==scope||user!==(account.id||''))return;
+ const status=assistantStatus({signed:!!user,online:navigator.onLine,info});
+ body.innerHTML=assistantPanel({status,btn,primary,ios:appleMobile(navigator),mode:s.assistantMode,automatic:s.assistantMode==='studio'&&s.autoIdentify===true,inline:app.contains(box)});
+ body.removeAttribute('aria-busy');
+ return status;
+}
+function setupAssistant(next=null){
+ afterSetup=next;
+ sheet('Mon IA',assistantFrame(false),'assistant');
+ checkAssistant(dialog.querySelector('[data-assistant]'));
+}
+function visibleSetup(){
+ return (dialog.open?dialog:app).querySelector('[data-assistant]');
+}
+async function chooseAssistant(mode){
+ const box=visibleSetup(),user=scope,initial=s;
+ if(!box||!s||user===null)return;
+ const autoIdentify=mode==='studio'&&box.querySelector('[data-automatic]')?.checked===true;
+ if(mode==='studio'){
+   const check=await checkAssistant(box);
+   if(check?.code!=='ready'||autoIdentify&&!check.text)return;
+ }
+ if(!box.isConnected||user!==scope||user!==(account.id||'')||initial!==s)return;
+ const go=afterSetup,next={...s,assistantMode:mode,autoIdentify};
+ await persist(next);
+ if(user!==scope||user!==(account.id||'')||initial!==s)return;
+ s=next;
+ if(!box.isConnected)return;
+ close();render();window.scrollTo(0,0);
+ if(mode==='iphone')return importView();
+ if(go)return go();
+ if(s.onboarded)notify(mode==='studio'?'OpenAI sélectionné.':'Mode local sélectionné.');
+}
 function adviceContext(target=date){
   if(target===date)return styleContext();
   const c=occasion(s,target);
@@ -271,6 +314,7 @@ function render(){
  const step=stage();
  if(step){
   app.innerHTML=welcome({state:s,step,account,tabs,pic,btn,primary,standalone});
+  if(step==='assistant')checkAssistant(app.querySelector('[data-assistant]'));
   return;
  }
  const content=tab==='home'?home():tab==='dressing'?wardrobe():tab==='journal'?diary():tab==='friends'?friends.page():profile();
@@ -342,7 +386,7 @@ function diary(){
 }
 function profile(){
  return `<h1>Moi</h1>
- <div class="group">${row('avatar','Ma silhouette','me',s.avatar?'Avatar et essayages':'Choisir mes photos')}${row('ai','Mon styliste','spark','Composer, noter, faire le bilan')}${row('plan','Mon planning','journal','Semaine et calendrier')}${row('rotation','Rotation du dressing','repeat')}${row('push','Notifications','bell','Ma tenue du lendemain')}${row('account',account.email||'Mon compte','me',account.email?'Connecté':'Se connecter')}${!standalone?row('install','Installer sur cet appareil','down'):''}${row('share','Partager OPA!','share')}${row('replay','Revoir la visite','info')}</div>
+ <div class="group">${row('avatar','Ma silhouette','me',s.avatar?'Avatar et essayages':'Choisir mes photos')}${row('ai','Mon styliste','spark','Composer, noter, faire le bilan')}${row('assistant','Mon IA','chat','ChatGPT et OpenAI')}${row('plan','Mon planning','journal','Semaine et calendrier')}${row('rotation','Rotation du dressing','repeat')}${row('push','Notifications','bell','Ma tenue du lendemain')}${row('account',account.email||'Mon compte','me',account.email?'Connecté':'Se connecter')}${!standalone?row('install','Installer sur cet appareil','down'):''}${row('share','Partager OPA!','share')}${row('replay','Revoir la visite','info')}</div>
  <h3>Mon dressing</h3><div class="group">${row('import','Importer une sauvegarde','upload',fake()?'Mode découverte':s.items.length+' pièces sur cet appareil')}${row('export','Exporter mon dressing','down')}${row('storageInfo','Stockage local','info')}${row('bin','Corbeille','trash',s.trash.length+' pièces')}</div>
  <h3>Apparence</h3><div class="chips">${Object.entries({system:'Auto',light:'Clair',dark:'Sombre'}).map(([k,t])=>tag(k,t,s.theme,'theme')).join('')}</div>
  <p class="fine">Garde une sauvegarde avant de changer d’appareil.</p>
@@ -445,6 +489,7 @@ function install(){
  ${s.items.length?row('export','Sauvegarder mon dressing','down'):''}${!deferred?primary('close','Compris'):''}`);
 }
 function importView(){
+ if(!choseAssistant(s))return setupAssistant(importView);
  sheet('Mon dressing',`<p>Choisis ta sauvegarde <b>.opa</b> ou ton ancien fichier JSON. Tes photos restent sur cet appareil.</p>
  <label class="primary local-file">${ic('upload')} Choisir le fichier<input type="file" aria-label="Choisir le fichier" id="backup" ${isAndroid?'accept="application/octet-stream,application/json"':''}></label>
  ${ticketButton()}${row('add','Ajouter des vêtements','photo','Depuis une photo ou une fiche') }${fake()&&readyView()?btn('empty','Commencer sans exemple','Commencer sans exemple','link'):''}`);
@@ -472,12 +517,14 @@ function accountView(){
 const field=(title,name,val='',hint='',size=100)=>`<label>${title}<input name="${name}" value="${e(val)}" placeholder="${e(hint)}" maxlength="${size}"></label>`;
 const select=(title,name,values,current)=>`<label>${title}<select name="${name}">${Object.entries(values).map(([k,v])=>`<option value="${k}" ${k===current?'selected':''}>${e(v)}</option>`).join('')}</select></label>`;
 async function edit(i={},fromLook=false){
+ if(!choseAssistant(s))return setupAssistant(()=>edit(i,fromLook));
  if(i.id&&!items().includes(i))throw Error('Restaure cette pièce avant de la modifier.');
  tools.start(i);pendingSource=null;
  returnToLook=fromLook;
  const id=i.id||'';
  originalPic=pendingPic=i.imageHash?await asDataURL(await media(i.imageHash)):i.image||'';
  sheet(id?'Ma pièce':'Nouvelle pièce',`<form id="editor" data-id="${e(id)}">
+ ${s.assistantMode==='studio'&&s.autoIdentify===true?`<p class="fine autoTip">Photo identifiée par OpenAI à l’ajout. ${btn('disableIdentify','Désactiver l’identification automatique','Désactiver','link')}</p>`:''}
  <label class="take"><div id="preview">${id?pic(i):ic('photo')}</div><span>${id?'Changer la photo':'Photo ou appareil photo'}</span><input type="file" accept="image/*" id="pieceFile" class="visually"></label>
  ${tools.controls(i)}
  <div class="${!id&&!fromLook?'scan-choices':''}"><label class="scan-qr">${ic('photo')} Étiquette QR<input type="file" class="visually" id="piece-code" accept="image/*" aria-label="Lire le QR code d’une étiquette"></label>
@@ -706,7 +753,7 @@ async function action(a,id,node){
  if(a==='adv-log')return advice.open('record');
  if(a.startsWith('adv-'))return advice.action(a,id);
  if(a==='fitting')return fittings.start(look?.ids||[]);
- if(a==='avatar')return fittings.start();
+ if(a==='avatar')return choseAssistant(s)?fittings.start():setupAssistant(()=>fittings.start());
  if(a.startsWith('fit-'))return fittings.action(a,id);
  if(a.startsWith('f-'))return friends.action(a,id||'');
  if(a==='jr-new')return entries.open();
@@ -719,6 +766,17 @@ async function action(a,id,node){
  }
  switch(a){
  case 'close':return close();
+ case 'disableIdentify':{
+   const prev=s,next={...s,autoIdentify:false};
+   await persist(next);
+   if(s!==prev)return;
+   s=next;tools.cancelIdentify();node.closest('.autoTip')?.remove();return;
+ }
+ case 'assistant':return setupAssistant();
+ case 'assistantRefresh':return checkAssistant(visibleSetup());
+ case 'assistantUse':return chooseAssistant('studio');
+ case 'assistantLocal':return chooseAssistant('local');
+ case 'assistantIphone':if(appleMobile(navigator))return chooseAssistant('iphone');return;
  case 'ai':return advice.open();
  case 'studioDressing':filter='';tabFilter='';return navigate('dressing');
  case 'visit':case 'replay':{
@@ -849,7 +907,7 @@ async function action(a,id,node){
  }
  case 'empty':s.started=true;look=null;editing='';await save();return navigate('dressing');
  case 'filter':tabFilter=id;render();$('.chips .selected')?.scrollIntoView({block:'nearest',inline:'center'});return;
- case 'ticket-sources':return tickets.sources();
+ case 'ticket-sources':return choseAssistant(s)?tickets.sources():setupAssistant(()=>tickets.sources());
  case 'add':return edit({},tab==='home'&&!!look?.ids.length&&dialog.open&&readyView());
  case 'edit':return edit(find(id),tab==='home'&&!!look?.ids.length&&readyView());
  case 'discard':{
@@ -973,6 +1031,7 @@ document.addEventListener('change',ev=>{
   if(input.id==='plan-upload')return planner.upload(input,file);
   if(input.id==='fit-input'||input.id==='fit-personal'||input.id==='fit-film')return fittings.change(input);
   if(input.id==='pieceFile'){
+   tools.cancelIdentify();
    const fileRef=await checkedImage(file,true);
    const hash=await digest(fileRef),id=$('#editor')?.dataset.id;
    const duplicate=s.items.find(i=>i.id!==id&&(i.imageHash===hash||i.sourceHash===hash));
@@ -981,7 +1040,7 @@ document.addEventListener('change',ev=>{
    if(!input.isConnected)return;
    pendingSource=fileRef;originalPic=image;showPhoto(image);
    $('#editor #versions')?.setAttribute('hidden','');
-   await tools.check(fileRef);input.value='';
+   await tools.check(fileRef,!!account.id&&s.assistantMode==='studio'&&s.autoIdentify===true);input.value='';
   }
   if(input.id==='backup')await prepareImport(input,file);
 
@@ -991,7 +1050,8 @@ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();deferred=
 window.addEventListener('appinstalled',()=>{deferred=null;if(dialog.open&&$('#sheet [data-a="prompt"]'))close();notify('Installation demandée. Ouvre OPA! depuis son icône.')});
 sysDark.addEventListener('change',()=>{if(s)theme()});
 window.addEventListener('pageshow',resumeDay);
-window.addEventListener('online',()=>{lastWeatherTry=0;resumeDay()});
+window.addEventListener('online',()=>{lastWeatherTry=0;resumeDay();checkAssistant(visibleSetup())});
+window.addEventListener('offline',()=>checkAssistant(visibleSetup()));
 document.addEventListener('visibilitychange',resumeDay);
 let replayIndex=0;
 function reviewTour(index){

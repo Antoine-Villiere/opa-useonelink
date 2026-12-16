@@ -1,5 +1,6 @@
 import {esc as e,demo} from './local.js';
 import {icon} from './icons.js';
+import {assistantFrame} from './assistant.js';
 import {garment} from './illustrations.js';
 const tour=[
  ['home','Tenue','Une idée pour ta journée','Choisis la date, la météo et ton envie. Touche une pièce pour la remplacer ou dire pourquoi elle ne te convient pas.'],
@@ -12,9 +13,9 @@ export const tourLength=tour.length;
 const deck=()=>`<div class="welcome-art" aria-hidden="true">${[4,0,2].map(i=>'<div>'+garment(demo[i])+'</div>').join('')}</div>`;
 export function welcome({state,step,account,tabs,pic,btn,primary,standalone}){
  const first=step==='signup',closet=step==='collection',index=Math.max(0,Math.min(tourLength-1,state.tourPage||0));
- const lead=first?'01':closet?'02':'03';
- const top=`<div class="introTop">${first?'<span class="logo">OPA!</span>':''}${!standalone&&first?btn('install','Installer OPA!',icon('down')+'Installer','install'):`<span class="countStep">${lead} / 03</span>`}</div>
- <div class="steps" aria-label="Étape ${Number(lead)} sur 3">${[1,2,3].map(n=>'<i class="'+(n<=Number(lead)?'full':'')+'"></i>').join('')}</div>`;
+ const lead=first?'01':step==='assistant'?'02':closet?'03':'04';
+ const top=`<div class="introTop">${first?'<span class="logo">OPA!</span>':''}${!standalone&&first?btn('install','Installer OPA!',icon('down')+'Installer','install'):`<span class="countStep">${lead} / 04</span>`}</div>
+ <div class="steps" aria-label="Étape ${Number(lead)} sur 4">${[1,2,3,4].map(n=>'<i class="'+(n<=Number(lead)?'full':'')+'"></i>').join('')}</div>`;
  let inner='';
  if(first){
   const verify=!!account.pending;
@@ -27,6 +28,8 @@ export function welcome({state,step,account,tabs,pic,btn,primary,standalone}){
   ${verify?btn('email','Modifier mon adresse','Modifier mon adresse','link'):account.google?primary('google','Continuer avec Google'):''}
   ${verify?'':btn('localStart','Continuer sur cet appareil','Continuer sans compte','link')}
   <p class="fine">${verify?'Pense aussi aux courriers indésirables.':'Première visite ? Tu recevras un code pour créer ton compte. Tes vêtements restent privés.'}</p>`;
+ }else if(step==='assistant'){
+  inner=assistantFrame(true);
  }else if(closet){
    const total=state.items.length,ok=total>=3;
    const slots=[0,1,2].map((i)=>{const item=state.items[i];return item?btn('edit',item.name,`<div>${pic(item)}</div><small>${e(item.name)}</small>`,'starterPiece',item.id):btn('add','Ajouter une pièce',`<div>${icon('plus')}</div><small>${['Un haut','Un bas','Des chaussures'][i]}</small>`,'starterPiece blank')});
@@ -36,7 +39,7 @@ export function welcome({state,step,account,tabs,pic,btn,primary,standalone}){
    <div class="introActions">${ok?primary('visit','Découvrir OPA!','next'):primary('import','Importer mon dressing','upload')}
    ${btn('add','Ajouter une pièce',icon('plus')+'Ajouter une pièce','secondary')}
    ${ok?btn('import','Importer mon dressing','Importer une sauvegarde','link'):''}
-   ${btn('account','Mon compte',account.id?'Mon compte':'Me connecter','link')}</div>`;
+   <div class="assistantLinks">${btn('assistant','Mon IA','Mon IA','link')}${btn('account','Mon compte',account.id?'Mon compte':'Me connecter','link')}</div></div>`;
  }else{
   const [key,name,title,text]=tour[index];
   const art=key==='home'||key==='dressing'?`<div class="visitArt">${state.items.slice(0,3).map(it=>'<span>'+pic(it)+'</span>').join('')}</div>`:`<div class="visitSymbol">${icon(key==='me'?'spark':tabs[key][0])}</div>`;

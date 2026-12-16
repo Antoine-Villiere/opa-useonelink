@@ -67,7 +67,9 @@ export function reminders({sheet,btn,row,primary,standalone,account,rpc,accountV
   sub=null;preferences=p;
  }
  async function beforeLogout(){
-  if(!supported())return;
+  // Firefox can wait indefinitely for its push service even on a fresh
+  // profile. It cannot deliver notifications without a granted permission.
+  if(!supported()||Notification.permission!=='granted')return;
   const subscription=await (await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription();
   if(subscription)await turnOff(subscription);
  }

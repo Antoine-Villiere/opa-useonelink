@@ -20,7 +20,7 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
   const issue=accessText(info);
   if(issue)remote=false;
   return `<span class="adv-status">${icon('spark')} ${issue?'Sur cet appareil':'OpenAI disponible'}</span>
-  ${issue?`<p class="fine">${e(issue)}</p>${!account.id?row('adv-login','Me connecter','me'):btn('adv-check','Vérifier l’accès','Vérifier l’accès','link')}`:
+  ${issue?`<p class="fine">${e(issue)}</p>${row('assistant','Mon IA','chat','ChatGPT et OpenAI')}`:
    `<label class="check"><input type="checkbox" name="remote" ${remote?'checked':''} ${mode==='consult'?'checked disabled':''}> Utiliser OpenAI</label>
    <div data-data ${remote||mode==='consult'?'':'hidden'}><p class="fine">La demande, les fiches sans photo, la météo, le programme et les nombres de ports sont envoyés à OpenAI via OPA!.</p>
    <label class="check"><input type="checkbox" name="notes" ${notes?'checked':''}> Inclure mes commentaires</label></div>`}`;
@@ -35,9 +35,7 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
    <button class="primary" type="submit">${e(m[2])}</button>
    <p class="fine adv-private">${mode==='record'?'Tu valides chaque tenue avant tout changement du journal.':mode==='usage'?'Seules les tenues confirmées sont comptées.':''}</p>
    <div data-site-tools>${sitePanel?.()||''}</div>
-   <details><summary>Quels comptes puis-je utiliser ?</summary>
-    <p>Dans OPA!, le conseil en ligne dépend de l’accès OpenAI du compte. Dans le navigateur de ChatGPT sur ordinateur, ouvre OPA! puis autorise l’assistant ici si l’option est disponible. Chaque navigateur garde son propre dressing.</p>
-    <a href="https://developers.openai.com/siwc/token-sharing-open-source" rel="noopener noreferrer" target="_blank">Accès ChatGPT pour les applications</a></details>
+   ${can?btn('assistant','Mon IA','Gérer mon IA','link'):''}
    </form>`,'advisors');
   const form=document.querySelector('#adv-form');
   form.onchange=()=>{

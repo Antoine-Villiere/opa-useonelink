@@ -84,7 +84,12 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
   const box=form()?.querySelector('.photo-check');
   if(box)box.hidden=true;
  }
- async function check(file){
+ function cancelIdentify(){
+  if(controller)setPrompt();
+  controller?.abort();controller=null;
+ }
+ async function check(file,auto=false){
+  cancelIdentify();
   const f=form();
   scan=null;lastStudio=false;setPrompt();pendingKey='';choice='';endReview();
   const fingerprint=await signature(file);
@@ -92,8 +97,10 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
   pendingKey=fingerprint;
   const other=items().find(i=>i.id!==f.dataset.id&&similar(i.fingerprint,pendingKey));
   if(other)setPrompt(`<b>Photo proche de ${e(other.name)}</b><p>Vérifie si c’est la même pièce avant de l’ajouter.</p>${btn('pt-existing','Ouvrir la fiche existante','Ouvrir la fiche','quiet',other.id)}${btn('pt-skip','Ce sont deux pièces différentes','Pièces distinctes','quiet')}`);
+  else if(auto&&file===source())void recognise(f,true);
  }
  async function label(input,file){
+  cancelIdentify();
   const f=form();input.value='';
   setPrompt('<span>Lecture de l’étiquette sur cet appareil…</span>');
   let code;
@@ -115,12 +122,19 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
   if(reason){setPrompt(e(reason)+' Tu peux remplir la fiche à la main.');return}
   setPrompt(`<b>Identifier avec OpenAI</b><p>Seule la photo source sera transmise. Vérifie ensuite les champs proposés.</p>${btn('pt-read','Analyser la photo','Analyser la photo','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
  }
- async function recognise(f){
-  controller=new AbortController();
-  setPrompt('<div class="adv-thinking">Je regarde la coupe, les couleurs et les étiquettes…</div>');
+ async function recognise(f,automatic=false){
+  if(controller)return;
+  const job=controller=new AbortController(),photo=reference();
+  const valid=()=>f.isConnected&&controller===job&&photo===reference()&&!job.signal.aborted;
+  setPrompt('<div class="adv-thinking">Je regarde la coupe, les couleurs et les étiquettes…</div>'+btn('pt-stop','Arrêter l’analyse','Arrêter','link'));
   try{
-   const info=await identify(reference(),'',controller.signal);
-   if(!f.isConnected)return;
+   if(automatic){
+    const reason=accessText(await availability(true));
+    if(!valid())return;
+    if(reason){setPrompt(e(reason)+' Aucune photo envoyée.');return}
+   }
+   const info=await identify(photo,'',job.signal);
+   if(!valid())return;
    if(!info.isPiece){setPrompt('Pièce non identifiable. Essaie une vue dégagée.');return}
    scan={};let rows='';
    for(const [key,label] of Object.entries(fields)){
@@ -132,17 +146,18 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
     rows+=`<label class="check"><input type="checkbox" value="${key}" data-proposed ${tick?'checked':''}><span><small>${label}</small> ${e(title)}</span></label>`;
    }
    setPrompt(rows?`<b>Vérifie les suggestions</b>${rows}${btn('pt-apply','Remplir les champs cochés','Appliquer ma sélection','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`:'Les champs identifiés sont déjà renseignés.');
-  }catch(error){if(f.isConnected)setPrompt(e(error.message||'Identification indisponible.'))}
-  finally{controller=null}
+  }catch(error){if(valid())setPrompt(e(error.message||'Identification indisponible.'))}
+  finally{if(controller===job)controller=null}
  }
  async function action(a,id,image,first){
   const f=form();if(!f)return;
   const i=current();
   switch(a){
+   case 'pt-stop':cancelIdentify();return setPrompt('Lecture arrêtée. Ta fiche est inchangée.');
    case 'pt-skip':scan=null;return setPrompt();
    case 'pt-existing':if(find(id))return edit(find(id));return;
-   case 'pt-identify':return process(f);
-   case 'pt-read':return recognise(f);
+   case 'pt-identify':if(!controller)return process(f);return;
+   case 'pt-read':void recognise(f);return;
    case 'pt-apply':
     if(!scan)return;
     for(const box of f.querySelectorAll('[data-proposed]:checked')){
@@ -175,6 +190,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
     show(first);return setPrompt();
    case 'retouch':{
     if(!image)return;
+    if(controller){cancelIdentify();setPrompt()}
     const ref=reference()||first||image;
     const original=typeof ref==='string'&&!ref.startsWith('data:')?await asDataURL(await thumbnail(await media(ref),1536)):first||image;
     if(!f.isConnected)return;
@@ -187,5 +203,5 @@ export function pieceTools({btn,find,items,source,show,edit,retouch}){
  }
  function data(){return {fingerprint:pendingKey,studio:lastStudio,proposal,photoReview:note}}
  function chosen(){return choice}
- return {data,chosen,action,controls,clear,start,check,label};
+ return {data,chosen,action,controls,clear,start,check,label,cancelIdentify};
 }
