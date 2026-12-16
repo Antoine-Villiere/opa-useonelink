@@ -1,7 +1,7 @@
-import {clean,categories,styles,seasons,day,shift,validId,stringField as str,readBackup,uid} from './local.js?opa=93383c829c219496';
-import {readRules,trouserLimit} from './stylist.js?opa=93383c829c219496';
-import {captures,switchAvatar} from './silhouettes.js?opa=93383c829c219496';
-import {media,digest,digestPattern,checkedImage} from './vault.js?opa=93383c829c219496';
+import {clean,categories,styles,seasons,day,shift,detailPreference,validId,stringField as str,readBackup,uid} from './local.js?opa=ee6a6c24352fc582';
+import {readRules,trouserLimit} from './stylist.js?opa=ee6a6c24352fc582';
+import {captures,switchAvatar} from './silhouettes.js?opa=ee6a6c24352fc582';
+import {media,digest,digestPattern,checkedImage} from './vault.js?opa=ee6a6c24352fc582';
 
 // OPA2: header, manifest checksum, manifest size, UTF-8 JSON and original blobs
 // in order. No base64 or object URLs. Every file is verified before a single
@@ -98,6 +98,7 @@ export function validateState(raw){
  if(new Set(history.map(r=>r.date)).size!==history.length)reject();
  const routine=Array.isArray(raw.routine)&&raw.routine.length===7&&raw.routine.every(v=>typeof v==='string'&&Object.hasOwn(styles,v))?raw.routine:undefined;
  return {items,trash,contexts,history,revisions:records(raw.revisions),routine,likes:records(raw.likes),avatar,renders,
+  ...(raw.detailPreference?{detailPreference:detailPreference(raw.detailPreference)}:{}),
   theme:['light','dark','system'].includes(raw.theme)?raw.theme:'system',
   trouserLimit:trouserLimit(raw.trouserLimit),agenda:cleanAgenda(raw.agenda),
   reminders:typeof raw.reminders==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.reminders)?raw.reminders:'22:00'};
@@ -326,7 +327,8 @@ function merge(data,state,assets){
   contexts:{...data.contexts,...state.contexts},agenda:{...data.agenda,...state.agenda},
   renders,avatar,
   revisions:union(state.revisions||[],data.revisions,v=>v.id),
-  ...(!inventory.length?{theme:data.theme,reminders:data.reminders,routine:data.routine}:{})};
+  ...(!inventory.length?{theme:data.theme,reminders:data.reminders,routine:data.routine,
+    ...(!state.detailPreference&&data.detailPreference?{detailPreference:data.detailPreference}:{})}:{})};
  return {items,incoming,assets,updates,confirmed,promotions,replacement,
   alternate:replacement?mergeRenders(local,data.renders):null,skipped:data.items.length-items.length,
   history:avoidIdCollisions(union(state.history,data.history,x=>x.date)),likes:avoidIdCollisions(union(state.likes,data.likes,x=>[...x.ids].sort().join('|'))),

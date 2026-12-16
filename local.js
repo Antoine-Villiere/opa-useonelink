@@ -1,4 +1,4 @@
-import {readRules,trouserLimit} from './stylist.js?opa=93383c829c219496';
+import {readRules,trouserLimit} from './stylist.js?opa=ee6a6c24352fc582';
 export const categories = {top:'Hauts',bottom:'Bas',outer:'Vestes',dress:'Robes',shoes:'Chaussures',accessory:'Accessoires'};
 export const styles = {casual:'Décontracté',bureau:'Bureau',chic:'Habillé',sport:'Sport'};
 export const seasons={spring:'Printemps',summer:'Été',autumn:'Automne',winter:'Hiver'};
@@ -24,7 +24,7 @@ export const demo=[
  ['Chemise','top','Blanc','chic']
 ].map(([name,category,color,style],i)=>({name,category,color,style,id:'d'+i,notes:'',brand:'',seasons:[],size:'',image:'',available:true}));
 const newData=()=>({items:[],history:[],trash:[],likes:[],contexts:{},demoHistory:[],demoLikes:[],started:false,theme:'system',format:'opa-1'});
-import {readProfile,storeProfile} from './vault.js?opa=93383c829c219496';
+import {readProfile,storeProfile} from './vault.js?opa=ee6a6c24352fc582';
 export async function load(scope=''){
  return {...newData(),...await readProfile(scope)};
 }
@@ -72,4 +72,13 @@ export async function picture(file){
   if(out.length<100||out.length>5000000)throw Error();
   return out;
  }catch{throw Error('Photo illisible. Essaie une photo JPEG ou PNG.')}finally{URL.revokeObjectURL(src)}
+}
+
+// A local, bounded list prevents repeated questions about the same piece.
+// The answers live on normal, editable garment fields, never in the reminder.
+export function detailPreference(value){
+ const muted=value?.enabled===false;
+ const valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&shift(d,0)===d;
+ const recent=Array.isArray(value?.recent)?value.recent.slice(-14).filter(x=>validId(x?.id)&&valid(x.date)).map(({id,date})=>({id,date})):[];
+ return {enabled:!muted,recent};
 }

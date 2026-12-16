@@ -48,3 +48,10 @@
 .introBody:has(.f-welcome){gap:10px}
 @media(max-height:680px){.introBody:has(.f-welcome) .visitSymbol{display:none}}
 
+
+.appShare .f-qr{margin:0 auto 2px;width:min(67vw,31dvh,245px);aspect-ratio:1}
+.appShare .f-qr[hidden]{display:none}
+.appShare .copyStatus{display:block;text-align:center;font-size:14px;font-weight:530;color:var(--blue);line-height:1.4}
+.appShare .copyStatus:empty{display:none}
+.appShare input[readonly]{color:var(--ink);font-size:16px;text-align:center;text-overflow:ellipsis;min-height:46px;letter-spacing:0}
+

@@ -1,36 +1,36 @@
-import {categories,styles,seasons,uid,day,shift,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=93383c829c219496';
-import {composeLook} from './wardrobe-talk.js?opa=93383c829c219496';
-import {forecast,due,followDate} from './weather.js?opa=93383c829c219496';
-import {program,occasion} from './programme.js?opa=93383c829c219496';
-import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=93383c829c219496';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=93383c829c219496';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=93383c829c219496';
-import {icon as ic} from './icons.js?opa=93383c829c219496';
-import {garment} from './illustrations.js?opa=93383c829c219496';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=93383c829c219496';
-import {createPicker,journalSelection,matchesPiece,filterGallery} from './selection.js?opa=93383c829c219496';
-import {community} from './circle.js?opa=93383c829c219496';
-import {advisors} from './advisors.js?opa=93383c829c219496';
-import {siteTools} from './site-tools.js?opa=93383c829c219496';
-import {ticketImport,ticketButton} from './receipts.js?opa=93383c829c219496';
-import {journalEditor} from './journal.js?opa=93383c829c219496';
-import {fitting} from './fitting.js?opa=93383c829c219496';
-import {composition,previewFor} from './arrangement.js?opa=93383c829c219496';
-import {pieceTools} from './piece-tools.js?opa=93383c829c219496';
-import {retouch} from './retouch.js?opa=93383c829c219496';
-import {reminders} from './push.js?opa=93383c829c219496';
-import {welcome,tourLength} from './welcome.js?opa=93383c829c219496';
-import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=93383c829c219496';
-import {availability} from './intelligence.js?opa=93383c829c219496';
-import {auth,account,connect,rpc} from './account.js?opa=93383c829c219496';
-import {privacyPanel} from './privacy.js?opa=93383c829c219496';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=ee6a6c24352fc582';
+import {composeLook} from './wardrobe-talk.js?opa=ee6a6c24352fc582';
+import {forecast,due,followDate} from './weather.js?opa=ee6a6c24352fc582';
+import {program,occasion} from './programme.js?opa=ee6a6c24352fc582';
+import {installWorker,upgrade,storageStatus} from './lifecycle.js?opa=ee6a6c24352fc582';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=ee6a6c24352fc582';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=ee6a6c24352fc582';
+import {icon as ic} from './icons.js?opa=ee6a6c24352fc582';
+import {garment} from './illustrations.js?opa=ee6a6c24352fc582';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=ee6a6c24352fc582';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=ee6a6c24352fc582';
+import {community} from './circle.js?opa=ee6a6c24352fc582';
+import {advisors} from './advisors.js?opa=ee6a6c24352fc582';
+import {siteTools} from './site-tools.js?opa=ee6a6c24352fc582';
+import {ticketImport,ticketButton} from './receipts.js?opa=ee6a6c24352fc582';
+import {journalEditor} from './journal.js?opa=ee6a6c24352fc582';
+import {fitting} from './fitting.js?opa=ee6a6c24352fc582';
+import {composition,previewFor} from './arrangement.js?opa=ee6a6c24352fc582';
+import {pieceTools} from './piece-tools.js?opa=ee6a6c24352fc582';
+import {retouch} from './retouch.js?opa=ee6a6c24352fc582';
+import {reminders} from './push.js?opa=ee6a6c24352fc582';
+import {welcome,tourLength} from './welcome.js?opa=ee6a6c24352fc582';
+import {assistantFrame,assistantPanel,assistantStatus,appleMobile,choseAssistant} from './assistant.js?opa=ee6a6c24352fc582';
+import {availability} from './intelligence.js?opa=ee6a6c24352fc582';
+import {auth,account,connect,rpc} from './account.js?opa=ee6a6c24352fc582';
+import {privacyPanel} from './privacy.js?opa=ee6a6c24352fc582';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=93383c829c219496';
-import {readCloset} from './relecture.js?opa=93383c829c219496';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=93383c829c219496';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=ee6a6c24352fc582';
+import {readCloset} from './relecture.js?opa=ee6a6c24352fc582';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=ee6a6c24352fc582';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 let preparing=null;
@@ -125,7 +125,8 @@ function withLayers(ids,reason,complete=true,removed=''){
  const draft=layerDraft([...items(),...retained].filter(i=>i.id!==removed),styleContext(),ids,complete);
  return {...draft,reason:draft.reason||reason};
 }
-function changeDay(d){
+function changeDay(d,keepQuestion=false){
+ if(!keepQuestion)question=null;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||shift(d,0)!==d)return;
  date=d;editing='';variant=0;look=null;
  const rec=hist().find(h=>h.date===date);
@@ -341,14 +342,58 @@ const friends=community({sheet,close,btn,row,primary,notify,find,redraw:render,n
  },
  preview(value){changeDay(day());look=value;editing='';navigate('home')}
 });
+// One card following confirmation, cleared on navigation. A response is a
+// separate local edit and must never enqueue a second publication.
+let question=null;
+function detailCard(){
+ const detail=currentDetail(s,question);
+ if(!detail)return '';
+ const {item,prompt}=detail;
+ const subtitle=[item.name,item.brand].filter(Boolean).join(' · ');
+ return `<div class="detailAsk" aria-live="polite">
+  ${btn('detail-open',prompt+' '+subtitle,`<span class="smallArt">${pic(item)}</span><span>${e(prompt)}<small>${e(subtitle)}</small></span>${ic('next')}`,'askMain')}
+  ${round('detail-skip','Passer cette question','x')}</div>`;
+}
+function detailOpen(){
+ const detail=currentDetail(s,question);
+ if(!detail)return detailSkip();
+ const {item,prompt,limit,options}=detail;
+ sheet(prompt,`<form id="quickDetail">
+ <div class="detailPiece"><span class="smallArt">${pic(item)}</span><span>${e(item.name)}<small>${e([item.brand,item.color,item.size].filter(Boolean).join(' · '))}</small></span></div>
+ <label>${e(({brand:'Marque',size:item.category==='shoes'?'Pointure':'Taille',fit:'Coupe',material:'Matière'})[question.key])}
+ <input name="fact" maxlength="${limit}" autocomplete="off" required></label>
+ ${options.length?`<div class="chips">${options.map(value=>btn('detail-value',value,e(value),'chip',value)).join('')}</div>`:''}
+ <p class="fine">Ta tenue est déjà enregistrée. Ce détail reste sur ta fiche privée.</p>
+ <button class="primary" type="submit">Compléter la fiche</button>
+ ${btn('detail-skip','Passer pour aujourd’hui','Passer pour aujourd’hui','link')}</form>`,'quickDetail');
+}
+function detailSkip(){
+ question=null;
+ if(currentSheet==='quickDetail')close();
+ render();
+}
+async function detailSave(form,value){
+ const owner=scope,prior=s;
+ const next=withDetail(s,question,value);
+ await persist(next);
+ if(owner!==scope||s!==prior)return;
+ browserTools.clear();s=next;question=null;
+ if(form.isConnected)close();
+ render();notify('Fiche complétée.');
+}
 async function saveEntry(next,entry,old,box){
+ const owner=scope,prior=s;
+ const offer=!fake()&&dailyDetail(next,entry,old);
+ if(offer)next.detailPreference=offer.preference;
  if(old&&!fake()&&(!same(old.ids,entry.ids)||old.worn!==entry.worn||old.date!==entry.date||old.mood!==entry.mood||old.event!==entry.event)){
   next.revisions=[{...old,id:uid(),private:true},...(next.revisions||[])];
  }
  friends.choose(entry,box);
  const options=friends.options(entry,old);
- await persist({...next,social:friends.preferences()},[],new Map(),options);
- s={...next,social:friends.preferences()};
+ const updated={...next,social:friends.preferences()};
+ await persist(updated,[],new Map(),options);
+ if(owner!==scope||prior!==s)throw Error('Le dressing ouvert a changé. Vérifie ton journal.');
+ s=updated;question=offer?.question||null;
  friends.committed();
  return options.enqueue.length>0;
 }
@@ -364,8 +409,9 @@ const entries=journalEditor({sheet,btn,row,pic,gallery,records:hist,items,find,f
   }
   const next={...s,[key]:records,contexts};
   const queued=await saveEntry(next,entry,old,$('#jr-form [name=sendLook]'));
-  if(date===old?.date||date===entry.date)changeDay(date);
-  journal='history';navigate('journal');notify(queued&&!navigator.onLine?'Enregistrée. Partage à la reconnexion.':old?'Tenue modifiée.':'Tenue ajoutée au journal.');
+  if(date===old?.date||date===entry.date)changeDay(date,true);
+  journal='history';navigate('journal',true);
+  notify(queued&&!navigator.onLine?'Enregistrée. Partage à la reconnexion.':old?'Tenue modifiée.':'Tenue ajoutée au journal.');
  }
 });
 function showPhoto(image){
@@ -390,7 +436,7 @@ function render(){
  app.innerHTML=`<div class="shell page"><div class="view">${content}</div></div><nav aria-label="Navigation"><div>${Object.entries(tabs).map(([id,[icon,name]])=>btn('tab',name,ic(icon)+'<span>'+name+'</span>','navItem '+(id===tab?'active':''),id)).join('')}</div></nav>`;
  friends.afterRender();
 }
-function navigate(to){if(!Object.hasOwn(tabs,to))to='home';close();status.classList.remove('show');tab=to;render();window.scrollTo(0,0)}
+function navigate(to,keepQuestion=false){if(!keepQuestion)question=null;if(!Object.hasOwn(tabs,to))to='home';close();status.classList.remove('show');tab=to;render();window.scrollTo(0,0)}
 function flat(ids,small=false,side=false){
  const list=ids.map(find).filter(Boolean);
  const layered=!small&&!side&&list.some(i=>outfitSlot(i)==='knit');
@@ -429,7 +475,7 @@ function home(){
  </section>
  ${!saved?friends.check({date,private:rec?.private}):''}
  <div class="decide">${btn('other','Autre tenue',ic('repeat'),'another')}${primary(saved?'details':'confirm',saved?(date>day()?'Tenue prévue':'Tenue validée'):rec?.worn===false&&date<=day()?'Je l’ai portée':editing?'Enregistrer les changements':date>day()?'Prévoir cette tenue':'Valider ma tenue','check')}</div>
- <button class="explain" data-a="details"><span>${e(saved?outfitTip(chosen,styleContext()):look.reason||'Une sélection à personnaliser.')}</span>${ic('next')}</button>
+ ${(saved&&detailCard())||`<button class="explain" data-a="details"><span>${e(saved?outfitTip(chosen,styleContext()):look.reason||'Une sélection à personnaliser.')}</span>${ic('next')}</button>`}
  ${look.missing?.length?btn('more','Compléter la tenue','À compléter · '+e(look.missing.join(', ')),'link'):''}`;
 }
 function gallery(list,mode='edit'){
@@ -450,6 +496,7 @@ function wardrobe(){
 function diary(){
  const list=(journal==='history'?hist():likes()).slice().sort((a,b)=>b.date.localeCompare(a.date));
  return `<div class="heading"><h1>Journal</h1>${btn('adv-log','Décrire ma tenue',ic('spark')+'Décrire','quiet')}${round('jr-new','Ajouter une tenue','plus')}</div><div class="chips">${tag('history','Mes tenues',journal,'journal')}${tag('likes','Enregistrées',journal,'journal')}</div>
+ ${journal==='history'?detailCard():''}
  ${list.length?list.map((x,i)=>btn('record',(journal==='history'?'Modifier la tenue du ':'Reprendre la tenue du ')+label(x.date),flat(x.ids,true)+`<span><small>${journal==='likes'?'Favori':x.date>day()?'Prévue':x.worn===false?'À confirmer':'Portée'}${fake()?' · Exemple':''}</small><strong>${e(label(x.date))}</strong>${e(x.event||x.mood||x.ids.length+' pièces')}</span>`+(journal==='history'?'<span class="jr-edit">'+ic('edit')+'Modifier</span>':ic('next')),'record',x.id)).join(''):`<section class="empty">${ic(journal==='likes'?'bookmark':'journal')}<h2>${journal==='likes'?'Garde tes idées':'Ton journal commence ici'}</h2><p>${journal==='likes'?'Touche le marque-page sur une tenue pour la retrouver.':'Valide une tenue pour la retrouver et la modifier ici.'}</p>${primary('today','Voir ma tenue')}</section>`}`;
 }
 function profile(){
@@ -471,6 +518,7 @@ function rotation(){
    <p>Du lundi au dimanche, OPA! compte les tenues portées et prévues dans le journal. Une pièce compte une fois par jour.</p>
    ${select('Même pantalon par semaine','limit',options,String(trouserLimit(s.trouserLimit)))}
    <p>Un seul port par semaine pour chaque t-shirt ou chemise.</p>
+   <label class="check detailToggle"><input type="checkbox" name="details" ${s.detailPreference?.enabled===false?'':'checked'}><span>Compléter mes fiches<small>Une question facultative après la validation, au plus une par jour.</small></span></label>
    <button class="primary">Enregistrer</button></form>`);
 }
 function ruleText({kind,value}){
@@ -546,10 +594,10 @@ function install(){
   isAndroid&&firefox?
    ['Ouvre le menu <b>⋮</b> de Firefox.','Sous <b>Plus</b>, choisis <b>Ajouter l’application à l’écran d’accueil</b>.','Confirme avec <b>Ajouter</b>.']:
   isAndroid?
-   ['Ouvre le menu <b>⋮</b> de ton navigateur.','Touche <b>Ajouter à l’écran d’accueil</b>, puis <b>Installer</b>.']:
+   ['Ouvre le menu <b>⋮</b> de ton navigateur.','Choisis <b>Installer et créer un raccourci</b> ou <b>Ajouter à l’écran d’accueil</b>, puis <b>Installer</b>.']:
   safari?['Ouvre le menu <b>Fichier</b> dans Safari.','Choisis <b>Ajouter au Dock</b> et confirme.']:
   firefox?['Tu peux utiliser OPA! dans cet onglet.','Si le bouton d’installation apparaît dans la barre d’adresse, sélectionne-le et confirme.']:
-   ['Clique sur l’icône d’installation dans la barre d’adresse.','Choisis <b>Installer</b>.'];
+   ['Clique sur l’icône d’installation dans la barre d’adresse. Dans Chrome, tu peux aussi ouvrir le menu <b>⋮</b>, puis <b>Caster, enregistrer et partager</b>.','Choisis l’installation de l’application et confirme.'];
  const more=deferred?primary('prompt','Installer OPA!','down'):'<ol>'+steps.map(v=>'<li>'+v+'</li>').join('')+'</ol>';
  const tip=s.items.length?'Sauvegarde ton dressing avant de changer de navigateur ou d’appareil.':'Ouvre OPA! depuis son icône avant d’importer ton dressing.';
  sheet('Installer OPA!',`<div class="iconLine"><img src="/touch.png" width="64" height="64" alt=""><p>Ton dressing à portée de main.</p></div>${more}
@@ -750,12 +798,43 @@ async function confirmOutfit(){
  editing=entry.id;look.adjusted=false;undoChoice=null;
  close();render();
  $('.board')?.classList.add('validated');
+ if(question&&(!queued||navigator.onLine)){status.classList.remove('show');return}
  notify(queued&&!navigator.onLine?'Enregistrée. Partage à la reconnexion.':fake()?'Exemple enregistré dans le journal d’essai.':date>day()?'Tenue prévue !':'Tenue enregistrée !');
 }
+// Never share the current address. It may be an invitation, a callback,
+// a private route or the deep link from a reminder.
+const publicLink='https://opa.useonelink.com/';
 async function sharing(){
- const url='https://opa.useonelink.com/';
- if(navigator.share)await navigator.share({title:'OPA!',text:'Essaie OPA!, ton dressing du jour.',url});
- else{await navigator.clipboard.writeText(url);notify('Lien copié.')}
+ sheet('Partager OPA!',`<div class="f-private appShare">
+   <div class="f-qr" role="img" aria-label="QR code pour installer OPA!"></div>
+   <p>Ce lien ouvre l’app. Pour devenir amis, envoie une invitation depuis « Amis ».</p>
+   <input readonly aria-label="Lien public d’installation" value="${e(publicLink)}">
+   ${navigator.share?primary('app-send','Partager le lien','share'):''}
+   ${navigator.share?btn('app-copy','Copier le lien',ic('copy')+'Copier le lien','secondary'):primary('app-copy','Copier le lien','copy')}
+   <span class="copyStatus" role="status"></span>
+  </div>`,'share');
+ const box=dialog.querySelector('.appShare .f-qr');
+ try{
+  const {default:qrcode}=await import('./qrcode.js?opa=ee6a6c24352fc582');
+  if(!box.isConnected)return;
+  const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
+  box.innerHTML=qr.createSvgTag(7,28);
+ }catch{if(box.isConnected)box.hidden=true}
+}
+async function publicShare(mode){
+ const block=dialog.querySelector('.appShare');
+ if(!block?.isConnected)return;
+ const status=block.querySelector('.copyStatus');
+ status.textContent='';
+ try{
+  if(mode==='app-send')await navigator.share({title:'OPA!',text:'Essaie OPA!, ton dressing du jour.',url:publicLink});
+  else{await navigator.clipboard.writeText(publicLink);status.textContent='Lien copié.'}
+ }catch(err){
+  if(err?.name==='AbortError'||!block.isConnected)return;
+  const link=block.querySelector('input');
+  link.focus();link.select();
+  status.textContent='Le lien est sélectionné. Utilise le menu Copier.';
+ }
 }
 let incoming=null,importFile=null,download=null;
 function backup(){
@@ -846,6 +925,17 @@ async function action(a,id,node){
  }
  switch(a){
  case 'close':return close();
+ case 'detail-open':return detailOpen();
+ case 'detail-skip':return detailSkip();
+ case 'detail-value':{
+   const input=$('#quickDetail [name=fact]');
+   if(!input)return;
+   input.value=id;
+   for(const option of document.querySelectorAll('#quickDetail [data-a=detail-value]')){
+    option.classList.toggle('selected',option===node);option.setAttribute('aria-pressed',String(option===node));
+   }
+   return;
+ }
  case 'disableIdentify':{
    const prev=s,next={...s,autoIdentify:false};
    await persist(next);
@@ -966,6 +1056,7 @@ async function action(a,id,node){
  case 'google':case 'logout':if(a==='logout')await reminder.beforeLogout();await auth(a);if(s){close();render()}return;
  case 'theme':s.theme=id;await save();return render();
  case 'share':return sharing();
+ case 'app-send':case 'app-copy':return publicShare(a);
  case 'export':return backup();
  case 'import':return importView();
  case 'download':return storeDownload();
@@ -1036,8 +1127,9 @@ document.addEventListener('submit',ev=>{
   if(form.id==='unlockArchive'&&importFile)return prepareImport(form,importFile,f.pass);
   if(form.id==='jr-form')return entries.submit(form);
   if(form.id==='decline')return saveDislike(form,f);
+  if(form.id==='quickDetail')return detailSave(form,f.fact);
   if(form.id==='rotation'){
-   const next={...s,trouserLimit:trouserLimit(Number(f.limit))};
+   const next={...s,trouserLimit:trouserLimit(Number(f.limit)),detailPreference:{...detailPreference(s.detailPreference),enabled:data.has('details')}};
    await persist(next);s=next;changeDay(date);close();render();notify('Rotation mise à jour.');return;
   }
   if(form.id==='climate')return setClimate({temp:Number(f.temp),min:null,rain:!!f.rain,stamp:0,manualWeather:true});
@@ -1096,6 +1188,12 @@ document.addEventListener('submit',ev=>{
 });
 document.addEventListener('input',ev=>{
  const t=ev.target;
+ if(t.form?.id==='quickDetail'&&t.name==='fact'){
+  for(const chip of t.form.querySelectorAll('[data-a=detail-value]')){
+   chip.classList.toggle('selected',chip.dataset.id===t.value);chip.setAttribute('aria-pressed',String(chip.dataset.id===t.value));
+  }
+  return;
+ }
  if(t.id==='optCircle'){$('#firstNameWrap').hidden=!t.checked;if(t.checked)$('#firstName').focus();return}
  if(t.name==='sendLook'){for(const b of document.querySelectorAll('[name=sendLook]'))b.checked=t.checked;return}
  if(t.id==='search'){filter=t.value;filterGallery($('#cards'),subset(),gallery,'edit',noMatch);return}
@@ -1205,7 +1303,7 @@ function accountChanged(event){
   // wardrobe synchronously before loading the other user's private vault.
   accountPreference('account');
   pendingWeather?.abort();clearTimeout(dayTimer);
-  browserTools.stop();scope=null;s=null;look=null;pendingEvening='';friends.reset();close();closeVault();app.replaceChildren();
+  browserTools.stop();scope=null;s=null;look=null;question=null;pendingEvening='';friends.reset();close();closeVault();app.replaceChildren();
   status.replaceChildren();status.classList.remove('show');
   location.replace(location.pathname);
   return;

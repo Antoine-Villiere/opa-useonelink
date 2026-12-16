@@ -1,6 +1,6 @@
-import {clean,esc as e,day} from './local.js?opa=93383c829c219496';
-import {replacements,outfitSlot,contextForRule} from './stylist.js?opa=93383c829c219496';
-import {icon} from './icons.js?opa=93383c829c219496';
+import {clean,esc as e,day,shift,detailPreference} from './local.js?opa=ee6a6c24352fc582';
+import {replacements,outfitSlot,contextForRule} from './stylist.js?opa=ee6a6c24352fc582';
+import {icon} from './icons.js?opa=ee6a6c24352fc582';
 
 // Conseils et liberté de choix suivent deux chemins différents. Les références
 // proposées restent en tête. Un choix explicite ne reconstruit jamais la tenue.
@@ -113,4 +113,47 @@ export function createPicker({sheet,btn,row,pic,gallery,items,find,context,curre
  }
  return {open,filter,swap:id=>changeOne(current(),items(),context(),replacing,id),
    remove:id=>changeOne(current(),items(),context(),id,'')};
+}
+
+// Offer one optional fact only after an actual wear today. Past edits,
+// planned outfits, unseen garments and settings changes never trigger it.
+const keys={brand:['Quelle marque ?',100],size:['Quelle taille ?',64],fit:['Quelle coupe ?',160],material:['Quelle matière ?',256]};
+const absent=(piece,key)=>piece&&Object.hasOwn(keys,key)&&!String(piece[key]||'').trim();
+const apparel=new Set(['top','bottom','outer','dress']);
+export function dailyDetail(state,entry,prior,today=day()){
+ const prefs=detailPreference(state.detailPreference);
+ if(!prefs.enabled||!entry?.worn||entry.date!==today||prior?.worn||prefs.recent.some(x=>x.date===today))return;
+ const recent=new Set(prefs.recent.filter(x=>x.date>shift(today,-14)&&x.date<=today).map(x=>x.id));
+ const explicit=new Set(entry.manualIDs||[]);
+ const all=new Map(state.items.map(i=>[i.id,i]));
+ const worn=entry.ids.map(id=>all.get(id)).filter(i=>i&&!i.archived&&!recent.has(i.id));
+ worn.sort((i,j)=>Number(explicit.has(j.id))-Number(explicit.has(i.id)));
+ for(const key of Object.keys(keys)){
+  const piece=worn.find(i=>absent(i,key)&&(
+    key==='brand'||apparel.has(i.category)||key==='size'&&i.category==='shoes'
+  ));
+  if(!piece)continue;
+  const {id}=piece;
+  return {question:{id,key,date:today},preference:{enabled:true,recent:[...prefs.recent.slice(-13),{id,date:today}]}};
+ }
+}
+export function currentDetail(state,question,today=day()){
+ if(!question||!state||question.date!==today||state.detailPreference?.enabled===false)return;
+ const {id,key}=question;
+ if(!state.history.some(entry=>entry.worn&&entry.date===today&&entry.ids.includes(id)))return;
+ const item=state.items.find(i=>i.id===id);
+ if(!absent(item,key))return;
+ const [normal,limit]=keys[key];
+ const shoes=key==='size'&&item.category==='shoes';
+ const prompt=shoes?'Quelle pointure ?':normal;
+ const options=key==='size'&&item.category!=='bottom'&&!shoes?['XS','S','M','L','XL','XXL']:
+  key==='fit'?['Ajustée','Droite','Ample']:key==='material'?['Coton','Laine','Lin','Denim']:[];
+ return {item,prompt,limit,options};
+}
+export function withDetail(state,question,input,today=day()){
+ const choice=currentDetail(state,question,today);
+ if(!choice)throw Error('Cette fiche a changé. Vérifie-la dans le dressing.');
+ const value=typeof input==='string'?input.trim():'';
+ if(!value||value.length>choice.limit||/[\u0000-\u001f]/.test(value))throw Error('Vérifie le détail à enregistrer.');
+ return {...state,items:state.items.map(i=>i===choice.item?{...i,[question.key]:value}:i)};
 }
