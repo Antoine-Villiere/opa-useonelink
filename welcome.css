@@ -105,3 +105,9 @@
 .aiOnline:has([data-access=guest]){display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row}
 .aiOnline:has([data-access=guest]) .link{justify-content:center;width:100%;border-top:1px solid var(--line)}
 
+.aiOnline .aiPersonal{display:flex;gap:9px;align-items:center;margin:0 0 2px;font-size:21px;letter-spacing:-.6px}
+.aiPersonal small{margin-left:auto;color:var(--muted);letter-spacing:0;font-size:13px;font-weight:500}
+.aiPersonal .ico{width:24px;height:24px}
+.aiSetup [data-chat-slot] .chatLinks{margin:2px 0 0}
+.aiSetup [data-chat-slot] .link{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:13px;color:var(--muted)}
+.aiOnline .studioInfo{margin:0 auto;text-align:center;font-size:13px;line-height:1.42;color:var(--muted);text-wrap:pretty}

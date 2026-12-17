@@ -194,3 +194,11 @@ label.scan-qr .ico{width:19px;height:19px}
 .chatRoom .catInspect,#catalogue .catReview [data-a=cat-zoom]{min-height:44px;font-size:15px;color:var(--blue);gap:7px;justify-content:center;display:flex;align-items:center}
 .chatRoom .catInspect .ico,.catReview .ico{width:17px;height:17px}
 
+.catCorrection{display:block;margin:13px 0 0;color:var(--muted);font-size:13px;font-weight:500}
+.catCorrection small{float:right;font-weight:400;font-size:12px}
+.catCorrection textarea{display:block;width:100%;font-size:16px;line-height:1.3;margin-top:6px;height:63px;min-height:60px;resize:vertical;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:9px 12px}
+.catDetail{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin:9px 0 0;padding:8px 11px;font-size:14px}
+.catDetail img{width:44px;height:44px;border-radius:10px;object-fit:contain;margin-left:auto;background:white}
+.catCorrection textarea:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.catActions p{font-size:13px}
+@media(prefers-reduced-motion:reduce){.catStage.scanning i{animation:none;display:none}}

@@ -1,8 +1,8 @@
-import {esc as e,clean} from './local.js?opa=a8cf3397b2550510';
-import {media} from './vault.js?opa=a8cf3397b2550510';
-import {turntable} from './turntable.js?opa=a8cf3397b2550510';
-import {installAlignment} from './align.js?opa=a8cf3397b2550510';
-import {chosenFace} from './silhouettes.js?opa=a8cf3397b2550510';
+import {esc as e,clean} from './local.js?opa=a68fcc754192d7a5';
+import {media} from './vault.js?opa=a68fcc754192d7a5';
+import {turntable} from './turntable.js?opa=a68fcc754192d7a5';
+import {installAlignment} from './align.js?opa=a68fcc754192d7a5';
+import {chosenFace} from './silhouettes.js?opa=a68fcc754192d7a5';
 
 const fields=[
  ['brand','Marque'],['model','Modèle'],['color','Couleur'],['size','Taille'],

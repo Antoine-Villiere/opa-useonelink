@@ -162,7 +162,7 @@ function offscreenPreview(source){
   const id=++previewID;
   try{
    if(!decoder){
-    const instance=new Worker(new URL('./preview-worker.js?opa=a8cf3397b2550510',import.meta.url),{type:'module',name:'opa-photos'});
+    const instance=new Worker(new URL('./preview-worker.js?opa=a68fcc754192d7a5',import.meta.url),{type:'module',name:'opa-photos'});
     decoder=instance;
     const stop=()=>{if(decoder===instance)stopDecoder()};
     instance.onerror=e=>{e.preventDefault();stop()};
@@ -310,6 +310,7 @@ export function storeProfile(state,changes=[],assets=new Map(),options={}){
    req.onsuccess=()=>{
     try{
      if(generation!==now||(req.result?.localRevision||0)!==revision)throw error();
+     if(options.validate&&!options.validate())throw new DOMException('Interrompu','AbortError');
      for(const key of options.cancel||[])tx.objectStore('queue').delete(key);
      for(const task of options.enqueue||[])tx.objectStore('queue').put(task,task.key);
      data.localRevision=revision+1;
@@ -524,3 +525,26 @@ export async function eraseCurrentVault(scope,blocked=()=>{}){
   r.onblocked=blocked;
  });
 }
+
+// A non-exportable result key may survive an interrupted page, scoped to this
+// one account. No photo or prompt is stored in this transient cache.
+export async function pendingStudio(g,key,entry){
+ if(g!==generation||!db||!digestPattern.test(key))throw error();
+ const name='opa-result:'+key;
+ if(entry===undefined){
+  const stored=await get('cache',name);
+  if(g!==generation||!db)throw error();
+  return stored?.expires>Date.now()?stored:null;
+ }
+ const tx=db.transaction('cache','readwrite'),cache=tx.objectStore('cache');
+ if(entry)cache.put(entry,name);else cache.delete(name);
+ const sweep=cache.openCursor(IDBKeyRange.bound('opa-result:','opa-result;'));
+ sweep.onsuccess=()=>{
+  const c=sweep.result;if(!c)return;
+  if(c.value?.expires<Date.now())c.delete();
+  c.continue();
+ };
+ await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(error())});
+ if(g!==generation||!db)throw error();
+}
+

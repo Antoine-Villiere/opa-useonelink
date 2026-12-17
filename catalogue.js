@@ -1,5 +1,5 @@
-import {icon} from './icons.js?opa=a8cf3397b2550510';
-import {turntable} from './turntable.js?opa=a8cf3397b2550510';
+import {icon} from './icons.js?opa=a68fcc754192d7a5';
+import {turntable} from './turntable.js?opa=a68fcc754192d7a5';
 
 export function inspectGarment(host,front,back,after=true){
  const root=document.createElement('dialog');
@@ -27,12 +27,12 @@ export function inspectGarment(host,front,back,after=true){
  });
  document.body.append(root);root.showModal();watcher.observe(document.body,{childList:true,subtree:true});view(after);
 }
-import {categories,esc} from './local.js?opa=a8cf3397b2550510';
-import {checkedImage,media,digest,thumbnail,asDataURL,version,fromDataURL} from './vault.js?opa=a8cf3397b2550510';
-import {accessText,availability,regenerate} from './intelligence.js?opa=a8cf3397b2550510';
-import {copyIndex} from './photos.js?opa=a8cf3397b2550510';
-import {recognitionInstalled,startVision} from './vision.js?opa=a8cf3397b2550510';
-import {signature,knownPrints,similar} from './piece-tools.js?opa=a8cf3397b2550510';
+import {categories,esc} from './local.js?opa=a68fcc754192d7a5';
+import {checkedImage,media,digest,thumbnail,asDataURL,version,fromDataURL} from './vault.js?opa=a68fcc754192d7a5';
+import {accessText,availability,regenerate,identify} from './intelligence.js?opa=a68fcc754192d7a5';
+import {copyIndex} from './photos.js?opa=a68fcc754192d7a5';
+import {recognitionInstalled,startVision} from './vision.js?opa=a68fcc754192d7a5';
+import {signature,knownPrints,similar} from './piece-tools.js?opa=a68fcc754192d7a5';
 
 // Use the native full-resolution capture on iOS. On browsers that can
 // silently ignore capture=environment, offer an explicit local viewfinder.
@@ -106,7 +106,7 @@ function viewfinder({root,one,alive,load,fail,signal}){
 
 // No network work with the photograph before the user picks a destination.
 // The sheet below stays mounted, including any manual edits to the piece.
-export function catalogue({btn,chat,items,trash,accept,save,awake}){
+export function catalogue({btn,items,trash,accept,awake}){
  let dismiss;
  function open(editor,item,initial){
   if(!editor?.isConnected||dismiss)return;
@@ -116,7 +116,9 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
   const upload=(id,label,capture=false)=>`<label class="catPick">${icon(capture?'photo':'multiple')}${esc(label)}<input id="catalogue-${id}" type="file" class="visually" accept="image/*" ${capture?'capture="environment"':''}></label>`;
   const value=k=>editor.elements.namedItem(k)?.value||'';
   const base=item?.sourceHash||item?.imageHash;
-  let source,preview,generated='',meta,job=0,loading=false,send=false,matched=null,accepted=false,guess,api=null,link=null;
+  const last=!initial&&item?.sourceHash&&item.closeups?.at(-1);
+  const detail=last&&last!==base&&last!==item.imageHash&&/^[a-f0-9]{64}$/.test(last)?last:null;
+  let source,preview,generated='',meta,job=0,loading=false,send=false,matched=null,accepted=false,guess,api=null,provider,identified=false;
   root.id='catalogue';root.setAttribute('aria-labelledby','cat-title');
   root.innerHTML=`<div class="catHead"><h2 id="cat-title">Photo catalogue</h2>${button('close','Fermer','circle','x')}</div>
    <div class="catStage" data-empty>
@@ -138,6 +140,10 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
       <label>Catégorie<select id="cat-kind">${Object.entries(categories).map(([k,v])=>`<option value="${k}" ${value('category')===k?'selected':''}>${v}</option>`).join('')}</select></label>
      </div>
      <div class="catNotice" hidden></div>
+     <label class="catCorrection" hidden>Un détail à préserver <small>Facultatif</small>
+      <textarea rows="2" id="cat-correction" maxlength="300" placeholder="Manches courtes, logo à droite…" autocomplete="off"></textarea>
+     </label>
+     ${detail?`<label class="catDetail check" hidden><input id="cat-detail" type="checkbox"><span>Joindre le gros plan</span><img alt="Dernier détail de cette pièce" data-asset="${esc(detail)}"></label>`:''}
      <div class="catActions"></div>
     </form>
     <div class="catKeep"></div>
@@ -154,10 +160,18 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
   const name=one('#cat-name'),kind=one('#cat-kind'),form=one('form'),note=one('.catNotice');
   const camera=viewfinder({root,one,alive,load,fail,signal:abort.signal});
   const saved=()=>!!(item&&(item.sourceHash||item.imageHash)&&!initial);
-  const field=k=>form.querySelector('[data-a=cat-'+k+']');
+  const direction=one('#cat-correction'),extra=one('#cat-detail');
+  const autoRead=()=>!!(provider?.personal&&!item&&!identified&&api&&!accessText(provider)&&!name.value.trim());
+  let progress;
+  function producing(message){
+   busy(message);root.scrollTop=0;
+   let n=0;
+   const text=['La création peut prendre une à deux minutes.','Tu pourras vérifier le tissu et le logo avant de choisir.','L’original reste dans ta fiche.'];
+   progress=setInterval(()=>{if(alive()&&loading)status.textContent=text[n++%text.length]},13000);
+  }
   function end(){
    if(abort.signal.aborted)return;
-   abort.abort();guess?.abort();root.close();root.remove();
+   abort.abort();clearInterval(progress);guess?.abort();root.close();root.remove();
    source=preview=generated=meta=null;dismiss=null;
   }
   dismiss=end;
@@ -167,9 +181,10 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
    error.hidden=false;
   }
   function busy(message=''){
+   clearInterval(progress);
    loading=!!message;stage.classList.toggle('scanning',loading);status.textContent=message;
    stage.setAttribute('aria-busy',String(loading));
-   for(const node of root.querySelectorAll('input,select,button:not([data-a=cat-close])'))node.disabled=loading;
+   for(const node of root.querySelectorAll('input,select,textarea,button:not([data-a=cat-close])'))node.disabled=loading;
    close.disabled=send;
   }
   const choose=after=>{
@@ -193,28 +208,35 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
    if(restricted){
     note.innerHTML=`<strong>Ressemble à « ${esc(matched.name)} »</strong>${button('distinct','C’est une autre pièce','link')}`;
    }
-   const linked=link==='linked',canSend=linked&&(!item||saved()&&!editor.dataset.dirty&&!editor.dataset.changed);
-   const direct=api?button('generate','Générer avec OpenAI','primary','spark'):'';
-   const plugin=canSend?`<button type="submit" class="${api?'secondary':'primary'}" data-a="cat-chat">${icon('chat')}${item?'Partager avec ChatGPT':'Ajouter et partager avec ChatGPT'}</button>`:'';
-   let hint='';
-   if((link===null||api===null)&&!api&&!canSend)hint='Vérification des accès…';
-   else if(canSend)hint='Une copie de l’original et la fiche de base, pendant 20 min. Lance la demande dans ChatGPT avec @OPA! · Mon styliste.';
-   else if(link==='active')hint='Un partage est déjà en cours. Termine-le dans Mon IA avant le prochain envoi.';
-   else if(linked)hint='Enregistre tes modifications avant le partage avec ChatGPT.';
-   else if(!api)hint=!navigator.onLine?'Hors ligne. Tu peux garder l’original et le reprendre plus tard.':link==='pair'?'Pour la photo studio, relie ChatGPT dans Moi → Mon IA.':'Studio indisponible. Vérifie tes accès dans Moi → Mon IA.';
-   one('.catActions').innerHTML=restricted?'':direct+plugin+(hint?'<p>'+esc(hint)+'</p>':'');
-   one('.catKeep').innerHTML=restricted||saved()?'':button('keep','Garder l’original',direct||plugin?'link':'primary');
+   const canRead=provider&&!accessText(provider)&&!item&&!identified;
+   const label=provider?.personal?'ChatGPT':'OpenAI';
+   one('.catCorrection').hidden=!!restricted||!api;
+   if(extra)extra.closest('label').hidden=!!restricted||!api;
+   const direct=api?button('generate',autoRead()?'Identifier et recréer avec ChatGPT':'Générer avec '+label,'primary','spark'):'';
+   const read=canRead?button('identify',autoRead()?'Identifier seulement':'Identifier avec '+label,api?'secondary':'primary','photo'):'';
+   const hint=api===null?'Vérification des accès…':api||canRead?
+     'Seule cette pièce sera envoyée à OpenAI. Tu valides le résultat.':
+     !navigator.onLine?'Hors ligne. Tu peux garder l’original et le reprendre plus tard.':
+     accessText(provider,'image');
+   const retry=provider?.personal&&!api&&!canRead&&navigator.onLine?button('retry','Vérifier à nouveau','link','repeat'):'';
+   one('.catActions').innerHTML=restricted?'':direct+read+(hint?'<p>'+esc(hint)+'</p>':'')+retry;
+   one('.catKeep').innerHTML=restricted||saved()?'':button('keep','Garder l’original',direct||read?'link':'primary');
   }
   async function load(file){
    const epoch=++job,valid=()=>alive()&&job===epoch;
-   guess?.abort();matched=null;meta=null;accepted=false;source=preview=generated=null;
+   if(meta&&name.value===meta.name&&!name.dataset.typed)name.value='';
+   if(meta&&!kind.dataset.typed)kind.value=value('category');
+   if(preview)direction.value='';
+   identified=false;guess?.abort();matched=null;meta=null;accepted=false;source=preview=generated=null;
    error.hidden=true;show();busy('Lecture de la photo…');
    try{
     const checked=await checkedImage(file,true),hash=await digest(checked);
     if(!valid())return;
     const others=items().filter(i=>i.id!==item?.id);
     const duplicate=copyIndex([...others,...trash()]).get(hash);
-    if(duplicate)throw Error('Photo déjà associée à « '+duplicate.name+' ». Ouvre sa fiche.');
+    // Two existing pieces can legitimately refer to the same source photo.
+    // Only a new association can create a duplicate.
+    if(duplicate&&!(saved()&&hash===base))throw Error('Photo déjà associée à « '+duplicate.name+' ». Ouvre sa fiche.');
     const pic=await asDataURL(await thumbnail(checked,1536));
     if(!valid())return;
     if(!item){
@@ -231,6 +253,7 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
       if(!valid()||task.signal.aborted||!info.isPiece||info.uncertain||name.value||kind.dataset.typed)return;
       meta=info;name.value=info.name||'';
       if(Object.hasOwn(categories,info.category))kind.value=info.category;
+      show();
      }).catch(()=>{});
     }
    }catch(err){if(valid())fail(err)}
@@ -238,7 +261,10 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
   }
   function details(){
    const fields=Object.fromEntries(new FormData(editor));
-   return {...fields,name:(item?fields.name:name.value).trim(),category:item?fields.category:kind.value,color:fields.color||meta?.color||'',seasons:new FormData(editor).getAll('season')};
+   const info={...fields,name:(item?fields.name:name.value).trim(),category:item?fields.category:kind.value,
+    color:fields.color||meta?.color||'',seasons:new FormData(editor).getAll('season')};
+   for(const k of ['fit','features','size','material','brand'])if(!info[k])info[k]=item?.[k]||meta?.[k]||'';
+   return info;
   }
   async function perform(key){
    if(!alive())return;
@@ -247,6 +273,7 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
    if(key==='snap')return camera.snap();
    if(loading||camera.showing())return;
    if(key==='camera')return camera.open();
+   if(key==='retry'){provider=undefined;api=null;show();access();return}
    if(!preview)return;
    error.hidden=true;
    if(key==='distinct'){accepted=true;show();return}
@@ -254,31 +281,38 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
    if(key==='before'||key==='after'){choose(key==='after');return}
    if(key==='zoom'&&generated)return inspectGarment(root,source,fromDataURL(generated),one('[data-a=cat-after]').getAttribute('aria-pressed')==='true');
    if(key==='reset'){generated='';show();return}
-   const info=details();
-   if(!info.name&&key==='chat'){name.focus();throw Error('Donne un nom à cette pièce pour la retrouver dans ton dressing.')}
    guess?.abort();
-   if(key==='generate'&&api&&!generated){
-    busy('Création en studio avec OpenAI…');
+   const combine=key==='generate'&&!generated&&autoRead();
+   if((combine||key==='identify')&&provider&&!item&&!identified&&!accessText(provider)){
+    busy('Lecture de la coupe et des détails…');
     try{
-     const result=await awake.during(()=>regenerate(source,info,'',abort.signal));
+     const data=await awake.during(()=>identify(source,direction.value.trim(),abort.signal));
+     if(!alive())return;
+     if(!data?.isPiece||!data.name||!Object.hasOwn(categories,data.category))throw Error('Pièce difficile à identifier. Essaie une autre photo ou indique le nom.');
+     if(!name.dataset.typed&&(!name.value||name.value===meta?.name))name.value=String(data.name).slice(0,90);
+     if(!kind.dataset.typed)kind.value=data.category;
+     meta=data;identified=true;
+    }finally{if(alive()){busy();show()}}
+    if(!combine||!alive())return;
+   }
+   const info=details();
+   if(key==='generate'&&api&&!generated){
+    const closeup=extra?.checked?{id:item.id,main:base,hash:detail}:null;
+    producing('Création en studio avec '+(provider?.personal?'ChatGPT':'OpenAI')+'…');
+    try{
+     const result=await awake.during(()=>regenerate(source,info,direction.value.trim(),abort.signal,closeup));
      if(!alive())return;
      if(await digest(result)===await digest(source))throw Error('Le service a renvoyé la photo d’origine. Essaie une vue différente.');
      const data=await asDataURL(result);
      if(!alive())return;
      generated=data;show();
-    }finally{if(alive())busy()}
+    }finally{if(alive()){busy();if(!generated)show()}}
     return;
    }
-   if(!['keep','use','chat'].includes(key)||key==='use'&&!generated)return;
-   if(key==='chat'&&(!field('chat')||link!=='linked'))return;
-   send=true;busy(key==='chat'?'Préparation de la photo…':'Retour à ta fiche…');
+   if(!['keep','use'].includes(key)||key==='use'&&!generated)return;
+   send=true;busy('Retour à ta fiche…');
    try{
-    if(key==='chat'){
-     const target=item||await save(editor,source,preview,info);
-     if(!alive()||!target)return;
-     if(!item){item=target;initial=null;one('.catMeta').hidden=true;busy('Partage sécurisé…')}
-     await chat.scan(form,target,await digest(source));
-    }else await accept(editor,saved()?null:source,preview,key==='use'?generated:'',info);
+    await accept(editor,saved()?null:source,preview,key==='use'?generated:'',info);
     end();
    }finally{send=false;if(alive()){busy();show()}}
   }
@@ -295,13 +329,19 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
    const input=ev.target,file=input.files?.[0];
    if(file&&!loading){input.value='';void load(file)}
   });
+  name.addEventListener('input',()=>{name.dataset.typed='1';if(!loading&&!generated)show()});
   kind.addEventListener('change',()=>{kind.dataset.typed='1'});
   document.body.append(root);root.showModal();
-  // The authorizations are independent. Slow or unconfigured API access
-  // must not delay a connected ChatGPT account, or vice versa.
-  const refresh=()=>{if(alive()&&!loading&&!generated)show()};
-  availability().catch(()=>null).then(access=>{api=!accessText(access,'image');refresh()});
-  chat.scanAccess().catch(()=>'').then(route=>{link=route;refresh()});
+  // Only the status is fetched on open. Pushing a photo always takes an
+  // explicit button press in this scanner, even with automatic discovery.
+  function access(){
+   availability(true).catch(()=>null).then(result=>{
+    if(!alive())return;
+    provider=result;api=!accessText(result,'image');if(!loading&&!generated)show();
+   });
+  }
+  access();
+  for(const event of ['online','offline'])window.addEventListener(event,access,{signal:abort.signal});
   if(initial||base){busy('Ouverture de la photo…');Promise.resolve(initial||media(base)).then(file=>{if(alive())return load(file)}).catch(err=>{if(alive()){busy();fail(err)}})}
  }
  return {open,close:()=>dismiss?.()};

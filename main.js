@@ -1,40 +1,41 @@
-import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=a8cf3397b2550510';
-import {analyse,composeLook} from './wardrobe-talk.js?opa=a8cf3397b2550510';
-import {forecast,due,followDate} from './weather.js?opa=a8cf3397b2550510';
-import {program,occasion} from './programme.js?opa=a8cf3397b2550510';
-import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=a8cf3397b2550510';
-import {changesBlock,inspectChanges} from './import-check.js?opa=a8cf3397b2550510';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=a8cf3397b2550510';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=a8cf3397b2550510';
-import {icon as ic} from './icons.js?opa=a8cf3397b2550510';
-import {garment} from './illustrations.js?opa=a8cf3397b2550510';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=a8cf3397b2550510';
-import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=a8cf3397b2550510';
-import {community} from './circle.js?opa=a8cf3397b2550510';
-import {advisors} from './advisors.js?opa=a8cf3397b2550510';
-import {siteTools} from './site-tools.js?opa=a8cf3397b2550510';
-import {ticketImport,ticketButton} from './receipts.js?opa=a8cf3397b2550510';
-import {journalEditor} from './journal.js?opa=a8cf3397b2550510';
-import {fitting} from './fitting.js?opa=a8cf3397b2550510';
-import {composition,previewFor} from './arrangement.js?opa=a8cf3397b2550510';
-import {pieceTools,signature} from './piece-tools.js?opa=a8cf3397b2550510';
-import {retouch} from './retouch.js?opa=a8cf3397b2550510';
-import {reminders} from './push.js?opa=a8cf3397b2550510';
-import {welcome,tourLength} from './welcome.js?opa=a8cf3397b2550510';
-import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=a8cf3397b2550510';
-import {availability} from './intelligence.js?opa=a8cf3397b2550510';
-import {auth,account,connect,rpc} from './account.js?opa=a8cf3397b2550510';
-import {privacyPanel} from './privacy.js?opa=a8cf3397b2550510';
-import {chatLink} from './chat-link.js?opa=a8cf3397b2550510';
-import {catalogue} from './catalogue.js?opa=a8cf3397b2550510';
-import {organize,relocate} from './organize.js?opa=a8cf3397b2550510';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=a68fcc754192d7a5';
+import {analyse,composeLook} from './wardrobe-talk.js?opa=a68fcc754192d7a5';
+import {forecast,due,followDate} from './weather.js?opa=a68fcc754192d7a5';
+import {program,occasion} from './programme.js?opa=a68fcc754192d7a5';
+import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=a68fcc754192d7a5';
+import {changesBlock,inspectChanges} from './import-check.js?opa=a68fcc754192d7a5';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=a68fcc754192d7a5';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=a68fcc754192d7a5';
+import {icon as ic} from './icons.js?opa=a68fcc754192d7a5';
+import {garment} from './illustrations.js?opa=a68fcc754192d7a5';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=a68fcc754192d7a5';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=a68fcc754192d7a5';
+import {community} from './circle.js?opa=a68fcc754192d7a5';
+import {advisors} from './advisors.js?opa=a68fcc754192d7a5';
+import {siteTools} from './site-tools.js?opa=a68fcc754192d7a5';
+import {ticketImport,ticketButton} from './receipts.js?opa=a68fcc754192d7a5';
+import {journalEditor} from './journal.js?opa=a68fcc754192d7a5';
+import {fitting} from './fitting.js?opa=a68fcc754192d7a5';
+import {composition,previewFor} from './arrangement.js?opa=a68fcc754192d7a5';
+import {pieceTools,signature} from './piece-tools.js?opa=a68fcc754192d7a5';
+import {retouch} from './retouch.js?opa=a68fcc754192d7a5';
+import {reminders} from './push.js?opa=a68fcc754192d7a5';
+import {welcome,tourLength} from './welcome.js?opa=a68fcc754192d7a5';
+import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=a68fcc754192d7a5';
+import {availability,capabilities} from './intelligence.js?opa=a68fcc754192d7a5';
+import {applyPhotos,photoTransfer} from './studio-client.js?opa=a68fcc754192d7a5';
+import {auth,account,connect,rpc} from './account.js?opa=a68fcc754192d7a5';
+import {privacyPanel} from './privacy.js?opa=a68fcc754192d7a5';
+import {chatLink} from './chat-link.js?opa=a68fcc754192d7a5';
+import {catalogue} from './catalogue.js?opa=a68fcc754192d7a5';
+import {organize,relocate} from './organize.js?opa=a68fcc754192d7a5';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=a8cf3397b2550510';
-import {readCloset} from './relecture.js?opa=a8cf3397b2550510';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=a8cf3397b2550510';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=a68fcc754192d7a5';
+import {readCloset} from './relecture.js?opa=a68fcc754192d7a5';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=a68fcc754192d7a5';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 const awake=screenActivity({doc:document,screen:navigator.wakeLock,notify:paintAwake});
@@ -289,31 +290,22 @@ async function chooseAssistant(mode){
  s=next;
  if(!box.isConnected)return;
  close();render();window.scrollTo(0,0);
- if(mode==='chat'){if(go)return go();if(s.onboarded)notify('ChatGPT relié.');return}
  if(go)return go();
  if(mode==='vision')notify('Identification locale activée.');
- else if(s.onboarded)notify(mode==='studio'?'OpenAI sélectionné.':'Mode local sélectionné.');
+ else if(s.onboarded)notify(mode==='studio'?(capabilities()?.personal?'ChatGPT sélectionné.':'OpenAI sélectionné.'):'Mode local sélectionné.');
 }
 function adviceContext(target=date){
  return target===date?styleContext():{...occasion(s,target),...styleContext(target)};
 }
-function chatLook(target=date,request=''){
- if(fake())return [];
- // The active screen may contain uncommitted manual changes. A different
- // day starts with that day's journal or a fresh, read-only suggestion.
- if(target===date&&look?.ids?.length)return look.ids.slice();
- return hist().find(r=>r.date===target)?.ids?.slice()||composeLook(active(),adviceContext(target),request).ids||[];
-}
+
 const browserTools=siteTools({get:()=>s,identity:()=>scope,context:adviceContext,notify,
  available:()=>!!s&&scope!==null&&scope===(account.id||'')&&readyView()&&!fake(),
  free:read=>!busy&&(read||!dialog.open),
  review:(...args)=>advice.review(...args),fit:ids=>fittings.start(ids)
 });
 const chat=chatLink({get:()=>s,scope:()=>scope,context:adviceContext,ready:readyView,when,
- look:chatLook,sheet,btn,row,primary,pic,setup:setupAssistant,notify,
- choose:()=>chooseAssistant(s?.assistantMode==='vision'?'vision':'chat'),openDraft:openChatDraft,
- photo:()=>pendingSource,fitIds:()=>fittings.selection()});
-const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,sitePanel:browserTools.panel,chat:chat.shortcut,
+ sheet,btn,row,primary,pic,setup:setupAssistant,notify,openDraft:openChatDraft});
+const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,sitePanel:browserTools.panel,
  context:adviceContext,
  preview(result){
   changeDay(result.date);
@@ -322,7 +314,7 @@ const advice=advisors({sheet,btn,primary,row,pic,get:()=>s,accountView,when,site
   navigate('home');
  }
 });
-const fittings=fitting({get:()=>s,find,sheet,btn,row,primary,notify,edit,chat:chat.shortcut,
+const fittings=fitting({get:()=>s,find,sheet,btn,row,primary,notify,edit,
  preview(ids){
   const earlier=look;
   const previous=hist().find(v=>v.date===date);
@@ -548,7 +540,7 @@ function diary(){
 }
 function profile(){
  return `<h1>Moi</h1>
- <div class="group">${row('avatar','Ma silhouette','me',s.avatar?'Avatar et essayages':'Choisir mes photos')}${row('ai','Mon styliste','spark','Composer, noter, faire le bilan')}${row('assistant','Mon IA','chat',s.assistantMode==='vision'&&s.autoIdentify?'Identification locale active':'Sur cet appareil et en ligne')}${row('plan','Mon planning','journal','Semaine et calendrier')}${row('rotation','Rotation du dressing','repeat')}${row('push','Notifications','bell','Ma tenue du lendemain')}${row('account',account.email||'Mon compte','me',account.email?'Connecté':'Se connecter')}${!standalone?row('install','Installer sur cet appareil','down'):''}${row('share','Partager OPA!','share')}${row('replay','Revoir la visite','info')}</div>
+ <div class="group">${row('avatar','Ma silhouette','me',s.avatar?'Avatar et essayages':'Choisir mes photos')}${row('ai','Mon styliste','spark','Composer, noter, faire le bilan')}${row('assistant','Mon IA','chat',capabilities()?.personal?(capabilities().ready?'ChatGPT via Codex':'Studio hors ligne'):s.assistantMode==='vision'&&s.autoIdentify?'Identification locale active':'Sur cet appareil et en ligne')}${row('plan','Mon planning','journal','Semaine et calendrier')}${row('rotation','Rotation du dressing','repeat')}${row('push','Notifications','bell','Ma tenue du lendemain')}${row('account',account.email||'Mon compte','me',account.email?'Connecté':'Se connecter')}${!standalone?row('install','Installer sur cet appareil','down'):''}${row('share','Partager OPA!','share')}${row('replay','Revoir la visite','info')}</div>
  <h3>Mon dressing</h3><div class="group">${row('import','Importer une sauvegarde','upload',fake()?'Mode découverte':s.items.length+' pièces sur cet appareil')}${row('export','Exporter mon dressing','down')}${row('storageInfo','Stockage local','info')}${row('bin','Corbeille','trash',s.trash.length+' pièces')}</div>
  <h3>Apparence</h3><div class="chips">${Object.entries({system:'Auto',light:'Clair',dark:'Sombre'}).map(([k,t])=>tag(k,t,s.theme,'theme')).join('')}</div>
  <p class="fine">Garde une sauvegarde avant de changer d’appareil.</p>
@@ -772,7 +764,12 @@ async function attachScan(editor,file,preview,generated,info){
  if(!editor.dataset.id){
   fields.namedItem('name').value=info.name;
   fields.namedItem('category').value=info.category;
-  if(!fields.namedItem('color').value)fields.namedItem('color').value=info.color;
+  for(const key of ['color','brand','size','material','features','fit']){
+   const target=fields.namedItem(key);
+   if(!info[key]||!target||target.value||target.dataset.touched||target.dataset.manual)continue;
+   target.value=String(info[key]).slice(0,target.maxLength>0?target.maxLength:310);
+   if(key!=='color'&&target.closest('details'))target.closest('details').open=true;
+  }
  }
  if(file){
   pendingSource=file;originalPic=preview;showPhoto(preview);
@@ -781,26 +778,7 @@ async function attachScan(editor,file,preview,generated,info){
  if(generated)tools.generated(generated,print);
  else if(file)await tools.check(file,false);
 }
-const scanner=catalogue({btn,chat,awake,items:()=>s.items,trash:()=>s.trash,accept:attachScan,
- async save(editor,file,preview,info){
-  if(!editor.isConnected||editor.dataset.id||!file)return;
-  await attachScan(editor,file,preview,'',info);
-  if(!editor.isConnected)return;
-  const data=new FormData(editor);
-  const saved=await storeEditor(editor,data,Object.fromEntries(data));
-  if(!saved||!editor.isConnected)return;
-  const {i}=saved;
-  // A failed network handoff must never produce another garment on retry.
-  editor.dataset.id=i.id;delete editor.dataset.dirty;delete editor.dataset.changed;
-  pendingSource=null;tools.start(i);
-  const main=editor.querySelector('button[type=submit]');
-  if(main)main.textContent='Enregistrer';
-  $('#sheetTitle').textContent='Ma pièce';
-  dialog.querySelector('[data-a=savePiece]').textContent='Enregistrer';
-  filter='';tabFilter='';render();
-  return i;
- }
-});
+const scanner=catalogue({btn,awake,items:()=>s.items,trash:()=>s.trash,accept:attachScan});
 async function edit(i={},fromLook=false){
  if(!choseAssistant(s))return setupAssistant(()=>edit(i,fromLook));
  if(i.id&&!items().includes(i))throw Error('Restaure cette pièce avant de la modifier.');
@@ -816,7 +794,6 @@ async function edit(i={},fromLook=false){
  ${['vision','studio'].includes(s.assistantMode)&&s.autoIdentify===true?`<p class="fine autoTip">${s.assistantMode==='vision'?'Identification sur cet appareil.':'Photo identifiée par OpenAI à l’ajout.'} ${btn('disableIdentify','Désactiver l’identification automatique','Désactiver','link')}</p>`:''}
  <label class="take"><div id="preview">${id?pic(i):ic('photo')}</div><span>${id?'Changer la photo':'Photo ou appareil photo'}</span><input type="file" accept="image/*" id="pieceFile" class="visually"></label>
  ${tools.controls(i)}
- ${!id||!fake()?chat.shortcut(id?'piece':'new'):''}
  ${!id&&!fromLook&&s.assistantMode==='vision'?multiButton():''}
  <div class="${!id&&!fromLook?'scan-choices':''}"><label class="scan-qr">${ic('photo')} Étiquette<input type="file" class="visually" id="piece-code" accept="image/*" aria-label="Lire une étiquette ou un QR code"></label>
  ${!id&&!fromLook?ticketButton(true):''}</div>
@@ -988,7 +965,7 @@ async function sharing(){
   </div>`,'share');
  const box=dialog.querySelector('.appShare .f-qr');
  try{
-  const {default:qrcode}=await import('./qrcode.js?opa=a8cf3397b2550510');
+  const {default:qrcode}=await import('./qrcode.js?opa=a68fcc754192d7a5');
   if(!box.isConnected)return;
   const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
   box.innerHTML=qr.createSvgTag(7,28);
@@ -1271,6 +1248,7 @@ async function action(a,id,node){
    const next=commitState(incoming,s,updated,{
     acceptWorn:!!$('#acceptWorn')?.checked,preferRenders:!!$('#preferRenders')?.checked,restoreAvatar:!!$('#restoreAvatar')?.checked
    });
+   if(incoming.items.length)delete next.photoRevision;
    const needed=references(next);
    const assets=new Map([...incoming.assets].filter(([hash])=>needed.has(hash)));
    const added=incoming.items.length;
@@ -1281,6 +1259,7 @@ async function action(a,id,node){
    finally{if(node.isConnected){node.disabled=false;node.textContent='Importer'}}
    if(owner!==scope)return;
    browserTools.stop();s=next;incoming=null;
+   if(added)photoChecked=0;planPhotoSync();
    filter='';tabFilter='';variant=0;changeDay(date);
    retainStorage().catch(()=>{});
    navigate('dressing');
@@ -1324,6 +1303,7 @@ async function action(a,id,node){
  }
 }
 async function guarded(fn){
+ if(writingPhotos)await writingPhotos.catch(()=>{});
  if(busy)return;
  busy=true;
  try{await fn()}catch(err){if(err.name!=='AbortError')report(err)}
@@ -1342,13 +1322,12 @@ document.addEventListener('submit',ev=>{
  ev.preventDefault();const form=ev.target;
  guarded(async()=>{
   const data=new FormData(form),f=Object.fromEntries(data);
-  if(form.id==='chat-share')return chat.send(form);
   if(form.id==='photo-results')return awake.during(()=>photos.submit(form));
   if(form.id==='reading-results')return reread.submit(form);
   if(form.id==='receipt-results')return tickets.submit(form);
   if(form.id.startsWith('private-'))return privacy.submit(form,f);
   if(form.id.startsWith('plan-'))return planner.submit(form.id,f);
-  if(form.id.startsWith('adv-'))return advice.submit(form);
+  if(form.id.startsWith('adv-'))return awake.during(()=>advice.submit(form));
   if(form.id.startsWith('f-'))return friends.submit(form,f);
   if(form.id==='backupForm')return awake.during(()=>makeArchive(form,f));
   if(form.id==='unlockArchive'&&importFile)return awake.during(()=>prepareImport(form,importFile,f.pass));
@@ -1467,6 +1446,63 @@ document.addEventListener('change',ev=>{
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();deferred=ev});
 window.addEventListener('appinstalled',()=>{deferred=null;if(dialog.open&&$('#sheet [data-a="prompt"]'))close();notify('Installation demandée. Ouvre OPA! depuis son icône.')});
 sysDark.addEventListener('change',()=>{if(s)theme()});
+// Only this account can receive its signed-in studio's revisions. Hold the
+// decrypted delta in memory if a sheet opens while it is on the way.
+let photoTimer,photoTask,photoOffer,photoChecked=0,writingPhotos;
+function planPhotoSync(){
+ clearTimeout(photoTimer);
+ if(!scope||!s?.items.length||scope!==account.id||document.hidden||photoTask)return;
+ if(!photoOffer&&(!navigator.onLine||Date.now()-photoChecked<18000))return;
+ photoTimer=setTimeout(syncPhotos,photoOffer?350:1200);
+}
+async function syncPhotos(){
+ const user=scope;
+ const current=()=>user&&scope===user&&user===account.id&&s?.items.length;
+ const idle=()=>current()&&!busy&&!pendingWeather&&!document.hidden&&!document.querySelector('dialog[open]')&&
+   !document.activeElement?.matches('input,select,textarea,[contenteditable=true]');
+ if(!current()||photoTask||document.hidden)return;
+ if(!idle()){if(!dialog.open)photoTimer=setTimeout(syncPhotos,3500);return}
+ const op=photoTask=new AbortController();
+ try{
+  if(!photoOffer){
+   const info=await availability();
+   if(!current()||op.signal.aborted)return;
+   photoChecked=Date.now();
+   if(!info?.personal||!info.box||!info.revision||s.photoRevision===info.revision||info.busy)return;
+   if(!idle()){photoChecked=0;return}
+   const reply=await photoTransfer(info,op.signal);
+   if(!current()||op.signal.aborted)return;
+   photoOffer={bundle:reply.result,revision:info.revision};
+  }
+  if(!idle())return;
+  await saveQueue;
+  const before=s,offer=photoOffer;
+  const {assets,count,state}=await applyPhotos(before,offer.bundle,offer.revision);
+  if(!idle()||s!==before||op.signal.aborted)return;
+  // Only the brief local write serializes with user edits. The download
+  // never blocks navigation, a scan or a draft.
+  const task=writingPhotos=persist(state,[],assets,{validate:()=>idle()&&s===before&&!op.signal.aborted});
+  await task;
+  if(!current()||s!==before||op.signal.aborted)return;
+  s=state;photoOffer=null;
+  if(count){
+   browserTools.clear();
+   if(idle()){render();notify(count===1?'Une photo mise à jour.':count+' fiches mises à jour.')}
+  }
+ }catch(err){
+  if(!current()||op.signal.aborted)return;
+  if(err.name!=='AbortError'){
+   photoOffer=null;
+   if(err.name==='QuotaExceededError')notify('Espace insuffisant pour les photos. Les originaux sont conservés.');
+  }
+ }finally{
+  if(photoTask===op){photoTask=null;writingPhotos=null;if(photoOffer&&!dialog.open)planPhotoSync()}
+ }
+}
+dialog.addEventListener('close',planPhotoSync);
+window.addEventListener('online',()=>{photoChecked=0;planPhotoSync()});
+window.addEventListener('pageshow',planPhotoSync);
+document.addEventListener('visibilitychange',planPhotoSync);
 window.addEventListener('pageshow',resumeDay);
 window.addEventListener('pageshow',chat.resume);
 window.addEventListener('online',chat.resume);
@@ -1502,7 +1538,7 @@ async function start(){
     s.onboarded=!!(s.started&&s.items.length>=3);
     await save();
    }
-   changeDay(pendingEvening||day());chat.boot();render();friends.start();resumeDay();browserTools.boot();
+   changeDay(pendingEvening||day());chat.boot();render();friends.start();resumeDay();browserTools.boot();planPhotoSync();
    if(params.get('assistant')==='chatgpt'){
     const url=new URL(location.href);url.searchParams.delete('assistant');history.replaceState(history.state,'',url);
     if(scope&&!dialog.open)chat.returnToApp().catch(report);
@@ -1521,7 +1557,7 @@ function accountChanged(event){
   // Supabase can change accounts from another window. Clear the visible
   // wardrobe synchronously before loading the other user's private vault.
   accountPreference('account');
-  pendingWeather?.abort();clearTimeout(dayTimer);
+  pendingWeather?.abort();clearTimeout(dayTimer);clearTimeout(photoTimer);photoTask?.abort();photoOffer=null;
   browserTools.stop();multi.reset();chat.reset();awake.reset();scope=null;s=null;look=null;question=null;pendingEvening='';friends.reset();close();closeVault();app.replaceChildren();
   status.replaceChildren();status.classList.remove('show');
   location.replace(location.pathname);

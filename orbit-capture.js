@@ -1,6 +1,6 @@
 // A single intentional selection. Decode locally, retain only 24 still
 // photographs after review. No audio, timestamps, coordinates or video uploads.
-import {digest} from './vault.js?opa=a8cf3397b2550510';
+import {digest} from './vault.js?opa=a68fcc754192d7a5';
 const badFormat='Utilise une courte vidéo lisible sur cet appareil, par exemple un MP4.';
 const badLength='Choisis une vidéo de 6 à 18 secondes, un seul tour face au téléphone.';
 const invalid='Le tour semble incomplet. Repars de face, tourne lentement et reviens de face.';
@@ -68,7 +68,7 @@ function secondary(file,signal,onFrame){
  signal.throwIfAborted();
  return new Promise((resolve,reject)=>{
   const photos=[],samples=[];
-  const thread=new Worker(new URL('./film-worker.js?opa=a8cf3397b2550510',import.meta.url),{type:'module'});
+  const thread=new Worker(new URL('./film-worker.js?opa=a68fcc754192d7a5',import.meta.url),{type:'module'});
   const done=error=>{
    thread.terminate();clearTimeout(timer);signal.removeEventListener('abort',cancel);
    if(error)reject(error);else resolve(photos);

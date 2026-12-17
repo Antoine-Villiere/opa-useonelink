@@ -1,14 +1,14 @@
-import {edge,account} from './account.js?opa=a8cf3397b2550510';
-import {version,digest,digestPattern,savedItem,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=a8cf3397b2550510';
-import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=a8cf3397b2550510';
-import {esc as e,clean,day,shift,categories} from './local.js?opa=a8cf3397b2550510';
-import {icon} from './icons.js?opa=a8cf3397b2550510';
-import {inspectGarment} from './catalogue.js?opa=a8cf3397b2550510';
-import {assessLook} from './stylist.js?opa=a8cf3397b2550510';
-import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=a8cf3397b2550510';
-import {copyIndex} from './photos.js?opa=a8cf3397b2550510';
-import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=a8cf3397b2550510';
-import {catalogData,catalogMatches,validRows} from './chat-catalog.js?opa=a8cf3397b2550510';
+import {edge,account} from './account.js?opa=a68fcc754192d7a5';
+import {version,digest,digestPattern,savedItem,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=a68fcc754192d7a5';
+import {readDraft} from './chat-packet.js?opa=a68fcc754192d7a5';
+import {esc as e,clean,day,shift,categories} from './local.js?opa=a68fcc754192d7a5';
+import {icon} from './icons.js?opa=a68fcc754192d7a5';
+import {inspectGarment} from './catalogue.js?opa=a68fcc754192d7a5';
+import {assessLook} from './stylist.js?opa=a68fcc754192d7a5';
+import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=a68fcc754192d7a5';
+import {copyIndex} from './photos.js?opa=a68fcc754192d7a5';
+import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=a68fcc754192d7a5';
+import {catalogMatches,validRows} from './chat-catalog.js?opa=a68fcc754192d7a5';
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
 const approved=x=>typeof x==='string'&&/^https:\/\/opa-mon-styliste\.[a-z0-9-]+\.chatgpt\.site$/.test(x);
@@ -18,16 +18,12 @@ const call=(intent,details={})=>edge('opa-chat',{payload:{intent,details}});
 const text={
  tenue:'Tenue proposée',journal:'Pour le journal',essayer:'À essayer',conseil:'Conseil',fiche:'Fiche proposée',image:'Nouvelle image'
 };
-const link=(href,title,cl='primary')=>`<a class="${cl}" target="_blank" rel="noopener noreferrer" href="${e(href)}">${e(title)}${icon('next')}</a>`;
-const opt=(name,copy,sub='')=>`<label class="check"><input type="checkbox" name="${name}"><span>${e(copy)}${sub?`<small>${e(sub)}</small>`:''}</span></label>`;
-const endError=()=>Error('Ce partage est terminé. Rouvre Mon IA pour choisir les pièces.');
+
+const endError=()=>Error('Ce partage est terminé.');
 const interrupted=()=>new DOMException('Interrompu','AbortError');
 const stamp=i=>JSON.stringify([i.name,i.category,i.color,i.imageHash,i.fit,i.material,i.brand,i.size]);
 const hint=n=>n>1?n+' propositions de ChatGPT':'Une proposition de ChatGPT';
-// The detail is never a separate photo or a second item. The regular p1
-// view includes it only on an explicit, single-item request.
-const pairHint='Sur p1, une seule pièce apparaît en entier à gauche et en gros plan à droite. Si je demande une image, rends une seule vue complète.';
-const pairLimit=360-pairHint.length-1;
+
 function latest(item){
  const keys=item?.closeups;
  if(!item?.imageHash||!Array.isArray(keys)||!keys.length||keys.length>6)return '';
@@ -38,50 +34,11 @@ function checkPair(pair,item){
  if(!item||pair.id!==item.id||pair.hash!==latest(item)||pair.original!==item.sourceHash||pair.stamp!==stamp(item))
   throw Error('Cette pièce a changé. Rouvre sa fiche et vérifie les deux photos.');
 }
-async function pairPhoto(main,detail,guard){
- // Decode one source at a time without cropping or changing its aspect
- // ratio. media() verifies the bytes against each expected SHA-256.
- const canvas=document.createElement('canvas'),width=800,height=960,gap=12;
- canvas.width=width*2+gap;canvas.height=height;
- try{
-  const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#f8f7f4';ctx.fillRect(0,0,canvas.width,height);
-  ctx.fillStyle='#d7d5d1';ctx.fillRect(width,0,gap,height);
-  ctx.imageSmoothingQuality='high';
-  for(const [index,key] of [main,detail].entries()){
-   guard();
-   const file=await checkedImage(await media(key));
-   guard();
-   const pic=new Image(),url=URL.createObjectURL(file);
-   try{
-    pic.src=url;await pic.decode();guard();
-    const w=pic.naturalWidth,h=pic.naturalHeight;
-    if(!w||!h||w*h>6e7)throw Error('La photo est trop grande.');
-    const scale=Math.min(width/w,height/h);
-    ctx.drawImage(pic,index*(width+gap)+(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
-   }finally{pic.removeAttribute('src');URL.revokeObjectURL(url)}
-  }
-  const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));
-  if(!jpeg)throw Error('Impossible de réunir les deux vues.');
-  const clean=await privateJPEG(jpeg);
-  guard();
-  return clean.size<=2120000?(await asDataURL(clean)).split(',')[1]:photoData(clean,1250,2120000);
- }finally{canvas.width=canvas.height=1}
-}
-async function photoData(blob,side,max){
- const file=await checkedImage(blob);
- for(let size=side;size>=240;size=Math.floor(size*.78)){
-  const jpeg=await privateJPEG(await thumbnail(file,size,true));
-  if(jpeg.size<=max)return (await asDataURL(jpeg)).split(',')[1];
- }
- throw Error('Cette image est trop lourde. Choisis moins de photos.');
-}
-
-// This is an inbox, not an API login. It cannot run the model or send a photo
-// on its own. Pairing, sending and applying the reply are distinct decisions.
-export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,ready,setup,choose,openDraft,notify,photo,fitIds}){
+// Compatibility for outstanding grants and replies only. New requests
+// run in the current OPA! window through the authenticated studio.
+export function chatLink({get,scope,context,when,sheet,btn,row,primary,pic,ready,setup,openDraft,notify}){
  let owner=-1,info=null,checking=false,timer,expires,epoch=0,push=false,available=false,local=null;
- let view='',plan=null,batch=[],only=null,attempt=0,dismissed='';
+ let view='',batch=[],only=null,attempt=0,dismissed='';
  const state=()=>!!get()&&!!scope()&&scope()===account.id&&owner===version();
  const here=key=>state()&&key===epoch;
  const selected=()=>!!(info?.active&&local&&live(info.until)&&local.bundle===info.bundle&&local.link===info.link);
@@ -93,7 +50,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   prior.photoScan?.id===local.photoScan?.id&&prior.photoScan?.hash===local.photoScan?.hash;
  const visible=()=>document.querySelector('#sheet[open] [data-chat-view]');
  function resetView(){
-  waiting=[];picked=null;view='';plan=null;batch=[];only=null;
+  waiting=[];picked=null;view='';batch=[];only=null;
  }
  function reset(){
   owner=-1;epoch++;checking=false;info=null;push=available=false;local=null;attempt=0;dismissed='';
@@ -239,33 +196,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
  }
  function accessLink(){
   if(catalog())return btn('chat-catalog-stop','Couper l’accès aux fiches','Couper l’accès aux fiches','link');
-  if(!ready()||!get().items.some(i=>i.available!==false&&!i.archived))return '';
-  return btn('chat-catalog','Choisir mes fiches pour sept jours','Accès aux fiches · 7 jours','link');
- }
- async function shareCatalog(form,current){
-  if(catalog())return status();
-  const button=form.querySelector('button[type=submit]'),title=button.innerHTML;
-  const rows=current.all.filter(i=>current.chosen.has(i.id));
-  if(rows.length!==current.chosen.size||!rows.every(i=>get().items.includes(i)))throw endError();
-  const library=catalogData(rows,get().trouserLimit);
-  const link=info.link;
-  button.disabled=true;button.classList.add('chatWorking');button.textContent='Chiffrement des fiches…';
-  try{
-   await locked(async check=>{
-    const {bundle,packet}=await sealSelection(info.seal,library);
-    if(!check()||plan!==current||!form.isConnected||info.link!==link)throw interrupted();
-    const now=current.all.filter(i=>current.chosen.has(i.id));
-    if(!now.every(i=>get().items.includes(i))||JSON.stringify(catalogData(now,get().trouserLimit))!==JSON.stringify(library))
-     throw Error('Les fiches ont changé. Vérifie ta sélection.');
-    const res=await call('catalog',{link,bundle,packet,quantity:rows.length});
-    if(!check())throw interrupted();
-    if(!res?.ok||res.catalog?.bundle!==bundle||!live(res.catalog.until))throw Error('Accès à vérifier dans Mon IA.');
-    info={...info,catalog:res.catalog};
-   });
-   if(state()&&plan===current&&form.isConnected){resetView();status()}
-  }finally{
-   if(form.isConnected){button.disabled=false;button.classList.remove('chatWorking');button.innerHTML=title}
-  }
+  return '';
  }
  async function cutCatalog(){
   const current=catalog();
@@ -313,46 +244,20 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   paint();schedule();
  }
  function card(slot){
-  if(!state()||info?.enabled===false||!info&&!checking&&get().assistantMode!=='chat'&&!navigator.onLine){
-   slot.hidden=true;slot.replaceChildren();return;
+  if(!state()||!info?.enabled||!info.linked&&!info.pending){
+   slot.hidden=true;slot.replaceChildren();delete slot.dataset.key;return;
   }
-  const initial=!get().assistantMode||!get().onboarded&&!get().items.length;
-  const key=[initial,view,available,checking&&!info,navigator.onLine,info?.enabled,info?.pending,info?.link,info?.called,info?.count,info?.messages,info?.catalog?.bundle,info?.bundle,!!selected()].join('/');
-  if(slot.dataset.key===key)return;
-  slot.dataset.key=key;
-  slot.hidden=false;
-  if(!info?.enabled){
-   slot.innerHTML=checking?'<p class="aiSummary" role="status">Vérification de ChatGPT…</p>':
-    `<div class="chatCard"><div class="chatTitle">${icon('chat')}<strong>ChatGPT</strong><small>À vérifier</small></div><p>${navigator.onLine?'Le service ne répond pas pour le moment.':'Connexion requise pour les échanges avec ChatGPT.'}</p>${btn('chat-refresh','Vérifier ChatGPT','Réessayer','link')}</div>`;return;
-  }
-  const connected=info.linked,request=info.pending&&live(info.waiting);
-  const status=!available?'Hors ligne':connected?info.called?'Relié · vérifié':'Relié':request?'En attente':'Plugin privé';
-  let body='';
-  if(!available)body=`<p>Reviens en ligne pour utiliser ChatGPT.</p>${btn('chat-refresh','Réessayer','Réessayer','link')}`;
-  else if(request){
-   const url=new URL(info.origin);url.searchParams.set('connect',info.pending);
-   body=`<p>Confirme avec ton compte ChatGPT puis reviens ici. Lien valable jusqu’à ${time(info.waiting)}.</p>
-    ${link(url.href,'Continuer avec ChatGPT')}
-    <div class="chatLinks">${btn('chat-refresh','Vérifier la liaison','Vérifier','link')}${btn('chat-cancel','Annuler la liaison','Annuler','link')}</div>`;
-  }else if(!connected)body=`<p>Retrouve tes pièces dans une conversation avec OPA!. Tu choisis ce que tu montres.</p>
-   ${primary('chat-begin','Relier ChatGPT','chat')}`;
-  else if(info.active)body=`<p>Ta sélection reste accessible jusqu’à ${time(info.until)}.</p>
-   ${info.count&&selected()?primary('chat-inbox',hint(info.count),'chat'):primary('chat-status','Voir le partage','chat')}`;
-  else if(catalog())body=`<p>${e(catalogSummary())}</p>
-   ${initial?primary('chat-continue','Continuer vers mon dressing','check'):primary('chat-status','Mon accès ChatGPT','chat')}`;
-  else body=`<p>${initial?'Aucune photo envoyée. Sélectionne les pièces après l’import.':'Choisis les pièces que tu veux montrer à ChatGPT.'}</p>
-   ${initial?primary('chat-continue','Continuer vers mon dressing','check'):primary('chat-choose','Choisir des pièces','chat')}`;
-  slot.innerHTML=`<div class="chatCard"><div class="chatTitle">${icon('chat')}<strong>ChatGPT</strong><small>${status}</small></div>
-   ${available?messageLink():''}${body}${connected&&!info.active&&available?`<div class="chatLinks">${initial&&!catalog()?'':accessLink()}${initial||!catalog()?btn('chat-status','Gérer la liaison','Gérer la liaison','link'):''}</div>`:''}</div>`;
+  const key=[available,info.link,info.pending,info.messages,info.count,info.catalog?.bundle,info.bundle].join('/');
+  if(!slot.hidden&&slot.dataset.key===key)return;
+  slot.dataset.key=key;slot.hidden=false;
+  const summary=catalog()?catalogSummary():info.active?'Sélection en cours':info.pending?'Liaison en attente':'Accès du compte';
+  slot.innerHTML=`<div class="chatLinks">${available?messageLink():''}${info.linked?
+   btn('chat-status','Mon accès ChatGPT',icon('chat')+' '+e(summary),'link'):
+   btn('chat-cancel','Annuler la liaison','Annuler la liaison','link')}</div>`;
  }
  function paint(){
   for(const slot of document.querySelectorAll('[data-chat-slot]'))card(slot);
-  for(const slot of document.querySelectorAll('[data-chat-entry]')){
-   const next=entry(slot.dataset.chatEntry);
-   if(slot.firstElementChild?.dataset.a!==next.match(/data-a="([^"]+)"/)?.[1]&&!slot.contains(document.activeElement))slot.innerHTML=next;
-  }
-  const line=document.querySelector('[data-a="assistant"].row small');
-  if(line&&info?.enabled)line.textContent=info.linked?'ChatGPT relié':'Relier ChatGPT';
+
   badge();
   if(visible()&&view==='active'){
    if(!info?.active)return noLonger();
@@ -411,221 +316,32 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   if(!state())return;
   if(info?.linked||info?.pending||info?.active||local||!available||document.querySelector('[data-chat-slot]'))refresh(true);
  }
- function entry(kind='general'){
-  if(!state()||!info?.enabled)return '';
-  if(info.active)return btn('chat-status','Mon partage ChatGPT',icon('chat')+'Mon partage ChatGPT','secondary');
-  if(!info.linked)return btn('assistant','Relier ChatGPT',icon('chat')+'Relier ChatGPT','secondary');
-  const label=kind==='fit'?'Essayer avec ChatGPT':kind==='portrait'?'Revoir avec ChatGPT':kind==='piece'?'Revoir avec ChatGPT':kind==='new'?'Identifier avec ChatGPT':'Demander à ChatGPT';
-  return btn('chat-'+kind,label,icon('chat')+label,'secondary');
- }
- function shortcut(kind='general'){return `<div data-chat-entry="${e(kind)}">${entry(kind)}</div>`}
+
  function delivery(){
   if(!available)return '<p role="status">Relance la vérification dès que tu es en ligne.</p>';
   if(!selected())return '<p>Rouvre OPA! sur l’appareil utilisé pour l’envoi afin de lire les propositions.</p>';
   if(info.count)return primary('chat-inbox',hint(info.count),'chat');
-  return `<p role="status" class="chatWait">${info.called&&Date.parse(info.called)>=local.since?'Plugin contacté. Les propositions arriveront ici.':'En attente du plugin ChatGPT…'}</p>`;
+  return '<p role="status">Aucune nouvelle réponse.</p>';
  }
  function status(){
   if(!info?.linked)return setup();
   const active=info.active;
-  const scan=selected()&&local.photoScan;
-  const management=`<details><summary>Gérer la connexion</summary>
-    <p>${info.called?'Dernier contact du plugin à '+time(info.called)+'.':'Le plugin n’a pas encore appelé OPA!.'}</p>
-    ${link('https://chatgpt.com/plugins?view=personal','Mes plugins ChatGPT','link')}
-    ${btn('chat-unlink','Délier ChatGPT','Délier ChatGPT','danger')}</details>`;
-  present(active?'active':'manage','ChatGPT',`
-   <div class="chatKicker">${icon('chat')}${active?'Accès jusqu’à '+time(info.until):'Compte relié'}</div>
-   ${catalog()?`<div class="catalogSummary"><strong>${e(catalogSummary())}</strong><p>${active?'Cette liste reprendra après le partage en cours.':'Dans ChatGPT, choisis @OPA! · Mon styliste. Tes fiches sont accessibles même si OPA! est fermée.'}</p>${accessLink()}</div>`:''}
-   ${active?`<h3>${scan?'Photo prête pour ChatGPT':'Ta sélection est prête.'}</h3>
+  present(active?'active':'manage','Mes accès',`
+   <div class="chatKicker">${icon('chat')} Compte ChatGPT relié</div>
+   ${catalog()?`<div class="catalogSummary"><strong>${e(catalogSummary())}</strong><p>L’accès temporaire aux fiches peut être arrêté à tout moment.</p>${accessLink()}</div>`:''}
+   ${active?`<h3>Partage jusqu’à ${time(info.until)}</h3>
    ${selected()?`<p>${countLine(local)} · ${e(when(local.date))}</p>`:''}
-   <p>Dans une nouvelle discussion, tape <strong>@</strong> et choisis <strong>OPA! · Mon styliste</strong>. ${selected()&&local.asked?scan?'Demande la photo catalogue. Les consignes sont jointes. Reviens ici pour comparer le résultat.':'Ta demande accompagne la sélection.':'Indique ce que tu veux porter.'}</p>
-   ${link('https://chatgpt.com/','Ouvrir ChatGPT')}
    <div data-delivery aria-live="polite">${delivery()}</div>
-   <div class="chatLinks">${btn('chat-refresh','Actualiser les résultats','Actualiser','link')}${btn('chat-stop','Arrêter le partage','Arrêter le partage','link')}</div>`:
-   `${catalog()?link('https://chatgpt.com/','Ouvrir ChatGPT'):'<p>Choisis ce que le plugin pourra lire. Tu peux aussi lui envoyer un message depuis ChatGPT.</p>'}
-   ${get().assistantMode?catalog()?btn('chat-choose','Partager pendant vingt minutes','Partager 20 minutes','secondary'):primary('chat-choose','Choisir des pièces','chat'):btn('assistant','Mon IA','Continuer','primary')}${catalog()?'':accessLink()}`}
-   ${messageLink()}${management}`);
+   <div class="chatLinks">${btn('chat-refresh','Actualiser les résultats','Actualiser','link')}${btn('chat-stop','Arrêter le partage','Arrêter le partage','link')}</div>`:''}
+   ${messageLink()}
+   <details><summary>Gérer ma connexion</summary><p>La déconnexion ferme aussi l’accès au studio privé et les échanges en attente.</p>
+   ${btn('chat-unlink','Délier ChatGPT','Délier ChatGPT','danger')}</details>`);
  }
  function countLine(data){
   const length=Object.keys(data.refs).length,n=data.photoRefs.length;
   return [length?length+' fiche'+(length>1?'s':''):'',n?n+' photo'+(n>1?'s':''):''].filter(Boolean).join(' · ');
  }
- function choosePieces(kind='general'){
-  if(!info?.linked||!get()?.assistantMode)return setup();
-  if(info.active)return status();
-  const editor=document.getElementById('editor');
-  const week=kind==='catalog';
-  if(week&&catalog())return status();
-  const task=document.getElementById('adv-form')?.dataset.mode||'';
-  const typed=document.querySelector('#adv-form textarea')?.value||'';
-  const initialDate=context().date;
-  const ctx=context(recordDate(typed,initialDate));
-  const id=kind==='piece'?editor?.dataset.id:null;
-  const portraitOnly=kind==='portrait';
-  const list=portraitOnly?[]:get().items.filter(i=>i.available!==false&&!i.archived||i.id===id);
-  if(week&&!list.length)throw Error('Ajoute une pièce disponible avant de continuer.');
-  const ids=new Set(list.map(i=>i.id));
-  const dated=['general','choose'].includes(kind);
-  const forDate=(d,q)=>{
-   const base=kind==='fit'?fitIds():dated&&task==='record'&&q.trim()&&d<=day()?
-    matchPhrases(get(),q,d).map(m=>m.selected):look(d,q);
-   return [...new Set((base||[]).filter(k=>ids.has(k)))];
-  };
-  const current=portraitOnly?[]:forDate(ctx.date,typed);
-  if(editor?.dataset.dirty||editor&&kind==='piece'&&photo())throw Error('Enregistre tes changements pour les proposer à ChatGPT.');
-  if(editor&&kind==='new'&&photo())current.length=0;
-  const single=id&&ids.has(id);
-  const chosen=week?[]:single?[id]:['new','portrait'].includes(kind)?[]:current;
-  const source=single?list.find(i=>i.id===id):null;
-  const avatar=get().avatar;
-  const original=avatar?.generated&&['portrait','fit'].includes(kind)?bodySource(avatar):'';
-  const alternate=original&&original!==avatar.hash?original:'';
-  const selectRef=(hash,value,label)=>`<label><input type="radio" name="support" value="${value}" ${value==='avatar'?'checked':''}><img data-asset="${e(hash)}" alt="" decoding="async"><span>${label}</span></label>`;
-  const snapshot=plan={alternate,all:list,chosen:new Set(chosen),current,ctx,avatar:avatar?.hash,identity:avatar?likeness(avatar):'',face:['portrait','fit'].includes(kind)?chosenFace(avatar):'',kind,limit:28,sourceId:source?.id,photo:kind==='new'&&editor?photo():null};
-  const detail=latest(source);
-  if(detail)snapshot.pair={hash:detail,id,original:source.sourceHash,stamp:stamp(source)};
-  const isNew=kind==='new';
-  const label=week?'Mes fiches':kind==='portrait'?'Ma silhouette':single?'Améliorer cette pièce':isNew?'Identifier une pièce':kind==='fit'?'Essayer ma tenue':'Ma sélection';
-  const wanted=typed||({record:'Prépare un brouillon de journal avec les pièces que je décris.',usage:'Analyse ma rotation et les pièces que j’oublie.',gaps:'Quels basiques compléteraient ma garde-robe sans doublon ?'}[task]||'');
-  const purpose=portraitOnly?'Recrée ma silhouette en pied. Garde la forme de mon visage, de ma mâchoire et de mon menton.':single?'Vérifie cette fiche et les détails de la pièce.':isNew?'Identifie cette pièce et prépare une fiche.':kind==='fit'?'Essaie cette tenue sur ma silhouette en respectant chaque pièce.':wanted;
-  present('choose',label,`<form id="chat-share"${week?' class="catalogForm"':''}>
-   ${week?`<div class="chatKicker">${icon('chat')} ChatGPT · 7 jours</div><p>Choisis les pièces à retrouver dans ChatGPT quand OPA! est fermée.</p>`:`<div class="chatKicker">${icon('chat')} ChatGPT · <span data-target>${e(when(ctx.date))}</span></div>
-   <label>Ma demande<textarea name="question" rows="2" maxlength="360" placeholder="${portraitOnly?'Une précision sur le visage ou le corps…':'Un bureau décontracté, sans logo…'}">${e(purpose)}</textarea></label>`}
-   ${list.length?`<details class="chatPicker" ${!chosen.length&&!isNew?'open':''}>
-    <summary><span data-total></span><span data-strip></span></summary>
-    <label class="chatSearch"><span class="visually">Chercher une pièce</span><input name="query" type="search" placeholder="Nom, marque, couleur" autocomplete="off" maxlength="100"></label>
-    <div class="chatOptions">
-    ${dated||current.length?btn('chat-look','Ma tenue','Ma tenue','chip'):''}
-    ${list.length<=120?btn('chat-all','Tout le dressing disponible','Tout ('+list.length+')','chip'):''}
-    ${btn('chat-none','Aucune pièce','Aucune','chip')}</div>
-    <div data-pick></div></details>`:''}
-   ${week?`<p class="catalogScope">Noms, marques, catégories, couleurs et limites par semaine. Aucune photo, note ou date de ton journal.</p>`:`<div class="chatChoices">
-    ${list.length?opt('photos','Photos des pièces','Visuels réduits · 10 maximum'):''}
-    ${source?.sourceHash&&source.sourceHash!==source.imageHash?opt('original','Utiliser la photo d’origine','Une copie réduite remplacera le visuel de cette pièce'):''}
-    ${detail?`<label class="check chatCloseup"><input type="checkbox" name="closeup" value="${detail}" autocomplete="off"><span>Joindre le dernier gros plan<small>À droite de la pièce, dans la même image.</small></span><img data-asset="${detail}" alt="" decoding="async"></label>`:''}
-    ${avatar?.hash?opt('portrait','Ma silhouette',alternate?'Choisis l’image du corps':'Une copie réduite de ta référence'):''}
-    ${alternate?`<div class="chatAnchorOptions" data-support role="radiogroup" aria-label="Référence de silhouette à partager" hidden>
-     ${selectRef(snapshot.avatar,'avatar','Avatar')+selectRef(alternate,'body','Photo en pied')}
-     <small>Seule la photo choisie sera partagée pour le corps.</small>
-    </div>`:''}
-    ${snapshot.face?opt('visage','Mon portrait','En plus de la silhouette, une copie réduite du visage choisi'):''}
-    ${portraitOnly?'':`<label class="chatUpload">${icon('photo')}<span>${isNew?'Photographier ou choisir la pièce':'Joindre une nouvelle pièce'}</span><input type="file" accept="image/*" name="nouvelle" class="visually"></label>
-    <div data-added hidden></div>`}
-   </div>
-   ${list.length?`<details ${['record','usage','gaps'].includes(task)?'open':''}><summary>Préciser les informations</summary><div class="chatChoices">
-    ${opt('details','Matières, coupes et tailles')}
-    ${opt('stats','Fréquence de port','Nombre de jours confirmés, sans les dates')}
-    <div data-journal ${ctx.date>day()?'hidden':''}>${opt('journal','Proposer un brouillon de journal','Il faudra le valider dans OPA!.')}</div>
-    </div></details>`:''}`}
-   <div class="chatSubmit"><div class="chatRecap" aria-live="polite" data-recap></div>
-   <button class="primary" type="submit">${icon('chat')}${week?'Autoriser 7 jours':'Partager 20 minutes'}</button></div>
-   <small>${week?'Liste fixe et révocable dans Mon IA. Aucun renouvellement automatique.':'Tes originaux et tes notes restent ici.'} Les messages lus peuvent rester dans ta conversation ChatGPT.</small>
-   </form>`);
-  const form=document.getElementById('chat-share');
-  const el=n=>form.elements.namedItem(n);
-  function summary(){
-   const count=snapshot.chosen.size;
-   const chosen=Array.from(snapshot.chosen).map(k=>list.find(i=>i.id===k)).filter(Boolean);
-   if(list.length){
-    const back=form.querySelector('[data-a="chat-look"]');
-    if(back)back.hidden=!snapshot.current.length;
-    form.querySelector('[data-total]').textContent=count?count+' pièce'+(count>1?'s':''):'Choisir les pièces';
-    form.querySelector('[data-strip]').innerHTML=chosen.slice(0,4).map(i=>{
-     const preview=el('original')?.checked&&i===source?{...i,imageHash:i.sourceHash}:i;
-     return `<span>${pic(preview)}</span>`;
-    }).join('');
-   }
-   if(week){
-    const invalid=!count||count>120;
-    const recap=form.querySelector('[data-recap]');
-    recap.classList.toggle('chatIssue',count>120);
-    recap.textContent=count>120?'Choisis 120 pièces au maximum.':count?count+' fiche'+(count>1?'s':'')+' · sans photo':'';
-    form.querySelector('button[type=submit]').disabled=invalid;
-    return;
-   }
-   const withPictures=el('photos')?.checked?chosen.filter(i=>i.imageHash).length:0;
-   const plus=!!(el('nouvelle')?.files?.length||snapshot.photo),portrait=!!el('portrait')?.checked;
-   const face=!!el('visage')?.checked;
-   const support=form.querySelector('[data-support]');
-   if(support){
-    support.hidden=!portrait;
-    for(const option of support.querySelectorAll('input')){
-     option.disabled=!portrait;
-     if(!portrait)option.checked=option.value==='avatar';
-    }
-   }
-   const n=withPictures+Number(plus)+Number(portrait)+Number(face);
-   const recap=form.querySelector('[data-recap]');
-   const paired=el('closeup')?.checked;
-   const warnings=paired&&(count!==1||!snapshot.chosen.has(id)||plus||portrait)?'Garde uniquement la pièce d’origine pour joindre son gros plan.':
-    paired&&!withPictures?'Coche aussi « Photos des pièces » pour joindre le gros plan.':
-    paired&&el('question').value.length>pairLimit?'Avec un gros plan, limite la demande à '+pairLimit+' caractères.':
-    face&&!portrait?'Sélectionne aussi ta silhouette.':n>12?'Limite la sélection à 12 photos.':task==='record'&&snapshot.ctx.date<=day()&&!el('journal')?.checked?'Autorise un brouillon ou reviens au styliste pour un simple conseil.':
-    withPictures>10?'Limite les visuels à 10 pièces.':count>120?'Limite ta sélection à 120 pièces.':
-    kind==='fit'&&(!portrait||!el('photos')?.checked||!withPictures||withPictures!==count)?
-     'Choisis ta silhouette et les photos de toutes les pièces pour un essayage.':
-    kind==='portrait'&&!portrait?'Coche ta silhouette à montrer à ChatGPT.':
-    el('original')?.checked&&(!el('photos')?.checked||!snapshot.chosen.has(id))?'Coche aussi la pièce et ses photos.':
-    isNew&&!plus?'Choisis la photo à identifier.':!count&&!plus&&!portrait?'Choisis une pièce ou une photo.':'';
-   recap.textContent=warnings||(paired?'1 fiche · 1 image avec le gros plan · jour et météo':[count?'Fiches, associations et limites de rotation':'',n?n+' photo'+(n>1?'s':''):'Sans photo',portrait&&el('support')?.value==='body'?'Photo en pied choisie':'',portraitOnly?'Sans le dressing':'jour et météo'].filter(Boolean).join(' · '));
-   recap.classList.toggle('chatIssue',!!warnings);
-   form.querySelector('button[type=submit]').disabled=!!warnings;
-  }
-  function paintList(){
-   if(!list.length)return;
-   const term=clean(el('query').value).trim().split(/\s+/).filter(Boolean);
-   const filtered=term.length?list.filter(i=>term.every(q=>clean([i.name,i.brand,i.color].join(' ')).includes(q))):list;
-   form.querySelector('[data-pick]').innerHTML=filtered.slice(0,snapshot.limit).map(i=>
-    `<label class="chatPiece"><span class="smallArt">${pic(i)}</span><span>${e(i.name)}<small>${e([i.brand,i.color].filter(Boolean).join(' · '))}</small></span>
-    <input type="checkbox" name="piece" value="${e(i.id)}" ${snapshot.chosen.has(i.id)?'checked':''}></label>`).join('')+
-     (filtered.length>snapshot.limit?btn('chat-more','Voir la suite','Voir la suite','link'):filtered.length?'':'<p>Aucune pièce trouvée.</p>');
-  }
-  snapshot.toggle=kind=>{
-   if(kind==='more')snapshot.limit+=32;
-   else{
-    snapshot.manual=true;
-    snapshot.chosen=new Set(kind==='look'?snapshot.current:kind==='all'&&list.length<=120?ids:[]);
-   }
-   summary();paintList();
-  };
-  form.oninput=ev=>{
-   if(ev.target.name==='query'){snapshot.limit=28;paintList()}
-   if(ev.target.name==='question'&&el('closeup')?.checked)summary();
-   if(ev.target.name==='question'&&dated){
-    const target=recordDate(ev.target.value,initialDate);
-    if(snapshot.ctx.date!==target||task==='record'){
-     snapshot.ctx=context(target);
-     snapshot.current=forDate(target,ev.target.value);
-     // Never extend a photo grant to a new selection or undo manual picks.
-     if(!snapshot.manual&&!el('photos')?.checked){
-      snapshot.chosen=new Set(snapshot.current);
-      paintList();
-     }
-     form.querySelector('[data-target]').textContent=when(target);
-     const block=form.querySelector('[data-journal]');
-     if(block){block.hidden=target>day();if(block.hidden)el('journal').checked=false}
-     summary();
-    }
-   }
-  };
-  form.onchange=ev=>{
-   const input=ev.target;
-   if(input.name==='closeup')snapshot.pairChosen=input.checked;
-   if(input.name==='original'&&input.checked&&el('photos'))el('photos').checked=true;
-   if(input.name==='photos'||input.name==='piece')snapshot.manual=true;
-   if(input.name==='piece'){
-    if(input.checked)snapshot.chosen.add(input.value);else snapshot.chosen.delete(input.value);
-   }
-   if(input.name==='nouvelle'){
-    const box=form.querySelector('[data-added]');
-    box.hidden=!input.files.length&&!snapshot.photo;
-    box.innerHTML=input.files.length||snapshot.photo?'Photo sélectionnée '+btn('chat-drop','Retirer la photo','Retirer','link'):'';
-   }
-   summary();
-  };
-  if(snapshot.photo)el('nouvelle').dispatchEvent(new Event('change',{bubbles:true}));
-  summary();paintList();
- }
+
  async function locked(task){
   if(!state()||push)throw interrupted();
   const current=++epoch;
@@ -638,154 +354,12 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    }
   }
  }
- async function scanAccess(){
-  if(!state()||!navigator.onLine)return '';
-  if(!available||!info)await refresh(true);
-  if(!state()||!available||!info?.enabled)return '';
-  return !info.linked?'pair':info.active?'active':'linked';
- }
- const studioRequest='Ouvre p1 avec opa_vue. Recrée cette pièce seule, entière, à l’endroit, centrée sur fond blanc, lumière douce de studio, ombre légère. Retire cintre, mains, objets et plis accidentels. Respecte coupe, volume, texture, couleurs, coutures, motifs et logos sans rien inventer. Renvoie la fiche via opa_fiche et la photo via opa_image sur p1.';
+
  function verifyScan(current,stored){
   if(!stored||!current||current.hash!==(stored.sourceHash||stored.imageHash)||current.stamp!==stamp(stored))
    throw Error('Cette pièce a changé. Rouvre la fiche avant de partager.');
  }
- async function scan(form,item,hash){
-  if(await scanAccess()!=='linked'||!form.isConnected||!form.querySelector('[data-a=cat-chat]')||!get().items.includes(item))
-   throw Error('Ta pièce reste dans le dressing. Vérifie la liaison dans Mon IA.');
-  const avatar=get().avatar;
-  const photoScan={id:item.id,hash,stamp:stamp(item)};
-  verifyScan(photoScan,item);
-  plan={kind:'piece',all:[item],current:[],chosen:new Set([item.id]),sourceId:item.id,photoScan,
-   avatar:avatar?.hash,identity:avatar?likeness(avatar):'',ctx:{date:day()}};
-  try{await send(form)}
-  finally{if(plan?.photoScan===photoScan)plan=null}
- }
- async function send(form){
-  if(!form.isConnected||!plan||!info?.linked||info.active||!state())throw endError();
-  if(!navigator.onLine)throw Error('Reviens en ligne pour partager ta sélection.');
-  const current=plan,linkID=info.link;
-  if(current.kind==='catalog')return shareCatalog(form,current);
-  const fields=new FormData(form),button=form.querySelector('button[type=submit]'),copy=button.innerHTML;
-  const list=[...current.chosen].map(id=>current.all.find(i=>i.id===id));
-  const upload=form.elements.nouvelle?.files?.[0]||current.photo;
-  const scan=current.photoScan;
-  const pictures=scan||fields.has('photos')?list.filter(i=>i?.imageHash):[];
-  const portrait=fields.has('portrait')&&current.avatar;
-  const face=fields.has('visage')&&current.face;
-  const useBody=fields.get('support')==='body';
-  const active=get().avatar;
-  if(current.kind==='portrait'&&(!portrait||upload||list.length||fields.has('journal')))throw Error('Choisis uniquement les photos de ta silhouette.');
-  if(useBody&&(!portrait||!current.alternate||!active?.generated||bodySource(active)!==current.alternate))throw Error('Sélectionne à nouveau la photo de ta silhouette.');
-  const body=useBody?current.alternate:portrait;
-  const amount=pictures.length+Number(!!portrait)+Number(!!upload)+Number(!!face);
-  const sameAvatar=()=>(get().avatar?likeness(get().avatar):'')===current.identity;
-  if(!list.length&&!upload&&!portrait||list.length>120||pictures.length>10||amount>12||
-    fields.has('visage')&&(!portrait||!face||chosenFace(get().avatar)!==face)||!sameAvatar()||
-    list.some(i=>!i||!get().items.includes(i))||current.avatar!==get().avatar?.hash)
-   throw Error('Vérifie les pièces et les photos sélectionnées.');
-  const paired=fields.has('closeup');
-  const pair=paired?current.pair:null;
-  const question=scan?studioRequest:String(fields.get('question')||'');
-  const checkConsent=()=>{
-   if(scan){
-    if(!form.isConnected||current!==plan||paired||list.length!==1||pictures.length!==1||list[0].id!==scan.id||
-       upload||portrait||face||fields.has('journal')||fields.has('stats')||fields.has('details')||!get().items.includes(list[0]))throw interrupted();
-    verifyScan(scan,list[0]);
-   }
-   if(!paired&&!current.pairChosen)return;
-   if(!pair||!current.pairChosen||current.kind!=='piece'||list.length!==1||current.chosen.size!==1||
-      !current.chosen.has(pair.id)||!get().items.includes(list[0])||pictures.length!==1||upload||portrait||face||
-      pair.hash!==fields.get('closeup')||!form.elements.closeup?.checked||form.elements.closeup.value!==pair.hash||
-      !form.elements.photos?.checked||!!form.elements.original?.checked!==fields.has('original')||
-      question.length>pairLimit||form.elements.question.value!==question)
-    throw Error('Vérifie la pièce, sa photo et le gros plan avant le partage.');
-   checkPair(pair,list[0]);
-  };
-  checkConsent();
-  const refs=list.map(i=>i.id);
-  const outfit=current.kind==='piece'||current.kind==='new'?[]:
-    current.kind==='fit'?refs:current.current.filter(id=>refs.includes(id));
-  const tryOn=!!portrait&&!!outfit.length&&outfit.every(k=>pictures.some(i=>i.id===k));
-  if(current.kind==='fit'&&!tryOn)throw Error('Ajoute la silhouette et les photos des pièces.');
-  button.disabled=true;button.classList.add('chatWorking');
-  const fieldset=form.querySelectorAll('input,textarea,button[type=button]');
-  fieldset.forEach(i=>i.disabled=true);
-  try{
-   let opened=false;
-   await locked(async check=>{
-    const guard=()=>{
-     if(!check()||current!==plan||!form.isConnected||!sameAvatar()||info?.link!==linkID)throw interrupted();
-     checkConsent();
-    };
-    guard();
-    if(scan)verifyScan(scan,await savedItem(scan.id));
-    if(pair)checkPair(pair,await savedItem(pair.id));
-    const photos=[],retour=[];
-    const add=async(id,source,size)=>{
-     guard();button.textContent='Préparation · '+(photos.length+1)+' sur '+amount;
-     const count=amount;
-     const data=await photoData(source,size,Math.floor(2120000/count));
-     guard();photos.push({id,data});if(id!=='visage')retour.push(id);
-    };
-    for(const item of pictures){
-     const image=scan?scan.hash:fields.has('original')&&item.id===current.sourceId?item.sourceHash:item.imageHash;
-     if(pair){
-      button.textContent='Préparation des deux vues…';
-      photos.push({id:item.id,data:await pairPhoto(image,pair.hash,guard)});
-      retour.push(item.id);
-     }else await add(item.id,await media(image),scan?1800:pictures.length===1?1250:740);
-    }
-    if(portrait)await add('portrait',await media(body),1300);
-    if(face)await add('visage',await media(face),900);
-    if(tryOn)retour.push('essayage');
-    if(upload){
-     const key=await digest(upload);
-     guard();
-     const duplicate=copyIndex([...get().items,...get().trash]).get(key);
-     if(duplicate)throw Error('Cette photo est déjà associée à « '+duplicate.name+' ». Ouvre sa fiche pour la revoir.');
-     await add('nouvelle',upload,1250);
-    }
-    guard();button.textContent='Chiffrement de la sélection…';
-    const {selection,local:privateData}=selectionData({items:list,look:outfit,date:current.ctx.date,history:get().history,ctx:scan||current.kind==='portrait'||current.kind==='new'?{}:current.ctx,question:pair?pairHint+' '+question:question,photos,retour,
-     journal:fields.has('journal')&&current.ctx.date<=day(),stats:fields.has('stats'),details:fields.has('details')});
-    const {bundle,key,packet}=await sealSelection(info.seal,selection);
-    const now=Date.now();
-    const data={...privateData,link:linkID,key,bundle,since:now,until:new Date(now+1200000).toISOString(),
-     photoScan:scan,pair,anchor:portrait||'',useBody,identity:portrait?current.identity:'',shown:list.map(stamp),asked:selection.question,
-     source:upload?await upload.arrayBuffer():null};
-    const saved=await chatSession(owner);
-    guard();
-    if(saved&&live(saved.until)&&Date.now()-saved.since<45000)throw Error('Une autre sélection est en préparation.');
-    await rememberChat(owner,data,saved?.bundle||null);
-    try{
-     // Recheck the persisted selection after encoding and encryption. A
-     // second tab can replace either image while this sheet remains open.
-     if(scan)verifyScan(scan,await savedItem(scan.id));
-     if(pair)checkPair(pair,await savedItem(pair.id));
-     guard();
-    }catch(err){if(check())await forget(data);throw err}
-    local=data;
-    button.textContent='Envoi chiffré…';
-    let reply;
-    try{reply=await call('share',{link:linkID,bundle,packet})}
-    catch(err){
-     if(check()&&err.permanent)await forget(data);
-     throw err;
-    }
-    guard();
-    if(!reply?.active||reply.bundle!==bundle||!live(reply.until))throw endError();
-    opened=true;
-    info={...info,...reply,count:0};
-   });
-   if(opened&&form.isConnected&&plan===current){resetView();status()}
-  }finally{
-   if(form.isConnected){
-    button.disabled=false;button.innerHTML=copy;button.classList.remove('chatWorking');
-    fieldset.forEach(i=>i.disabled=false);
-    if(!form.elements.portrait?.checked)for(const option of form.querySelectorAll('[data-support] input'))option.disabled=true;
-   }
-  }
- }
+
  function keys(){
   if(!info?.active||!live(info.until)||!uuid(info.link)||!uuid(info.bundle))throw endError();
   return {link:info.link,bundle:info.bundle};
@@ -930,11 +504,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   if(!info?.enabled)return setup();
   if(verb==='status')return status();
   if(verb==='catalog-stop')return cutCatalog();
-  if(verb==='continue'){
-   await refresh(true);
-   if(!available||!info?.linked)throw Error('Confirme d’abord ton compte ChatGPT.');
-   return choose();
-  }
+
   if(verb==='zoom'){
    const host=visible();
    if(view!=='detail'||!host||!sameSelection(only?.session)||!local.photoScan||!only.file)throw endError();
@@ -943,26 +513,14 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   if(verb==='inbox')return inbox();
   if(verb==='apply'||verb==='skip')return decide(verb==='apply');
   if(verb==='detail')return;
-  if(['choose','general','piece','new','fit','portrait','catalog'].includes(verb))return choosePieces(verb);
-  if(['all','none','look','more'].includes(verb))return plan?.toggle(verb);
-  if(verb==='drop'){
-   const input=document.querySelector('#chat-share [name=nouvelle]');
-   if(input){if(plan)plan.photo=null;input.value='';input.dispatchEvent(new Event('change',{bubbles:true}))}
-   return;
-  }
+  if(!['unlink','stop','cancel'].includes(verb))return;
   const prompt=verb==='unlink'?'Délier ChatGPT et fermer les partages et messages en attente ?':
    verb==='stop'&&info.count?'Arrêter le partage et fermer les propositions en attente ?':'';
   if(prompt&&!confirm(prompt))return;
   const previous=info;
   const boundary=visible();
   await locked(async check=>{
-   if(verb==='begin'&&!previous.linked&&!previous.pending){
-    const result=await call('begin');
-    if(check()&&uuid(result.ticket)&&live(result.until)){
-     info={...previous,pending:result.ticket,waiting:result.until};
-     paint();
-    }
-   }else if(verb==='cancel'&&uuid(previous.pending))await call('cancel',{ticket:previous.pending});
+   if(verb==='cancel'&&uuid(previous.pending))await call('cancel',{ticket:previous.pending});
    else if(verb==='stop'||verb==='unlink'){
     if(!uuid(previous.link))throw endError();
     await call(verb,verb==='stop'?keys():{link:previous.link});
@@ -998,6 +556,6 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    if(selected()&&info.count)await inbox();
   }else if(!document.querySelector('[data-assistant]'))setup();
  }
- return {scanAccess,scan,boot,reset,resume,resetView,refresh,shortcut,send,beforeLogout,returnToApp,panel:force=>{paint();if(!checking||force&&!info)refresh()},
+ return {boot,reset,resume,resetView,refresh,beforeLogout,returnToApp,panel:force=>{paint();if(!checking||force&&!info)refresh()},
   async action(a,id){if(a==='chat-detail')return detail(id);if(a==='chat-note')return showMessage(id);return action(a)}};
 }

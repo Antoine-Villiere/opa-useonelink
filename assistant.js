@@ -1,5 +1,5 @@
-import {esc as e} from './local.js?opa=a8cf3397b2550510';
-import {icon} from './icons.js?opa=a8cf3397b2550510';
+import {esc as e} from './local.js?opa=a68fcc754192d7a5';
+import {icon} from './icons.js?opa=a68fcc754192d7a5';
 
 // A preference is never an authorization. Recheck live access when choosing
 // the provider. Only the edge function can authorize an actual request.
@@ -8,33 +8,34 @@ export function assistantStatus({signed,online,info}){
  const configured=info?.configured===true,allowed=configured&&info?.ready===true;
  const available=k=>!!(signed&&online&&allowed&&info['can'+(k==='text'?'Text':'Image')]===true&&Number.isSafeInteger(info[k])&&info[k]>0);
  const text=available('text'),image=available('image');
- const code=!online?'offline':!signed?'guest':!info?'unknown':!configured?'disabled':!allowed?'denied':text||image?'ready':'limit';
+ const personal=!!(signed&&online&&info?.personal===true);
+ const code=!online?'offline':!signed?'guest':!info?'unknown':personal&&!allowed?(info.condition==='quota'?'limit':'absent'):!configured?'disabled':!allowed?'denied':text||image?'ready':'limit';
  const summary={
   guest:'Connecte ton compte OPA! pour vérifier tes accès.',
   offline:'Reviens en ligne pour vérifier tes accès.',
   unknown:'Impossible de joindre le studio pour le moment.',
-  disabled:'L’accès OpenAI n’est pas activé pour OPA! web.',
+  absent:'Ton studio privé est hors ligne. Tu peux continuer sur cet appareil.',
+  disabled:'Le studio en ligne n’est pas activé pour ce compte.',
   denied:'Ton compte n’a pas encore accès au studio OpenAI.',
   limit:'Aucune utilisation disponible pour le moment.',
-  ready:'Tu choisis les photos à analyser. Les originaux restent sur ton appareil.'
+  ready:personal?'Ton studio privé utilise ton compte ChatGPT. Il doit rester connecté.':'Tu choisis les photos à analyser. Les originaux restent sur ton appareil.'
  }[code];
  const label=k=>available(k)?'Disponible':code==='offline'?'Hors ligne':code==='guest'||code==='unknown'?'À vérifier':allowed&&info['can'+(k==='text'?'Text':'Image')]===true?'Limite atteinte':'Non activé';
- return {text,image,code,summary,analysis:label('text'),creation:label('image')};
+ return {personal,text,image,code,summary,analysis:label('text'),creation:label('image')};
 }
 
 export function assistantFrame(inline){
  return `<section data-assistant class="aiSetup" aria-label="Accès à l’intelligence artificielle">
  ${inline?`<div class="aiJewel" aria-hidden="true">${icon('spark')}</div>
  <div class="introCopy"><span class="overline">Mon IA</span><h1>Avant tes photos</h1><p>Choisis comment identifier tes vêtements.</p></div>`:''}
- <div data-chat-slot hidden></div>
- <div class="aiBody" aria-live="polite"><p class="aiWaiting" role="status">Vérification des accès…</p></div></section>`;
+ <div class="aiBody" aria-live="polite"><p class="aiWaiting" role="status">Vérification des accès…</p></div><div data-chat-slot hidden></div></section>`;
 }
 export function assistantPanel({status,btn,primary,mode,inline,automatic=false,count=0,installed=false}){
- const {code,summary,analysis,creation,text,image}=status;
+ const {code,summary,analysis,creation,text,image,personal}=status;
  const chip=(pic,name,ok,label)=>`<div class="aiLine">${icon(pic)}<span>${name}</span><small class="${ok?'yes':''}">${e(label)}</small></div>`;
  const ready=code==='ready',guest=code==='guest';
  const restore=mode==='vision'&&!installed,selected=mode==='vision'&&automatic&&installed;
- const enter=code==='checking'?'':guest?btn('account','Me connecter à OPA!','Me connecter à OPA!','link'):ready?primary('assistantUse','Utiliser OpenAI','check'):code!=='offline'?btn('assistantRefresh','Vérifier à nouveau',icon('repeat')+'Vérifier à nouveau','link'):'';
+ const enter=code==='checking'?'':guest?btn('account','Me connecter à OPA!','Me connecter à OPA!','link'):ready?primary('assistantUse',personal?mode==='studio'&&!inline?'Enregistrer':'Utiliser ChatGPT':'Utiliser OpenAI','check'):code!=='offline'?btn('assistantRefresh','Vérifier à nouveau',icon('repeat')+'Vérifier à nouveau','link'):'';
 
  const local=`<div class="localChoice">
  <h2>${icon('photo')} Sur cet appareil ${selected?'<small>Activé</small>':''}</h2>
@@ -43,19 +44,18 @@ export function assistantPanel({status,btn,primary,mode,inline,automatic=false,c
  ${selected?btn('assistantVision','Vérifier le moteur local','Vérifier le moteur local','link'):primary('assistantVision',restore?'Réinstaller l’IA locale':'Activer l’IA locale','spark')}
  <small>${selected?'Disponible hors ligne · Sans envoi':installed?'Déjà installé · Sans envoi':'83 Mo à installer · Fonctionne hors ligne'}</small></div>`;
  const capabilities=`<div class="aiState" data-access="${code}">${ready?chip('photo','Conseils et analyse',text,analysis)+chip('spark','Images et essayage',image,creation):
-   `<div class="aiLine">${icon('spark')}<span>Studio OpenAI</span><small>${e(analysis)}</small></div>`}</div>`;
- const remote=`<div class="aiOnline">${capabilities}
- ${ready?`<p class="aiSummary">${e(summary)}</p>`:''}
- ${text?`<label class="check autoRead"><input type="checkbox" data-automatic ${mode==='studio'&&automatic?'checked':''}><span>Identifier mes nouvelles pièces<small>Chaque photo ajoutée à une fiche sera transmise à OpenAI. Sauvegardes et avatar exclus.</small></span></label>`:''}
+   `<div class="aiLine">${icon('spark')}<span>${personal?'ChatGPT':'Studio OpenAI'}</span><small>${code==='absent'?'Hors ligne':code==='limit'?'Limite atteinte':e(analysis)}</small></div>`}</div>`;
+ const remote=`<div class="aiOnline">${personal&&ready?`<h2 class="aiPersonal">${icon('chat')} ChatGPT <small>via Codex</small></h2>`:''}${capabilities}
+ ${ready||code==='absent'||code==='limit'?`<p class="${personal?'studioInfo':'aiSummary'}">${e(summary)}</p>`:''}
+ ${text?`<label class="check autoRead"><input type="checkbox" data-automatic ${mode==='studio'&&automatic?'checked':''}><span>Identifier mes nouvelles pièces<small>Lors d’un ajout automatique, seule la nouvelle photo est envoyée à OpenAI.</small></span></label>`:''}
  ${enter}</div>`;
- const remoteFirst=ready&&mode!=='vision';
+ const remoteFirst=personal||ready&&mode!=='vision';
  return `${remoteFirst?remote+`<details class="visionOption"><summary>Identifier sur cet appareil</summary>${local}</details>`:local}
  ${remoteFirst?'':remote}
  <div class="aiActions">
  ${inline||mode!=='local'&&mode!=='chat'?btn('assistantLocal',inline?'Continuer manuellement':'Saisie manuelle',inline?'Continuer manuellement':'Saisie manuelle','link'):''}
  ${!guest?btn('account','Mon compte OPA!','Mon compte OPA!','link'):''}</div>
- <details class="aiHelp"><summary>Et pour générer mes images ?</summary>
- <p>Avec ton plugin privé, tu peux demander une image dans ChatGPT. Si le fichier est disponible, le plugin peut le renvoyer pour comparaison. ${ready?'Le studio peut aussi travailler dans OPA!.':e(summary)}</p>
-</details>`;
+ ${ready&&image?`<details class="aiHelp"><summary>Comment recréer une photo ?</summary>
+ <p>Dans le dressing, scanne ta pièce. Ajoute un détail si besoin, lance la création puis compare avec l’original avant d’enregistrer.</p></details>`:personal?'':`<details class="aiHelp"><summary>À propos du studio</summary><p>${e(summary)}</p></details>`}`;
 
 }

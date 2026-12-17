@@ -1,18 +1,19 @@
-import {account,edge} from './account.js?opa=a8cf3397b2550510';
-import {uid,clean,day} from './local.js?opa=a8cf3397b2550510';
-import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage} from './vault.js?opa=a8cf3397b2550510';
-import {suggest,outfitSlot} from './stylist.js?opa=a8cf3397b2550510';
+import {account,edge} from './account.js?opa=a68fcc754192d7a5';
+import {studioTurn} from './studio-client.js?opa=a68fcc754192d7a5';
+import {uid,clean,day} from './local.js?opa=a68fcc754192d7a5';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=a68fcc754192d7a5';
+import {suggest,outfitSlot} from './stylist.js?opa=a68fcc754192d7a5';
 let status,owner='',time=0,request;
 export const capabilities=()=>account.id===owner&&account.id?status:null;
 export async function availability(force=false){
  if(!account.id||!navigator.onLine)return null;
- if(!force&&owner===account.id&&Date.now()-time<45000&&status)return status;
+ if(!force&&owner===account.id&&Date.now()-time<19000&&status)return status;
  if(request&&owner===account.id)return request;
  const user=account.id;
  owner=user;status=null;
  const task=async()=>{
   try{
-   const result=await edge('opa-studio',{method:'GET',signal:AbortSignal.timeout(9000)});
+   const result=await edge('opa-studio',{method:'GET',query:{channel:'personal'},signal:AbortSignal.timeout(9000)});
    if(user!==account.id)return null;
    time=Date.now();
    return status=result;
@@ -25,6 +26,10 @@ export function accessText(info,kind='text'){
  if(!navigator.onLine)return 'Le studio en ligne nécessite une connexion.';
  if(!account.id)return 'Connecte ton compte OPA! pour vérifier l’accès à OpenAI.';
  if(!info)return 'Impossible de vérifier le service.';
+ if(info.personal){
+  if(info.condition==='quota')return 'La limite de ton compte ChatGPT est atteinte. Tu peux rester en local.';
+  if(!info.ready||!info.box)return 'Ton studio privé est hors ligne. Tes pièces restent disponibles.';
+ }
  if(!info.configured)return 'L’accès OpenAI n’est pas activé sur cette version d’OPA!.';
  if(!info.ready)return 'L’accès OpenAI n’est pas activé pour ce compte.';
  if(!(kind==='text'?info.canText:info.canImage))return kind==='text'?'Conseils en ligne non activés.':'Génération d’images non activée.';
@@ -34,18 +39,19 @@ export function accessText(info,kind='text'){
 export async function runAI(task,body,signal){
  const owner=account.id;
  const kind=['fit','catalogue','avatar'].includes(task)?'image':'text';
- const issue=accessText(await availability(),kind);
+ const service=await availability();
+ const issue=accessText(service,kind);
  if(issue)throw Error(issue);
  if(!owner||owner!==account.id)throw Error('Compte déconnecté.');
  const job=uid();
  const timer=new AbortController();
  const cancel=()=>timer.abort();
  signal?.addEventListener('abort',cancel,{once:true});
- const timeout=setTimeout(()=>timer.abort(),143000);
+ const timeout=setTimeout(()=>timer.abort(),service.personal?375000:143000);
  try{
   if(signal?.aborted)throw new DOMException('Annulé','AbortError');
-  const reply=await edge('opa-studio',{payload:{...body,task,job},signal:timer.signal});
-  if(reply.task!==task||reply.job!==job||!reply.result||account.id!==owner)throw Error('Réponse non vérifiée. Aucun changement effectué.');
+  const reply=service.personal?await studioTurn(service,task,body,timer.signal):await edge('opa-studio',{payload:{...body,task,job},signal:timer.signal});
+  if(reply.task!==task||(!service.personal&&reply.job!==job)||!reply.result||account.id!==owner)throw Error('Réponse non vérifiée. Aucun changement effectué.');
   if(kind==='image'){
    const img=reply.result.image;
    if(typeof img!=='string'||!img.startsWith('iVBORw0KGgo')||img.length>24000000)throw Error('Image non reçue.');
@@ -79,10 +85,10 @@ export async function selectedImages(sources,detail=1360,withPortrait=false){
 const line=(v,n)=>String(v||'').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,n);
 export function summary(i,index=0,uses=0,notes=false){
  return {ref:'p'+index,name:line(i.name,120),brand:line(i.brand,70),color:line(i.color,64),material:line(i.material,120),
-  fit:line(i.fit,80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
+  fit:line([i.fit,i.features].filter(Boolean).join(' · '),80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
   uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
 }
-import {counts} from './wardrobe-talk.js?opa=a8cf3397b2550510';
+import {counts} from './wardrobe-talk.js?opa=a68fcc754192d7a5';
 export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
  const {uses}=counts(state);
  const candidates=[],describe=String(prompt).trim();
@@ -110,10 +116,22 @@ export async function identify(source,correction='',signal){
  const photos=[await sourceImage(source)];
  return runAI('identify',{photos,prompt:correction},signal);
 }
-export async function regenerate(source,piece,correction='',signal){
+export async function regenerate(source,piece,correction='',signal,detail=null){
  const photos=[await sourceImage(source,1800)];
+ if(detail){
+  const {id,main,hash}=detail;
+  const latest=async()=>{
+   const i=await savedItem(id);
+   if(!hash||!main||main===hash||i?.sourceHash!==main||i?.closeups?.at(-1)!==hash||hash===i.imageHash)
+    throw Error('Cette photo de détail a changé. Rouvre la fiche pour la vérifier.');
+  };
+  await latest();
+  photos.push(await sourceImage(hash,1300));
+  await latest();
+ }
  if(signal?.aborted)throw new DOMException('Interrompu','AbortError');
- return runAI('catalogue',{photos,items:piece?.name?.trim()?[summary(piece)]:[],prompt:line(correction,380)},signal);
+ const prompt=line([correction,piece?.features].filter(Boolean).join(' · '),380);
+ return runAI('catalogue',{photos,items:piece?.name?.trim()?[summary(piece)]:[],prompt},signal);
 }
 export async function compareAI(refs,candidate,prompt,signal){
  const photos=await selectedImages([...refs.slice(0,3),candidate],1340);

@@ -1,10 +1,10 @@
-import {esc as e,styles,categories,clean} from './local.js?opa=a8cf3397b2550510';
-import {thumbnail,media,asDataURL,version} from './vault.js?opa=a8cf3397b2550510';
-import {readCode,productCode,sameCode} from './read-code.js?opa=a8cf3397b2550510';
-import {turntable} from './turntable.js?opa=a8cf3397b2550510';
-import {parseLabel} from './receipt-lines.js?opa=a8cf3397b2550510';
-import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=a8cf3397b2550510';
-import {accessText,availability,identify} from './intelligence.js?opa=a8cf3397b2550510';
+import {esc as e,styles,categories,clean} from './local.js?opa=a68fcc754192d7a5';
+import {thumbnail,media,asDataURL,version} from './vault.js?opa=a68fcc754192d7a5';
+import {readCode,productCode,sameCode} from './read-code.js?opa=a68fcc754192d7a5';
+import {turntable} from './turntable.js?opa=a68fcc754192d7a5';
+import {parseLabel} from './receipt-lines.js?opa=a68fcc754192d7a5';
+import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=a68fcc754192d7a5';
+import {accessText,availability,identify} from './intelligence.js?opa=a68fcc754192d7a5';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
 export async function signature(file){
@@ -231,7 +231,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
    if(!valid())return;
    if(!code){
     progress('Recherche des indications imprimées…');
-    const {readReceipt}=await import('./receipt-reader.js?opa=a8cf3397b2550510');
+    const {readReceipt}=await import('./receipt-reader.js?opa=a68fcc754192d7a5');
     if(!valid())return;
     const result=await readReceipt(file,signal,progress,true);
     if(!valid())return;
@@ -257,12 +257,13 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
  async function process(f){
   if(mode()==='vision'){void recognise(f,false,true);return}
   setPrompt('<span>Vérification de l’accès…</span>');
-  const reason=accessText(await availability());
+  const service=await availability();
+  const reason=accessText(service);
   if(!f.isConnected)return;
   if(reason){
    setPrompt(`<b>Identifier sur cet appareil</b><p>Sans envoi de photo. Le premier chargement pèse 83 Mo.</p>${btn('pt-device','Analyser sur cet appareil','Analyser sur cet appareil','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);return
   }
-  setPrompt(`<b>Identifier avec OpenAI</b><p>Seule la photo source sera transmise. Vérifie ensuite les champs proposés.</p>${btn('pt-read','Analyser la photo','Analyser la photo','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
+  setPrompt(`<b>Identifier avec ${service.personal?'ChatGPT':'OpenAI'}</b><p>Seule la photo source sera transmise. Vérifie ensuite les champs proposés.</p>${btn('pt-read','Analyser la photo','Analyser la photo','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
  }
  function proposals(f,info,device,refresh=false){
    const prior=new Map(refresh?[...f.querySelectorAll('[data-proposed]')].map(x=>[x.value,x.checked]):[]);
