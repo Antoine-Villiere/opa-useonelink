@@ -25,6 +25,10 @@
 .chatRoom details .chatChoices{padding:0}
 .chatRoom .check,.chatRoom .chatUpload,.chatPiece{padding:12px 0;min-height:52px;margin:0;font-size:15px;font-weight:540;text-align:left;line-height:1.3}
 .chatRoom .chatUpload{cursor:pointer;position:relative}
+.chatRoom .chatChoices>.check{width:100%}
+.chatRoom .chatCloseup{display:grid;grid-template-columns:21px minmax(0,1fr) 50px;gap:10px;align-items:center;cursor:pointer}
+.chatRoom .chatCloseup img{width:50px;height:54px;object-fit:contain;background:var(--art);border-radius:10px}
+.chatRoom .chatCloseup:has(:checked) img{outline:2px solid var(--blue);outline-offset:1px}
 .chatRoom .check input,.chatPiece input{width:21px;height:21px;accent-color:var(--blue);flex:none;margin:0}
 .chatRoom small,.chatRoom .check small,.chatPiece small{display:block;color:var(--muted);font-size:13px;line-height:1.38;font-weight:430;overflow-wrap:anywhere}
 .chatRoom>small,.chatRoom form>small{text-align:center;text-wrap:pretty}

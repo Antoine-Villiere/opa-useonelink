@@ -1,7 +1,7 @@
-import {clean,categories,styles,seasons,day,shift,detailPreference,validId,stringField as str,readBackup,uid} from './local.js?opa=ad771c259506796e';
-import {readRules,trouserLimit} from './stylist.js?opa=ad771c259506796e';
-import {captures,switchAvatar} from './silhouettes.js?opa=ad771c259506796e';
-import {media,digest,digestPattern,checkedImage} from './vault.js?opa=ad771c259506796e';
+import {clean,categories,styles,seasons,day,shift,detailPreference,validId,stringField as str,readBackup,uid} from './local.js?opa=66959cd7e52b33f6';
+import {readRules,trouserLimit} from './stylist.js?opa=66959cd7e52b33f6';
+import {captures,switchAvatar} from './silhouettes.js?opa=66959cd7e52b33f6';
+import {media,digest,digestPattern,checkedImage} from './vault.js?opa=66959cd7e52b33f6';
 
 // OPA2: header, manifest checksum, manifest size, UTF-8 JSON and original blobs
 // in order. No base64 or object URLs. Every file is verified before a single
@@ -18,7 +18,7 @@ const idOf=id=>validId(id)?id:reject();
 export function references(data){
  const keys=new Set();
  for(const piece of [...data.items,...data.trash]){
-  for(const k of [piece.imageHash,piece.sourceHash,...(piece.previous||[])])if(k)keys.add(k);
+  for(const k of [piece.imageHash,piece.sourceHash,...(piece.previous||[]),...(piece.closeups||[])])if(k)keys.add(k);
  }
  if(data.avatar){
   for(const record of [data.avatar,...(data.avatar.versions||[])])for(const k of captures(record))keys.add(k);
@@ -34,12 +34,15 @@ function garment(g){
  if(!g||!str(g.name,130)||typeof g.category!=='string'||!Object.hasOwn(categories,g.category))reject();
  const imageHash=oneHash(g.imageHash),previous=hashes(g.previous);
  const proposal=oneHash(g.proposal);
+ const closeups=hashes(g.closeups);
+ if(closeups.length>6||new Set(closeups).size!==closeups.length||
+    closeups.some(k=>!imageHash||k===imageHash||k===g.sourceHash||previous.includes(k)))reject();
  if(proposal&&(!previous.includes(proposal)||proposal===imageHash))reject();
  if(g.image&&!imageHash)reject();
  return {id:idOf(g.id),name:str(g.name,130),brand:str(g.brand,100),color:str(g.color,80),
   size:str(g.size,64),material:str(g.material,256),model:str(g.model,180),fit:str(g.fit,160),sku:str(g.sku,130),
   provenance:str(g.provenance,520),fingerprint:str(g.fingerprint,96),features:str(g.features,310),aliases:str(g.aliases,290),category:g.category,imageHash,sourceHash:oneHash(g.sourceHash)||imageHash,image:!!imageHash,
-  previous,studio:g.studio===true,proposal,photoReview:proposal?str(g.photoReview,420):'',
+  previous,...(closeups.length?{closeups}:{}),studio:g.studio===true,proposal,photoReview:proposal?str(g.photoReview,420):'',
   style:typeof g.style==='string'&&Object.hasOwn(styles,g.style)?g.style:'',
   notes:str(g.notes,4000),seasons:bounded(g.seasons||[],4).filter(x=>typeof x==='string'&&Object.hasOwn(seasons,x)),
   reviewed:g.reviewed===true,askAfter:isDate(g.askAfter)?g.askAfter:'',
@@ -96,6 +99,15 @@ export function validateState(raw){
   return {id:idOf(v.id),ids:idsOf(v.ids),origin:v.origin==='photo'?'photo':'generated',frames,sources:hashes(v.sources),studio:['street','inside','studio'].includes(v.studio)?v.studio:'studio',
    created:isDate(v.created)?v.created:day(),partial:v.partial===true};
  });
+ // Keep dedicated close-ups outside the normal image, version, silhouette
+ // and outfit pools, including a restore over another local profile.
+ const goods=[...items,...trash],privateViews=goods.flatMap(i=>i.closeups||[]);
+ if(privateViews.length){
+  const reserved=new Set(privateViews);
+  if(reserved.size!==privateViews.length)reject();
+  const unmarked=goods.map(({closeups,...item})=>item);
+  for(const h of references({items:unmarked,trash:[],avatar,renders}))if(reserved.has(h))reject();
+ }
  const history=records(raw.history);
  if(new Set(history.map(r=>r.date)).size!==history.length)reject();
  const routine=Array.isArray(raw.routine)&&raw.routine.length===7&&raw.routine.every(v=>typeof v==='string'&&Object.hasOwn(styles,v))?raw.routine:undefined;
@@ -292,6 +304,15 @@ function merge(data,state,assets){
   if(samePiece){
    for(const k of ['provenance','brand','size','color','model','material','fit','sku','aliases','features']){
     if(!old[k]&&i[k])improved[k]=i[k];
+   }
+   // A proof photo must never be promoted into a primary or public view.
+   const proof=new Set(old.closeups||[]);
+   if([i.imageHash,i.sourceHash,...i.previous].some(hash=>proof.has(hash)))reject();
+   const extra=(i.closeups||[]).filter(k=>!proof.has(k)&&k!==old.sourceHash&&k!==old.imageHash&&!old.previous?.includes(k));
+   if(extra.length){
+    if(extra.length+proof.size>6)throw Error('La fiche « '+old.name+' » dépasserait six gros plans. Aucun changement enregistré.');
+    // A local choice stays last, so an import cannot redirect a later selection.
+    improved.closeups=[...extra,...proof];
    }
    const rules=unionRules(old.wearRules,i.wearRules);
    if(rules.length>(old.wearRules||[]).length)improved.wearRules=rules;

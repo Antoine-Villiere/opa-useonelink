@@ -1,16 +1,16 @@
-import {esc as e,categories,uid,clean} from './local.js?opa=ad771c259506796e';
-import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=ad771c259506796e';
-import {signature,similar,knownPrints} from './piece-tools.js?opa=ad771c259506796e';
-import {localWorker,affinity,retainObservation,rememberMatches,recallMatches,resemble,closestObservation} from './vision.js?opa=ad771c259506796e';
-import {matchesPiece} from './selection.js?opa=ad771c259506796e';
-import {infer} from './stylist.js?opa=ad771c259506796e';
-import {icon} from './icons.js?opa=ad771c259506796e';
+import {esc as e,categories,uid,clean} from './local.js?opa=66959cd7e52b33f6';
+import {thumbnail,asDataURL,checkedImage,digest,stagePhoto,version} from './vault.js?opa=66959cd7e52b33f6';
+import {signature,similar,knownPrints} from './piece-tools.js?opa=66959cd7e52b33f6';
+import {localWorker,affinity,retainObservation,rememberMatches,recallMatches,resemble,closestObservation} from './vision.js?opa=66959cd7e52b33f6';
+import {matchesPiece} from './selection.js?opa=66959cd7e52b33f6';
+import {infer} from './stylist.js?opa=66959cd7e52b33f6';
+import {icon} from './icons.js?opa=66959cd7e52b33f6';
 
 export const multiButton=()=>`<label class="scan-qr manyPhotos">${icon('photo')} Plusieurs photos
  <input type="file" id="many-photos" accept="image/*" multiple class="visually" aria-label="Ajouter plusieurs photos"></label>`;
 const plural=(n,noun='pièce')=>n+' '+noun+(n>1?'s':'');
 const label=(key,title,value,max=80)=>`<label>${title}<input data-field="${key}" value="${e(value)}" maxlength="${max}" autocomplete="off"></label>`;
-export const photoHashes=i=>[i.sourceHash,i.imageHash,...(i.previous||[])].filter(Boolean);
+export const photoHashes=i=>[i.sourceHash,i.imageHash,...(i.previous||[]),...(i.closeups||[])].filter(Boolean);
 export function copyIndex(items){
  const map=new Map();
  for(const i of items)for(const key of photoHashes(i))if(!map.has(key))map.set(key,i);

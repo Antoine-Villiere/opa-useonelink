@@ -1,13 +1,13 @@
-import {edge,account} from './account.js?opa=ad771c259506796e';
-import {version,digest,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=ad771c259506796e';
-import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=ad771c259506796e';
-import {esc as e,clean,day,shift} from './local.js?opa=ad771c259506796e';
-import {icon} from './icons.js?opa=ad771c259506796e';
-import {assessLook} from './stylist.js?opa=ad771c259506796e';
-import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=ad771c259506796e';
-import {copyIndex} from './photos.js?opa=ad771c259506796e';
-import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=ad771c259506796e';
-import {catalogData,catalogMatches,validRows} from './chat-catalog.js?opa=ad771c259506796e';
+import {edge,account} from './account.js?opa=66959cd7e52b33f6';
+import {version,digest,digestPattern,savedItem,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=66959cd7e52b33f6';
+import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=66959cd7e52b33f6';
+import {esc as e,clean,day,shift} from './local.js?opa=66959cd7e52b33f6';
+import {icon} from './icons.js?opa=66959cd7e52b33f6';
+import {assessLook} from './stylist.js?opa=66959cd7e52b33f6';
+import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=66959cd7e52b33f6';
+import {copyIndex} from './photos.js?opa=66959cd7e52b33f6';
+import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=66959cd7e52b33f6';
+import {catalogData,catalogMatches,validRows} from './chat-catalog.js?opa=66959cd7e52b33f6';
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
 const approved=x=>typeof x==='string'&&/^https:\/\/opa-mon-styliste\.[a-z0-9-]+\.chatgpt\.site$/.test(x);
@@ -23,6 +23,50 @@ const endError=()=>Error('Ce partage est terminé. Rouvre Mon IA pour choisir le
 const interrupted=()=>new DOMException('Interrompu','AbortError');
 const stamp=i=>JSON.stringify([i.name,i.category,i.color,i.imageHash,i.fit,i.material,i.brand,i.size]);
 const hint=n=>n>1?n+' propositions de ChatGPT':'Une proposition de ChatGPT';
+// The detail is never a separate photo or a second item. The regular p1
+// view includes it only on an explicit, single-item request.
+const pairHint='Sur p1, une seule pièce apparaît en entier à gauche et en gros plan à droite. Si je demande une image, rends une seule vue complète.';
+const pairLimit=360-pairHint.length-1;
+function latest(item){
+ const keys=item?.closeups;
+ if(!item?.imageHash||!Array.isArray(keys)||!keys.length||keys.length>6)return '';
+ const key=keys.at(-1);
+ return typeof key==='string'&&digestPattern.test(key)&&key!==item.sourceHash&&key!==item.imageHash?key:'';
+}
+function checkPair(pair,item){
+ if(!item||pair.id!==item.id||pair.hash!==latest(item)||pair.original!==item.sourceHash||pair.stamp!==stamp(item))
+  throw Error('Cette pièce a changé. Rouvre sa fiche et vérifie les deux photos.');
+}
+async function pairPhoto(main,detail,guard){
+ // Decode one source at a time without cropping or changing its aspect
+ // ratio. media() verifies the bytes against each expected SHA-256.
+ const canvas=document.createElement('canvas'),width=800,height=960,gap=12;
+ canvas.width=width*2+gap;canvas.height=height;
+ try{
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#f8f7f4';ctx.fillRect(0,0,canvas.width,height);
+  ctx.fillStyle='#d7d5d1';ctx.fillRect(width,0,gap,height);
+  ctx.imageSmoothingQuality='high';
+  for(const [index,key] of [main,detail].entries()){
+   guard();
+   const file=await checkedImage(await media(key));
+   guard();
+   const pic=new Image(),url=URL.createObjectURL(file);
+   try{
+    pic.src=url;await pic.decode();guard();
+    const w=pic.naturalWidth,h=pic.naturalHeight;
+    if(!w||!h||w*h>6e7)throw Error('La photo est trop grande.');
+    const scale=Math.min(width/w,height/h);
+    ctx.drawImage(pic,index*(width+gap)+(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
+   }finally{pic.removeAttribute('src');URL.revokeObjectURL(url)}
+  }
+  const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));
+  if(!jpeg)throw Error('Impossible de réunir les deux vues.');
+  const clean=await privateJPEG(jpeg);
+  guard();
+  return clean.size<=2120000?(await asDataURL(clean)).split(',')[1]:photoData(clean,1250,2120000);
+ }finally{canvas.width=canvas.height=1}
+}
 async function photoData(blob,side,max){
  const file=await checkedImage(blob);
  for(let size=side;size>=240;size=Math.floor(size*.78)){
@@ -430,6 +474,8 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   const alternate=original&&original!==avatar.hash?original:'';
   const selectRef=(hash,value,label)=>`<label><input type="radio" name="support" value="${value}" ${value==='avatar'?'checked':''}><img data-asset="${e(hash)}" alt="" decoding="async"><span>${label}</span></label>`;
   const snapshot=plan={alternate,all:list,chosen:new Set(chosen),current,ctx,avatar:avatar?.hash,identity:avatar?likeness(avatar):'',face:['portrait','fit'].includes(kind)?chosenFace(avatar):'',kind,limit:28,sourceId:source?.id,photo:kind==='new'&&editor?photo():null};
+  const detail=latest(source);
+  if(detail)snapshot.pair={hash:detail,id,original:source.sourceHash,stamp:stamp(source)};
   const isNew=kind==='new';
   const label=week?'Mes fiches':kind==='portrait'?'Ma silhouette':single?'Améliorer cette pièce':isNew?'Identifier une pièce':kind==='fit'?'Essayer ma tenue':'Ma sélection';
   const wanted=typed||({record:'Prépare un brouillon de journal avec les pièces que je décris.',usage:'Analyse ma rotation et les pièces que j’oublie.',gaps:'Quels basiques compléteraient ma garde-robe sans doublon ?'}[task]||'');
@@ -448,6 +494,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    ${week?`<p class="catalogScope">Noms, marques, catégories, couleurs et limites par semaine. Aucune photo, note ou date de ton journal.</p>`:`<div class="chatChoices">
     ${list.length?opt('photos','Photos des pièces','Visuels réduits · 10 maximum'):''}
     ${source?.sourceHash&&source.sourceHash!==source.imageHash?opt('original','Utiliser la photo d’origine','Une copie réduite remplacera le visuel de cette pièce'):''}
+    ${detail?`<label class="check chatCloseup"><input type="checkbox" name="closeup" value="${detail}" autocomplete="off"><span>Joindre le dernier gros plan<small>À droite de la pièce, dans la même image.</small></span><img data-asset="${detail}" alt="" decoding="async"></label>`:''}
     ${avatar?.hash?opt('portrait','Ma silhouette',alternate?'Choisis l’image du corps':'Une copie réduite de ta référence'):''}
     ${alternate?`<div class="chatAnchorOptions" data-support role="radiogroup" aria-label="Référence de silhouette à partager" hidden>
      ${selectRef(snapshot.avatar,'avatar','Avatar')+selectRef(alternate,'body','Photo en pied')}
@@ -475,7 +522,10 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     const back=form.querySelector('[data-a="chat-look"]');
     if(back)back.hidden=!snapshot.current.length;
     form.querySelector('[data-total]').textContent=count?count+' pièce'+(count>1?'s':''):'Choisir les pièces';
-    form.querySelector('[data-strip]').innerHTML=chosen.slice(0,4).map(i=>`<span>${pic(i)}</span>`).join('');
+    form.querySelector('[data-strip]').innerHTML=chosen.slice(0,4).map(i=>{
+     const preview=el('original')?.checked&&i===source?{...i,imageHash:i.sourceHash}:i;
+     return `<span>${pic(preview)}</span>`;
+    }).join('');
    }
    if(week){
     const invalid=!count||count>120;
@@ -498,14 +548,18 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
    }
    const n=withPictures+Number(plus)+Number(portrait)+Number(face);
    const recap=form.querySelector('[data-recap]');
-   const warnings=face&&!portrait?'Sélectionne aussi ta silhouette.':n>12?'Limite la sélection à 12 photos.':task==='record'&&snapshot.ctx.date<=day()&&!el('journal')?.checked?'Autorise un brouillon ou reviens au styliste pour un simple conseil.':
+   const paired=el('closeup')?.checked;
+   const warnings=paired&&(count!==1||!snapshot.chosen.has(id)||plus||portrait)?'Garde uniquement la pièce d’origine pour joindre son gros plan.':
+    paired&&!withPictures?'Coche aussi « Photos des pièces » pour joindre le gros plan.':
+    paired&&el('question').value.length>pairLimit?'Avec un gros plan, limite la demande à '+pairLimit+' caractères.':
+    face&&!portrait?'Sélectionne aussi ta silhouette.':n>12?'Limite la sélection à 12 photos.':task==='record'&&snapshot.ctx.date<=day()&&!el('journal')?.checked?'Autorise un brouillon ou reviens au styliste pour un simple conseil.':
     withPictures>10?'Limite les visuels à 10 pièces.':count>120?'Limite ta sélection à 120 pièces.':
     kind==='fit'&&(!portrait||!el('photos')?.checked||!withPictures||withPictures!==count)?
      'Choisis ta silhouette et les photos de toutes les pièces pour un essayage.':
     kind==='portrait'&&!portrait?'Coche ta silhouette à montrer à ChatGPT.':
     el('original')?.checked&&(!el('photos')?.checked||!snapshot.chosen.has(id))?'Coche aussi la pièce et ses photos.':
     isNew&&!plus?'Choisis la photo à identifier.':!count&&!plus&&!portrait?'Choisis une pièce ou une photo.':'';
-   recap.textContent=warnings||[count?'Fiches, associations et limites de rotation':'',n?n+' photo'+(n>1?'s':''):'Sans photo',portrait&&el('support')?.value==='body'?'Photo en pied choisie':'',portraitOnly?'Sans le dressing':'jour et météo'].filter(Boolean).join(' · ');
+   recap.textContent=warnings||(paired?'1 fiche · 1 image avec le gros plan · jour et météo':[count?'Fiches, associations et limites de rotation':'',n?n+' photo'+(n>1?'s':''):'Sans photo',portrait&&el('support')?.value==='body'?'Photo en pied choisie':'',portraitOnly?'Sans le dressing':'jour et météo'].filter(Boolean).join(' · '));
    recap.classList.toggle('chatIssue',!!warnings);
    form.querySelector('button[type=submit]').disabled=!!warnings;
   }
@@ -528,6 +582,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   };
   form.oninput=ev=>{
    if(ev.target.name==='query'){snapshot.limit=28;paintList()}
+   if(ev.target.name==='question'&&el('closeup')?.checked)summary();
    if(ev.target.name==='question'&&dated){
     const target=recordDate(ev.target.value,initialDate);
     if(snapshot.ctx.date!==target||task==='record'){
@@ -547,6 +602,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   };
   form.onchange=ev=>{
    const input=ev.target;
+   if(input.name==='closeup')snapshot.pairChosen=input.checked;
    if(input.name==='original'&&input.checked&&el('photos'))el('photos').checked=true;
    if(input.name==='photos'||input.name==='piece')snapshot.manual=true;
    if(input.name==='piece'){
@@ -596,6 +652,20 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     fields.has('visage')&&(!portrait||!face||chosenFace(get().avatar)!==face)||!sameAvatar()||
     list.some(i=>!i||!get().items.includes(i))||current.avatar!==get().avatar?.hash)
    throw Error('Vérifie les pièces et les photos sélectionnées.');
+  const paired=fields.has('closeup');
+  const pair=paired?current.pair:null;
+  const question=String(fields.get('question')||'');
+  const checkConsent=()=>{
+   if(!paired&&!current.pairChosen)return;
+   if(!pair||!current.pairChosen||current.kind!=='piece'||list.length!==1||current.chosen.size!==1||
+      !current.chosen.has(pair.id)||!get().items.includes(list[0])||pictures.length!==1||upload||portrait||face||
+      pair.hash!==fields.get('closeup')||!form.elements.closeup?.checked||form.elements.closeup.value!==pair.hash||
+      !form.elements.photos?.checked||!!form.elements.original?.checked!==fields.has('original')||
+      question.length>pairLimit||form.elements.question.value!==question)
+    throw Error('Vérifie la pièce, sa photo et le gros plan avant le partage.');
+   checkPair(pair,list[0]);
+  };
+  checkConsent();
   const refs=list.map(i=>i.id);
   const outfit=current.kind==='piece'||current.kind==='new'?[]:
     current.kind==='fit'?refs:current.current.filter(id=>refs.includes(id));
@@ -607,8 +677,12 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   try{
    let opened=false;
    await locked(async check=>{
-    const guard=()=>{if(!check()||current!==plan||!form.isConnected||!sameAvatar())throw interrupted()};
+    const guard=()=>{
+     if(!check()||current!==plan||!form.isConnected||!sameAvatar()||info?.link!==linkID)throw interrupted();
+     checkConsent();
+    };
     guard();
+    if(pair)checkPair(pair,await savedItem(pair.id));
     const photos=[],retour=[];
     const add=async(id,source,size)=>{
      guard();button.textContent='Préparation · '+(photos.length+1)+' sur '+amount;
@@ -618,7 +692,11 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     };
     for(const item of pictures){
      const image=fields.has('original')&&item.id===current.sourceId?item.sourceHash:item.imageHash;
-     await add(item.id,await media(image),pictures.length===1?1250:740);
+     if(pair){
+      button.textContent='Préparation des deux vues…';
+      photos.push({id:item.id,data:await pairPhoto(image,pair.hash,guard)});
+      retour.push(item.id);
+     }else await add(item.id,await media(image),pictures.length===1?1250:740);
     }
     if(portrait)await add('portrait',await media(body),1300);
     if(face)await add('visage',await media(face),900);
@@ -631,18 +709,23 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
      await add('nouvelle',upload,1250);
     }
     guard();button.textContent='Chiffrement de la sélection…';
-    const {selection,local:privateData}=selectionData({items:list,look:outfit,date:current.ctx.date,history:get().history,ctx:current.kind==='portrait'?{}:current.ctx,question:fields.get('question'),photos,retour,
+    const {selection,local:privateData}=selectionData({items:list,look:outfit,date:current.ctx.date,history:get().history,ctx:current.kind==='portrait'?{}:current.ctx,question:pair?pairHint+' '+question:question,photos,retour,
      journal:fields.has('journal')&&current.ctx.date<=day(),stats:fields.has('stats'),details:fields.has('details')});
     const {bundle,key,packet}=await sealSelection(info.seal,selection);
     const now=Date.now();
     const data={...privateData,link:linkID,key,bundle,since:now,until:new Date(now+1200000).toISOString(),
-     anchor:portrait||'',useBody,identity:portrait?current.identity:'',shown:list.map(stamp),asked:selection.question,
+     pair,anchor:portrait||'',useBody,identity:portrait?current.identity:'',shown:list.map(stamp),asked:selection.question,
      source:upload?await upload.arrayBuffer():null};
     const saved=await chatSession(owner);
     guard();
     if(saved&&live(saved.until)&&Date.now()-saved.since<45000)throw Error('Une autre sélection est en préparation.');
     await rememberChat(owner,data,saved?.bundle||null);
-    try{guard()}catch(err){if(check())await forget(data);throw err}
+    try{
+     // Recheck the persisted selection after encoding and encryption. A
+     // second tab can replace either image while this sheet remains open.
+     if(pair)checkPair(pair,await savedItem(pair.id));
+     guard();
+    }catch(err){if(check())await forget(data);throw err}
     local=data;
     button.textContent='Envoi chiffré…';
     let reply;
@@ -672,6 +755,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
  function resolve(draft,session){
   const read=r=>{
    const id=session.refs[r],item=get().items.find(i=>i.id===id);
+   if(session.pair)checkPair(session.pair,item);
    if(!item||stamp(item)!==session.shown[Number(r.slice(1))-1])throw Error('Cette pièce a changé. Choisis-la à nouveau avant de continuer.');
    return item;
   };
@@ -715,6 +799,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
   let file;
   const boundary=visible()||document.querySelector('[data-chat-slot]');
   try{
+   if(session.pair)checkPair(session.pair,await savedItem(session.pair.id));
    const {target,pieces}=resolve(draft,session);
    content=`<div class="chatPieces">${pieces.map(preview).join('')}</div>`;
    if(['tenue','essayer'].includes(draft.action)){
@@ -760,6 +845,7 @@ export function chatLink({get,scope,look,context,when,sheet,btn,row,primary,pic,
     const valid=await edge('opa-chat',{method:'GET'});
     if(!check()||only!==item)throw interrupted();
     if(!valid.enabled||!valid.active||valid.bundle!==ids.bundle||valid.link!==ids.link||!live(valid.until))throw endError();
+    if(session.pair)checkPair(session.pair,await savedItem(session.pair.id));
     const {target,pieces}=resolve(draft,session);
     const source=draft.ref==='nouvelle'&&session.source?await checkedImage(new Blob([session.source])):null;
     if(!check()||only!==item||!selected())throw interrupted();

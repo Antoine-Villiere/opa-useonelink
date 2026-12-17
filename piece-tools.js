@@ -1,10 +1,10 @@
-import {esc as e,styles,categories,clean} from './local.js?opa=ad771c259506796e';
-import {thumbnail,media,asDataURL,version} from './vault.js?opa=ad771c259506796e';
-import {readCode,productCode,sameCode} from './read-code.js?opa=ad771c259506796e';
-import {turntable} from './turntable.js?opa=ad771c259506796e';
-import {parseLabel} from './receipt-lines.js?opa=ad771c259506796e';
-import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=ad771c259506796e';
-import {accessText,availability,identify} from './intelligence.js?opa=ad771c259506796e';
+import {esc as e,styles,categories,clean} from './local.js?opa=66959cd7e52b33f6';
+import {thumbnail,media,asDataURL,version} from './vault.js?opa=66959cd7e52b33f6';
+import {readCode,productCode,sameCode} from './read-code.js?opa=66959cd7e52b33f6';
+import {turntable} from './turntable.js?opa=66959cd7e52b33f6';
+import {parseLabel} from './receipt-lines.js?opa=66959cd7e52b33f6';
+import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=66959cd7e52b33f6';
+import {accessText,availability,identify} from './intelligence.js?opa=66959cd7e52b33f6';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
 export async function signature(file){
@@ -54,7 +54,72 @@ export async function knownPrints(items,valid=()=>true,onprogress=()=>{}){
  return owner===version()&&valid()?out:[];
 }
 export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto,mode=()=>''}){
- let observedPhoto=null,candidate=null;
+ let observedPhoto=null,candidate=null,detailView=null,detailChoice='';
+ const closeups=new Map();
+ const detailsOf=i=>[...(i.closeups||[]),...closeups.keys()];
+ function proofBlock(i){
+  const keys=detailsOf(i),has=keys.length>0;
+  return `<details class="proofBox" id="proofBox">
+    <summary>Gros plans<span data-proof-count>${has?keys.length:'Ajouter'}</span></summary>
+    <div class="proofContent">
+     <p>${i.category==='accessory'?'Cadre le motif, le cadran ou la boucle.':i.category==='shoes'?'Cadre la languette, le talon ou le logo.':'Cadre une broderie, le tissu ou un motif.'} La photo principale reste en place.</p>
+     <div data-proof-row></div><div data-proof-zoom hidden></div>
+     <label class="proofAdd" ${keys.length>=6?'hidden':''}>Ajouter un gros plan<input type="file" class="visually" id="piece-closeup" accept="image/*" aria-label="Ajouter un gros plan"></label>
+     <small role="status" data-proof-state>Photos privées sur cet appareil.</small>
+    </div></details>`;
+ }
+ function renderProof(f,i){
+  const box=f.querySelector('#proofBox');
+  if(!box)return;
+  const keys=detailsOf(i);
+  box.querySelector('[data-proof-count]').textContent=keys.length||'Ajouter';
+  box.querySelector('.proofAdd').hidden=keys.length>=6;
+  box.querySelector('[data-proof-row]').innerHTML=keys.map((key,index)=>{
+   const file=closeups.get(key);
+   return btn('pt-proof','Agrandir le gros plan '+(index+1),`<img ${file?'src="'+e(file.preview)+'"':'data-asset="'+e(key)+'"'} alt="">`,'proofTile',key);
+  }).join('');
+ }
+ function stopProof(){
+  detailView?.();detailView=null;detailChoice='';
+  const box=form()?.querySelector('[data-proof-zoom]');
+  if(box){box.replaceChildren();box.hidden=true}
+ }
+ function zoomProof(f,i,key){
+  const box=f.querySelector('[data-proof-zoom]');
+  if(!box||!detailsOf(i).includes(key))return;
+  const hide=key===detailChoice;stopProof();
+  if(hide)return;
+  detailChoice=key;
+  box.innerHTML=`<div class="fit-view">
+    <div class="fit-stage" data-stage tabindex="0" aria-label="Gros plan de la pièce"></div>
+    <div class="fit-controls"><button type="button" data-move="zoomOut" aria-label="Dézoomer">−</button><button type="button" data-move="reset" aria-label="Recentrer">100 %</button><button type="button" data-move="zoomIn" aria-label="Zoomer">+</button></div>
+    </div>${closeups.has(key)?btn('pt-cancel-proof','Annuler ce gros plan','Annuler cet ajout','link',key):''}`;
+  box.hidden=false;
+  detailView=turntable(box,[{hash:key,angle:0}],{read:k=>closeups.get(k)?.file||media(k)});
+ }
+ async function addCloseup(f,i,file,key){
+  if(!i?.imageHash||!f.isConnected||current()!==i)return;
+  const box=f.querySelector('#proofBox');
+  if(!box)return;
+  if(closeups.has(key))throw Error('Ce gros plan est déjà sélectionné.');
+  if(detailsOf(i).length>=6)throw Error('Six gros plans maximum par pièce.');
+  const preview=await asDataURL(await thumbnail(file,252));
+  if(!f.isConnected||current()!==i)return;
+  closeups.set(key,{file,preview});f.dataset.dirty='true';
+  box.open=true;
+  renderProof(f,i);zoomProof(f,i,key);
+  const swap=f.querySelector('.switch-photo');
+  if(swap&&!swap.querySelector('[data-id="detail"]'))swap.insertAdjacentHTML('beforeend',btn('pt-view','Afficher le dernier gros plan','Gros plan','chip','detail'));
+  box.querySelector('[data-proof-state]').textContent='Enregistre la fiche pour garder le gros plan.';
+ }
+ function saveCloseups(i,assets){
+  const photos=detailsOf(i);
+  if(!photos.length)return;
+  if(photos.length>6||[i.imageHash,i.sourceHash,...(i.previous||[])].some(h=>photos.includes(h)))
+   throw Error('Choisis un gros plan différent de la photo de la pièce.');
+  i.closeups=photos;
+  for(const [key,shot] of closeups)assets.set(key,shot.file);
+ }
  let previousValues,alternates,controller,lastStudio=false,pendingKey='',scan,view,choice='',proposal='',note='';
  const form=()=>document.querySelector('#editor');
  const value=()=>Object.fromEntries(new FormData(form()));
@@ -70,13 +135,14 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
    <button type="button" data-a="undoPhoto" class="link" hidden>Annuler la retouche</button>
    </div>
    ${review}
+   ${i.id&&i.imageHash?proofBlock(i):''}
    <div id="toolStatus" class="toolStatus" role="status" hidden></div>
    ${hashes.length?`<details id="versions"><summary>Original et versions</summary>
     <div class="versions">${hashes.map((hash,n)=>btn('pt-version',hash===i.sourceHash?'Reprendre l’original':'Reprendre la version '+(n+1),
      `<span class="thumb"><img data-asset="${e(hash)}" alt=""></span>${hash===i.sourceHash?'Original':'Version '+(n+Number(hashes[0]!==i.sourceHash))}`,'tile',hash)).join('')}</div>
     <small>Sélectionne une image pour la prévisualiser. Ta fiche changera uniquement à l’enregistrement.</small></details>`:''}`;
  }
- function clear(){observedPhoto=candidate=null;previousValues=alternates=null;controller?.abort();controller=null;pendingKey=proposal=note=choice='';lastStudio=false;scan=null;view?.();view=null}
+ function clear(){stopProof();closeups.clear();observedPhoto=candidate=null;previousValues=alternates=null;controller?.abort();controller=null;pendingKey=proposal=note=choice='';lastStudio=false;scan=null;view?.();view=null}
  function start(i){clear();lastStudio=!!i.studio;pendingKey=i.fingerprint||'';proposal=i.proposal||'';note=i.photoReview||''}
  function compare(i){
   if(!proposal||!i.previous?.includes(proposal))return;
@@ -87,7 +153,9 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
     <div class="fit-stage" data-stage tabindex="0" aria-label="Comparer les photos de la pièce"></div>
     <div class="fit-controls">${control('zoomOut','Dézoomer','−')}${control('reset','Recentrer','100 %')}${control('zoomIn','Zoomer','+')}</div>
    </div>
-   <div class="switch-photo">${btn('pt-view','Afficher l’image actuelle','Actuelle','chip','before')}${btn('pt-view','Afficher la proposition','Proposition','chip','after')}</div>
+   <div class="switch-photo">${btn('pt-view','Afficher l’image actuelle','Actuelle','chip','before')}${btn('pt-view','Afficher la proposition','Proposition','chip','after')}
+    ${i.sourceHash&&i.sourceHash!==i.imageHash?btn('pt-view','Afficher la photo originale','Original','chip','source'):''}
+    ${detailsOf(i).length?btn('pt-view','Afficher le dernier gros plan','Gros plan','chip','detail'):''}</div>
    <p>${e(note)}</p>
    ${btn('pt-accept','Choisir cette proposition','Choisir la proposition','primary')}
    ${btn('pt-keep','Garder la photo actuelle','Garder l’actuelle','link')}`;
@@ -102,7 +170,8 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
    tab.classList.toggle('selected',which===tab.dataset.id);
    tab.setAttribute('aria-pressed',String(which===tab.dataset.id));
   }
-  view=turntable(box,[{hash:which==='after'?proposal:i.imageHash,angle:0}]);
+  const hash=which==='after'?proposal:which==='source'?i.sourceHash:which==='detail'?detailsOf(i).at(-1):i.imageHash;
+  if(hash)view=turntable(box,[{hash,angle:0}],{read:k=>closeups.get(k)?.file||media(k)});
  }
  function endReview(){
   view?.();view=null;
@@ -162,7 +231,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
    if(!valid())return;
    if(!code){
     progress('Recherche des indications imprimées…');
-    const {readReceipt}=await import('./receipt-reader.js?opa=ad771c259506796e');
+    const {readReceipt}=await import('./receipt-reader.js?opa=66959cd7e52b33f6');
     if(!valid())return;
     const result=await readReceipt(file,signal,progress,true);
     if(!valid())return;
@@ -250,6 +319,16 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
   const f=form();if(!f)return;
   const i=current();
   switch(a){
+   case 'pt-proof':if(i)return zoomProof(f,i,id);return;
+   case 'pt-cancel-proof':
+    if(!i||!closeups.has(id))return;
+    closeups.delete(id);stopProof();renderProof(f,i);
+    if(f.querySelector('.switch-photo')){
+     if(!detailsOf(i).length)f.querySelector('.switch-photo [data-id="detail"]')?.remove();
+     showVersion(i,'after');
+    }
+    f.querySelector('[data-proof-state]').textContent=closeups.size?'Enregistre la fiche pour garder tes ajouts.':'Ajout annulé.';
+    return;
    case 'pt-stop':cancelIdentify();return setPrompt('Lecture arrêtée. Ta fiche est inchangée.');
    case 'pt-skip':scan=null;return setPrompt();
    case 'pt-compare':
@@ -327,5 +406,5 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
   return rememberMatches([item]);
  }
  function chosen(){return choice}
- return {data,chosen,remembered,action,controls,clear,start,check,label,cancelIdentify};
+ return {data,chosen,remembered,action,controls,clear,start,check,label,cancelIdentify,renderProof,addCloseup,saveCloseups};
 }

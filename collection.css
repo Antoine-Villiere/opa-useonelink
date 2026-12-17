@@ -113,3 +113,30 @@ label.scan-qr .ico{width:19px;height:19px}
 [data-theme=dark] :is(.thumb,.smallArt,.dressed .part,.starterPiece>div):has(img[data-pale]){background:linear-gradient(155deg,#69696f,#59595f)}
 .piece-source{font-weight:440;color:var(--muted);font-size:13px;border-inline-start:2px solid var(--line);padding-inline-start:11px;margin:14px 0;overflow-wrap:anywhere}
 [data-theme=dark] .composition:not(.beside) .art img[data-pale]{filter:drop-shadow(0 3px 4px #1112)}
+/* Private detail photos in the garment editor. */
+#editor .proofBox {margin:10px 0;background:var(--card);border-radius:18px;padding:0 14px;min-width:0}
+#editor .proofBox summary {padding:13px 0;list-style:none;cursor:pointer;min-height:48px;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.proofBox summary::-webkit-details-marker{display:none}
+.proofBox summary span {color:var(--blue);font-size:14px;font-weight:550}
+.proofBox summary span:after {content:"›";display:inline-block;font-size:20px;line-height:14px;margin-left:9px;transition:transform .18s}
+.proofBox[open] summary span:after {transform:rotate(90deg)}
+.proofContent{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr);padding-bottom:14px}
+#editor .proofBox :is(p,small){font-size:14px;line-height:1.36;color:var(--muted);margin:0}
+#editor .proofBox .proofAdd:not([hidden]){display:flex;justify-content:center;align-items:center;min-height:46px;font-size:15px;color:var(--blue);font-weight:600;background:var(--ice);border-radius:14px;cursor:pointer;margin:0}
+.proofAdd:focus-within{outline:2px solid var(--blue)}
+.proofBox [data-proof-row]{display:flex;gap:8px;overflow-x:auto}
+.proofBox [data-proof-row]:empty,.proofBox [hidden]{display:none!important}
+.proofTile{width:64px;height:64px;border-radius:13px;overflow:hidden;padding:0;flex:none}
+.proofTile img{width:100%;height:100%;object-fit:cover}
+.proofBox .fit-view{overflow:hidden;border-radius:14px;background:var(--art)}
+.proofBox .fit-stage{height:clamp(180px,34dvh,365px);width:100%;aspect-ratio:auto}
+.proofBox .fit-stage img{object-fit:contain;width:100%}
+#editor [data-a=pt-cancel-proof]{min-height:44px;width:100%;color:var(--blue);font-size:14px}
+#editor .photo-check .switch-photo{flex-wrap:wrap;gap:6px}
+#editor .switch-photo .chip{margin:0;padding:8px 12px;min-height:42px}
+@media(prefers-reduced-motion:reduce){.proofBox summary span:after{transition:none}}
+
+#editor .switch-photo:has(> :nth-child(4)){display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--bg);border-radius:20px}
+#editor .switch-photo:has(> :nth-child(4)) .chip{width:100%;padding:6px;font-size:14px}
+#editor .proofBox .proofAdd:focus-within,.proofTile:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+

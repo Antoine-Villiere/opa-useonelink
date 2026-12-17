@@ -1,7 +1,7 @@
 // The week-long catalogue is an optional snapshot. No photos, local ids,
 // calendar, timestamps, wear history, free-text notes or measurements.
-import {outfitSlot,underlayerName,weeklyLimit} from './stylist.js?opa=ad771c259506796e';
-import {categories,clean} from './local.js?opa=ad771c259506796e';
+import {outfitSlot,underlayerName,weeklyLimit} from './stylist.js?opa=66959cd7e52b33f6';
+import {categories,clean} from './local.js?opa=66959cd7e52b33f6';
 
 const clip=(text,max)=>Array.from(String(text||'').normalize('NFC')
  .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim())

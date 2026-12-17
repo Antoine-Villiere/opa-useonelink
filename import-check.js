@@ -1,8 +1,8 @@
-import {esc as e,clean} from './local.js?opa=ad771c259506796e';
-import {media} from './vault.js?opa=ad771c259506796e';
-import {turntable} from './turntable.js?opa=ad771c259506796e';
-import {installAlignment} from './align.js?opa=ad771c259506796e';
-import {chosenFace} from './silhouettes.js?opa=ad771c259506796e';
+import {esc as e,clean} from './local.js?opa=66959cd7e52b33f6';
+import {media} from './vault.js?opa=66959cd7e52b33f6';
+import {turntable} from './turntable.js?opa=66959cd7e52b33f6';
+import {installAlignment} from './align.js?opa=66959cd7e52b33f6';
+import {chosenFace} from './silhouettes.js?opa=66959cd7e52b33f6';
 
 const fields=[
  ['brand','Marque'],['model','Modèle'],['color','Couleur'],['size','Taille'],
@@ -14,6 +14,8 @@ const fields=[
 // incoming fields, which can include older values we deliberately ignore.
 export function changesFor(old,next,explain){
  const facts=fields.flatMap(([key,label])=>next[key]&&next[key]!==old[key]?[{label,value:next[key]}]:[]);
+ const n=(next.closeups?.length||0)-(old.closeups?.length||0);
+ if(n>0)facts.push({label:'Gros plans privés',value:'+'+n});
  const rules=(next.wearRules||[]).slice((old.wearRules||[]).length);
  if(explain){
   for(const rule of rules){

@@ -162,7 +162,7 @@ function offscreenPreview(source){
   const id=++previewID;
   try{
    if(!decoder){
-    const instance=new Worker(new URL('./preview-worker.js?opa=ad771c259506796e',import.meta.url),{type:'module',name:'opa-photos'});
+    const instance=new Worker(new URL('./preview-worker.js?opa=66959cd7e52b33f6',import.meta.url),{type:'module',name:'opa-photos'});
     decoder=instance;
     const stop=()=>{if(decoder===instance)stopDecoder()};
     instance.onerror=e=>{e.preventDefault();stop()};
@@ -246,6 +246,13 @@ export async function rememberChat(owner,value,expected=null){
  };
  await done;
  if(conflict)throw Error('La sélection a changé. Actualise ChatGPT dans Mon IA.');
+}
+// A different tab can save a newer visual while a sharing sheet is open.
+export async function savedItem(id){
+ const owner=generation;
+ const state=await get('meta','profile');
+ if(owner!==generation)throw error();
+ return state?.items?.find(item=>item.id===id);
 }
 export async function stagePhoto(item,original,assets){
  if(original){
