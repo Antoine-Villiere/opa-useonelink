@@ -1,5 +1,5 @@
-import {esc as e,categories} from './local.js?opa=b6eb87464eeba18f';
-import {icon} from './icons.js?opa=b6eb87464eeba18f';
+import {esc as e,categories} from './local.js?opa=f2add2e9fb465047';
+import {icon} from './icons.js?opa=f2add2e9fb465047';
 
 // Only the current, visible filter is selectable. Removing an item preserves
 // its media and history, and restoring it keeps the original local id.

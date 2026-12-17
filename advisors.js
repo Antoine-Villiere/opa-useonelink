@@ -1,63 +1,53 @@
-import {icon} from './icons.js?opa=b6eb87464eeba18f';
-import {esc as e,day} from './local.js?opa=b6eb87464eeba18f';
-import {account} from './account.js?opa=b6eb87464eeba18f';
-import {analyse,recordDate} from './wardrobe-talk.js?opa=b6eb87464eeba18f';
-import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=b6eb87464eeba18f';
+import {icon} from './icons.js?opa=f2add2e9fb465047';
+import {esc as e,day} from './local.js?opa=f2add2e9fb465047';
+import {account} from './account.js?opa=f2add2e9fb465047';
+import {analyse,recordDate} from './wardrobe-talk.js?opa=f2add2e9fb465047';
+import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=f2add2e9fb465047';
 const modes={
- consult:['Question','Comment porter un chino beige au bureau ?','Demander à OpenAI'],
+ consult:['Question','Comment porter un chino beige au bureau ?','Poser ma question'],
  compose:['Composer','Que porter avec mon chino au bureau ?','Chercher une tenue'],
  record:['J’ai porté','Chino beige, pull gris et bottines…','Retrouver mes pièces'],
  usage:['Bilan','','Voir mon bilan'],gaps:['À compléter','','Analyser le dressing'],
 };
-export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountView,when,sitePanel}){
- let result=null,controller=null,question='',mode='compose',remote=false,notes=false,version=0;
+export function advisors({sheet,btn,pic,get,context,preview,accountView,when}){
+ let result=null,controller=null,question='',mode='compose',notes=false,version=0;
  let previous='';
  const find=id=>get().items.find(i=>i.id===id);
- function cancel(){previous='';version=0;controller?.abort();controller=null;result=null;question='';notes=remote=false}
+ function cancel(){previous='';version=0;controller?.abort();controller=null;result=null;question='';notes=false}
+ const onlineForms=new WeakSet();
+ const onlineMode=()=>['studio','chat'].includes(get().assistantMode);
  function open(initial='compose'){
-  cancel();mode=initial;remote=initial==='consult'||['studio','chat'].includes(get().assistantMode);render();
+  cancel();mode=initial;render();
  }
- function access(info){
-  const issue=accessText(info);
-  if(issue){
-   if(info||!navigator.onLine||!account.id)remote=false;
-   if(get().assistantMode!=='studio'&&mode!=='consult')return `<div class="adv-local"><span class="adv-status">${icon('spark')} Sur cet appareil</span>${btn('assistant','Mon IA','Mon IA','link')}</div>`;
-  }
-  return `<span class="adv-status">${icon('spark')} ${issue?'Sur cet appareil':info.personal?'ChatGPT via Codex':'OpenAI disponible'}</span>
-  ${issue?`<p class="fine">${e(issue)}</p>${row('assistant','Mon IA','chat','ChatGPT et OpenAI')}`:
-   `<label class="check"><input type="checkbox" name="remote" ${mode==='consult'?'checked disabled':remote?'checked':''}> Utiliser ${info.personal?'ChatGPT':'OpenAI'}</label>
-   <div data-data ${remote||mode==='consult'?'':'hidden'}><p class="fine">OpenAI reçoit ta question, les fiches sans photo, la météo, le programme et la fréquence des ports.</p>
-   <label class="check"><input type="checkbox" name="notes" ${notes?'checked':''}> Inclure mes commentaires</label></div>`}`;
+ function access(ready,pending=false){
+  if(pending)return '<div class="adv-local"><span class="adv-status" role="status">Vérification de l’accès…</span></div>';
+  if(!ready)return `<div class="adv-local"><span class="adv-status">${icon('spark')} ${mode==='consult'?'Discussion indisponible':onlineMode()?'Studio indisponible · Sur cet appareil':'Sur cet appareil'}</span></div>`;
+  return `<span class="adv-status">${icon('spark')} Conseils en ligne</span>
+   <p class="fine">Envoi de ta demande, de la météo, du programme et des fiches avec leur fréquence d’utilisation, sans photos.</p>
+   <label class="check"><input type="checkbox" name="notes" ${notes?'checked':''}> Inclure mes commentaires</label>`;
  }
  function render(){
-  const online=capabilities(),can=online&&!accessText(online);
+  const online=capabilities(),can=onlineMode()&&!!online&&!accessText(online);
+  const pending=onlineMode()&&!online&&!!account.id&&navigator.onLine;
   const m=modes[mode],ctx=context();
   sheet('Mon styliste',`<form id="adv-form" data-mode="${e(mode)}" class="adv">
    <div class="chips">${Object.entries(modes).filter(([n])=>n!=='consult'||can||n===mode).map(([n,[t]])=>btn('adv-mode',t,e(t),'chip '+(n===mode?'selected':''),n)).join('')}</div>
    ${previous?`<p class="adv-reference">${e(result?.answer||'')}</p>`:''}
    ${m[1]?`<label>${previous?'Précise ta demande':e(when(ctx.date))}<textarea name="prompt" maxlength="${previous?460:1000}" rows="3" placeholder="${e(previous?'Et s’il pleut à midi ?':m[1])}" ${mode==='compose'?'':'required'}>${e(question)}</textarea></label>`:''}
-   <div class="adv-access">${access(online)}</div>
-   <button class="primary" type="submit" ${mode==='consult'&&!can?'disabled':''}>${e(mode==='consult'&&online?.personal?'Demander à ChatGPT':m[2])}</button>
+   <div class="adv-access">${access(can,pending)}</div>
+   <button class="primary" type="submit" ${pending||mode==='consult'&&!can?'disabled':''}>${e(m[2])}</button>
    <p class="fine adv-private">${mode==='record'?'Tu valides chaque tenue avant tout changement du journal.':mode==='usage'?'Seules les tenues confirmées sont comptées.':''}</p>
-   <div data-site-tools>${sitePanel?.()||''}</div>
-   ${can?btn('assistant','Mon IA','Gérer mon IA','link'):''}
    </form>`,'advisors');
   const form=document.querySelector('#adv-form');
-  form.onchange=()=>{
-   remote=!!form.elements.remote?.checked;notes=!!form.elements.notes?.checked;
-   const info=form.querySelector('[data-data]');if(info)info.hidden=!remote;
-  };
-  if(!online&&account.id&&navigator.onLine)availability().then(info=>{
-   if(!form.isConnected||!info)return;
-   question=form.elements.prompt?.value||'';
-   if(!accessText(info)){
-    form.querySelector('.adv-access').innerHTML=access(info);
-    if(mode==='consult'){
-     const submit=form.querySelector('[type=submit]');submit.disabled=false;
-     submit.textContent=info.personal?'Demander à ChatGPT':modes.consult[2];
-    }
-    if(mode!=='consult')form.querySelector('.chips').insertAdjacentHTML('afterbegin',btn('adv-mode','Question','Question','chip','consult'));
-   }else form.querySelector('.adv-access').innerHTML=access(info);
+  if(can)onlineForms.add(form);
+  form.onchange=()=>{notes=!!form.elements.notes?.checked};
+  if(pending)availability().then(info=>{
+   if(!form.isConnected)return;
+   const ready=onlineMode()&&!!info&&!accessText(info);
+   if(ready)onlineForms.add(form);
+   form.querySelector('.adv-access').innerHTML=access(ready);
+   form.querySelector('[type=submit]').disabled=mode==='consult'&&!ready;
+   if(ready&&mode!=='consult')form.querySelector('.chips').insertAdjacentHTML('afterbegin',btn('adv-mode','Question','Question','chip','consult'));
   });
  }
  function brief(i){return [i.name,i.brand,i.color,i.size].filter(Boolean).join(' · ')}
@@ -80,7 +70,7 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
   const report=r.stats?`<div class="adv-stats">${['Jours','Portées','À découvrir'].map((v,n)=>`<div><strong>${r.stats[n]}</strong>${v}</div>`).join('')}</div>`:'';
   const mini=i=>`<span class="row"><span class="smallArt">${pic(i)}</span><span>${e(i.name)}<small>${e([i.brand,i.color].filter(Boolean).join(' · '))}</small></span></span>`;
   sheet(list?'Vérifie les pièces':modes[mode][0],`<form class="adv" id="adv-result">
-   <p class="adv-status">${icon('spark')} ${r.chat?'ChatGPT':r.generated?'OpenAI':'Sur cet appareil'} · ${e(when(r.date))}</p>
+   <p class="adv-status">${icon('spark')} ${r.generated?'Conseils en ligne':'Sur cet appareil'} · ${e(when(r.date))}</p>
    ${report}${r.answer?`<p class="adv-answer">${e(r.answer)}</p>`:''}
    ${r.samples?.length&&r.stats[0]?'<h3>À redécouvrir</h3>'+r.samples.map(mini).join(''):''}
    ${list?list.map(matched).join(''):items.length?`<div class="adv-composition" aria-label="Pièces proposées">${items.map(mini).join('')}</div>`:''}
@@ -103,14 +93,14 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
   if(a==='adv-check')return availability(true).then(()=>{if(document.querySelector('#adv-form')){question=document.querySelector('#adv-form textarea')?.value||'';render()}});
   if(a==='adv-follow'&&result?.generated&&result?.chat&&capabilities()?.personal){
    previous=JSON.stringify({question:question.slice(0,160),réponse:String(result.answer||'').slice(0,270)}).slice(0,470);
-   mode='consult';remote=true;question='';render();
+   mode='consult';question='';render();
    document.querySelector('#adv-form textarea')?.focus({preventScroll:true});return;
   }
   if(a==='adv-mode'){
    previous='';
    if(!Object.hasOwn(modes,id))return;
    question=mode===id?document.querySelector('#adv-form textarea')?.value||'':'';mode=id;
-   remote=id==='consult'||remote;render();
+   render();
   }
   if(a==='adv-next'&&mode==='compose'&&result?.choices>1&&!result.generated){
    version=(version+1)%result.choices;
@@ -132,7 +122,10 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
   const selected=context().date;
   const date=['record','consult','compose'].includes(mode)?recordDate(question,selected):selected;
   const ctx=context(date);
-  if(mode==='consult'||form.elements.remote?.checked){
+  // Never upgrade an already open local form to an online request.
+  const online=onlineMode()&&onlineForms.has(form);
+  if(mode==='consult'&&!online)throw Error('La discussion en ligne est indisponible.');
+  if(online){
    const request=adviserRequest(get(),mode,question,ctx,!!form.elements.notes?.checked);
    if(request.incomplete){result=request.incomplete;output();return}
    if(previous&&mode==='consult')request.body.prompt='Échange précédent pour contexte '+previous+'\nNouvelle demande '+question.slice(0,460);

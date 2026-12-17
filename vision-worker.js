@@ -1,7 +1,7 @@
 // One isolated inference at a time. The model sees only an in-memory crop.
 // No labels, photos, preferences or features are transmitted or stored.
 import {labels,palette,details,dictionary} from './retouch/vocabulary.js';
-import {ort,initialise} from './inference.js?opa=b6eb87464eeba18f';
+import {ort,initialise} from './inference.js?opa=f2add2e9fb465047';
 const side=224,size=side*side,dim=512;
 const vision=['tinyclip-5b2301fc.onnx',68317237,'5b2301fc2f57addc5a69d15762ec9e5e7cf204a868419d32176c737cb1984932'];
 const raw=Uint8Array.from(atob(dictionary),s=>s.charCodeAt(0)),bank=new DataView(raw.buffer);

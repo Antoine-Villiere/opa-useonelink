@@ -1,10 +1,10 @@
-import {esc as e,styles,categories,clean} from './local.js?opa=b6eb87464eeba18f';
-import {thumbnail,media,asDataURL,version} from './vault.js?opa=b6eb87464eeba18f';
-import {readCode,productCode,sameCode} from './read-code.js?opa=b6eb87464eeba18f';
-import {turntable} from './turntable.js?opa=b6eb87464eeba18f';
-import {parseLabel} from './receipt-lines.js?opa=b6eb87464eeba18f';
-import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=b6eb87464eeba18f';
-import {accessText,availability,identify} from './intelligence.js?opa=b6eb87464eeba18f';
+import {esc as e,styles,categories,clean} from './local.js?opa=f2add2e9fb465047';
+import {thumbnail,media,asDataURL,version} from './vault.js?opa=f2add2e9fb465047';
+import {readCode,productCode,sameCode} from './read-code.js?opa=f2add2e9fb465047';
+import {turntable} from './turntable.js?opa=f2add2e9fb465047';
+import {parseLabel} from './receipt-lines.js?opa=f2add2e9fb465047';
+import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=f2add2e9fb465047';
+import {accessText,availability,identify} from './intelligence.js?opa=f2add2e9fb465047';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
 export async function signature(file){
@@ -121,6 +121,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
   for(const [key,shot] of closeups)assets.set(key,shot.file);
  }
  let previousValues,alternates,controller,lastStudio=false,pendingKey='',scan,view,choice='',proposal='',note='';
+ const useStudio=()=>['studio','chat'].includes(mode());
  const form=()=>document.querySelector('#editor');
  const value=()=>Object.fromEntries(new FormData(form()));
  const current=()=>find(form()?.dataset.id);
@@ -231,7 +232,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
    if(!valid())return;
    if(!code){
     progress('Recherche des indications imprimées…');
-    const {readReceipt}=await import('./receipt-reader.js?opa=b6eb87464eeba18f');
+    const {readReceipt}=await import('./receipt-reader.js?opa=f2add2e9fb465047');
     if(!valid())return;
     const result=await readReceipt(file,signal,progress,true);
     if(!valid())return;
@@ -257,13 +258,13 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
  async function process(f){
   if(mode()==='vision'){void recognise(f,false,true);return}
   setPrompt('<span>Vérification de l’accès…</span>');
-  const service=await availability();
+  const service=useStudio()?await availability():null;
   const reason=accessText(service);
   if(!f.isConnected)return;
   if(reason){
    setPrompt(`<b>Identifier sur cet appareil</b><p>Sans envoi de photo. Le premier chargement pèse 83 Mo.</p>${btn('pt-device','Analyser sur cet appareil','Analyser sur cet appareil','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);return
   }
-  setPrompt(`<b>Identifier avec ${service.personal?'ChatGPT':'OpenAI'}</b><p>Seule la photo source sera transmise. Vérifie ensuite les champs proposés.</p>${btn('pt-read','Analyser la photo','Analyser la photo','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
+  setPrompt(`<b>Identifier la pièce</b><p>Seule la photo d’origine est envoyée au studio en ligne. Vérifie les champs proposés.</p>${btn('pt-read','Analyser la photo','Analyser la photo','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`);
  }
  function proposals(f,info,device,refresh=false){
    const prior=new Map(refresh?[...f.querySelectorAll('[data-proposed]')].map(x=>[x.value,x.checked]):[]);
@@ -286,7 +287,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
    setPrompt(rows?`<b>${title}</b>${rows}${options}${btn('pt-apply','Remplir les champs cochés','Appliquer ma sélection','primary')}${btn('pt-skip','Annuler','Annuler','quiet')}`:'Les champs identifiés sont déjà renseignés.');
  }
  async function recognise(f,automatic=false,device=false){
-  if(controller)return;
+  if(controller||!device&&!useStudio())return;
   const job=controller=new AbortController(),photo=reference();
   const valid=()=>f.isConnected&&controller===job&&photo===reference()&&!job.signal.aborted;
   setPrompt('<div class="adv-thinking">'+(device?'Lecture sur cet appareil…':'Je regarde la coupe, les couleurs et les étiquettes…')+'</div>'+btn('pt-stop','Arrêter l’analyse','Arrêter','link'));
@@ -394,7 +395,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
     const original=typeof ref==='string'&&!ref.startsWith('data:')?await asDataURL(await thumbnail(await media(ref),1536)):first||image;
     if(!f.isConnected)return;
     const details=value();
-    return retouch.open({image,original,reference:ref,piece:{...details,seasons:new FormData(f).getAll('season')},apply:(data,studio)=>{
+    return retouch.open({image,original,reference:ref,allowOnline:useStudio(),piece:{...details,seasons:new FormData(f).getAll('season')},apply:(data,studio)=>{
      if(f.isConnected){lastStudio=!!studio||lastStudio;choice='';endReview();show(data);setPrompt(studio?'Photo recréée. Vérifie la fidélité avant d’enregistrer.':'Aperçu prêt. Enregistre pour garder ce résultat.')}
     }});
    }

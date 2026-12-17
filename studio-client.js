@@ -1,6 +1,6 @@
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=b6eb87464eeba18f';
-import {account,edge} from './account.js?opa=b6eb87464eeba18f';
-import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=b6eb87464eeba18f';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=f2add2e9fb465047';
+import {account,edge} from './account.js?opa=f2add2e9fb465047';
+import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=f2add2e9fb465047';
 
 const memo=new Map(),syncing=new Map();
 export async function photoTransfer(status,signal){
@@ -33,7 +33,7 @@ const messages={
  expired:'La demande a expiré. Tu peux la relancer ici.',
  offline:'Le studio privé est hors ligne. Tu peux continuer sur cet appareil.',
  incomplete:'Le résultat est incomplet. Précise ta demande.',
- quota:'La limite du compte ChatGPT est atteinte. Le mode local reste disponible.',
+ quota:'La limite du studio est atteinte. Le mode local reste disponible.',
  busy:'Une autre demande est en cours. Réessaie à la fin de sa préparation.',
  cancelled:'Demande annulée.',unavailable:'Le studio n’a pas pu terminer. Ta fiche est intacte.',
  size:'Le résultat est trop lourd.',received:'Le résultat a déjà été reçu sur cet appareil.',
@@ -79,7 +79,7 @@ export async function studioTurn(status,task,body,signal){
    await pendingStudio(g,hash,entry).catch(()=>memo.set(g+hash,entry));
    check();
    let queued;
-   try{queued=await call('send',{task,job:id,target:status.box,from:pair.publicKey,packet})}
+   try{queued=await call('send',{task,job:id,target:status.box,from:pair.publicKey,packet,...(task==='catalogue'&&body.scan===true?{scan:''}:{})})}
    catch(err){
     check();
     if(err.code||err.permanent){await discard();throw Object.hasOwn(messages,err.code)?problem(err.code):err}

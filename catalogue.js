@@ -1,5 +1,5 @@
-import {icon} from './icons.js?opa=b6eb87464eeba18f';
-import {turntable} from './turntable.js?opa=b6eb87464eeba18f';
+import {icon} from './icons.js?opa=f2add2e9fb465047';
+import {turntable} from './turntable.js?opa=f2add2e9fb465047';
 
 export function inspectGarment(host,front,back,after=true){
  const root=document.createElement('dialog');
@@ -27,12 +27,12 @@ export function inspectGarment(host,front,back,after=true){
  });
  document.body.append(root);root.showModal();watcher.observe(document.body,{childList:true,subtree:true});view(after);
 }
-import {categories,esc} from './local.js?opa=b6eb87464eeba18f';
-import {checkedImage,media,digest,thumbnail,asDataURL,version,fromDataURL} from './vault.js?opa=b6eb87464eeba18f';
-import {accessText,availability,regenerate,identify} from './intelligence.js?opa=b6eb87464eeba18f';
-import {copyIndex} from './photos.js?opa=b6eb87464eeba18f';
-import {recognitionInstalled,startVision} from './vision.js?opa=b6eb87464eeba18f';
-import {signature,knownPrints,similar} from './piece-tools.js?opa=b6eb87464eeba18f';
+import {categories,esc} from './local.js?opa=f2add2e9fb465047';
+import {checkedImage,media,digest,thumbnail,asDataURL,version,fromDataURL} from './vault.js?opa=f2add2e9fb465047';
+import {accessText,availability,regenerate,identify,scanPhoto} from './intelligence.js?opa=f2add2e9fb465047';
+import {copyIndex} from './photos.js?opa=f2add2e9fb465047';
+import {recognitionInstalled,startVision} from './vision.js?opa=f2add2e9fb465047';
+import {signature,knownPrints,similar} from './piece-tools.js?opa=f2add2e9fb465047';
 
 // Use the native full-resolution capture on iOS. On browsers that can
 // silently ignore capture=environment, offer an explicit local viewfinder.
@@ -189,7 +189,7 @@ export function catalogue({btn,items,trash,accept,awake}){
   }
   const choose=after=>{
    image.src=after?generated:preview;
-   image.alt=after?'Photo créée par OpenAI':'Photo d’origine';
+   image.alt=after?'Photo recréée en studio':'Photo d’origine';
    for(const id of ['before','after'])one('[data-a=cat-'+id+']').setAttribute('aria-pressed',String(after===(id==='after')));
    one('[data-a=cat-use]').disabled=!after;
   };
@@ -209,13 +209,12 @@ export function catalogue({btn,items,trash,accept,awake}){
     note.innerHTML=`<strong>Ressemble à « ${esc(matched.name)} »</strong>${button('distinct','C’est une autre pièce','link')}`;
    }
    const canRead=provider&&!accessText(provider)&&!item&&!identified;
-   const label=provider?.personal?'ChatGPT':'OpenAI';
    one('.catCorrection').hidden=!!restricted||!api;
    if(extra)extra.closest('label').hidden=!!restricted||!api;
-   const direct=api?button('generate',autoRead()?'Identifier et recréer avec ChatGPT':'Générer avec '+label,'primary','spark'):'';
-   const read=canRead?button('identify',autoRead()?'Identifier seulement':'Identifier avec '+label,api?'secondary':'primary','photo'):'';
+   const direct=api?button('generate',autoRead()?'Identifier et recréer':'Recréer la photo','primary','spark'):'';
+   const read=canRead?button('identify',autoRead()?'Identifier seulement':'Identifier la pièce',api?'secondary':'primary','photo'):'';
    const hint=api===null?'Vérification des accès…':api||canRead?
-     'Seule cette pièce sera envoyée à OpenAI. Tu valides le résultat.':
+     'La photo et les détails de cette pièce sont envoyés au studio en ligne. Tu valides le résultat.':
      !navigator.onLine?'Hors ligne. Tu peux garder l’original et le reprendre plus tard.':
      accessText(provider,'image');
    const retry=provider?.personal&&!api&&!canRead&&navigator.onLine?button('retry','Vérifier à nouveau','link','repeat'):'';
@@ -283,6 +282,23 @@ export function catalogue({btn,items,trash,accept,awake}){
    if(key==='reset'){generated='';show();return}
    guess?.abort();
    const combine=key==='generate'&&!generated&&autoRead();
+   if(combine&&provider?.background){
+    producing('Identification et création de la photo…');
+    try{
+     const {picture,details:data}=await awake.during(()=>scanPhoto(source,direction.value.trim(),abort.signal));
+     if(!alive())return;
+     if(await digest(picture)===await digest(source))throw Error('Le service a renvoyé la photo d’origine. Essaie une vue différente.');
+     const image=await asDataURL(picture);
+     if(!alive())return;
+     if(data?.isPiece&&data.name&&Object.hasOwn(categories,data.category)){
+      if(!name.dataset.typed)name.value=String(data.name).slice(0,90);
+      if(!kind.dataset.typed)kind.value=data.category;
+      meta=data;identified=true;
+     }
+     generated=image;show();
+    }finally{if(alive()){busy();if(!generated)show()}}
+    return;
+   }
    if((combine||key==='identify')&&provider&&!item&&!identified&&!accessText(provider)){
     busy('Lecture de la coupe et des détails…');
     try{
@@ -298,7 +314,7 @@ export function catalogue({btn,items,trash,accept,awake}){
    const info=details();
    if(key==='generate'&&api&&!generated){
     const closeup=extra?.checked?{id:item.id,main:base,hash:detail}:null;
-    producing('Création en studio avec '+(provider?.personal?'ChatGPT':'OpenAI')+'…');
+    producing('Création de la photo en studio…');
     try{
      const result=await awake.during(()=>regenerate(source,info,direction.value.trim(),abort.signal,closeup));
      if(!alive())return;

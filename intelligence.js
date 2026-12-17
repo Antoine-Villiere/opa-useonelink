@@ -1,8 +1,8 @@
-import {account,edge} from './account.js?opa=b6eb87464eeba18f';
-import {studioTurn} from './studio-client.js?opa=b6eb87464eeba18f';
-import {uid,clean,day} from './local.js?opa=b6eb87464eeba18f';
-import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=b6eb87464eeba18f';
-import {suggest,outfitSlot} from './stylist.js?opa=b6eb87464eeba18f';
+import {account,edge} from './account.js?opa=f2add2e9fb465047';
+import {studioTurn} from './studio-client.js?opa=f2add2e9fb465047';
+import {uid,clean,day} from './local.js?opa=f2add2e9fb465047';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=f2add2e9fb465047';
+import {suggest,outfitSlot} from './stylist.js?opa=f2add2e9fb465047';
 let status,owner='',time=0,request;
 export const capabilities=()=>account.id===owner&&account.id?status:null;
 export async function availability(force=false){
@@ -24,14 +24,14 @@ export async function availability(force=false){
 }
 export function accessText(info,kind='text'){
  if(!navigator.onLine)return 'Le studio en ligne nécessite une connexion.';
- if(!account.id)return 'Connecte ton compte OPA! pour vérifier l’accès à OpenAI.';
+ if(!account.id)return 'Connecte ton compte OPA! pour vérifier l’accès au studio.';
  if(!info)return 'Impossible de vérifier le service.';
  if(info.personal){
-  if(info.condition==='quota')return 'La limite de ton compte ChatGPT est atteinte. Tu peux rester en local.';
+  if(info.condition==='quota')return 'La limite du studio est atteinte. Tu peux rester en local.';
   if(!info.ready||!info.box)return 'Ton studio privé est hors ligne. Tes pièces restent disponibles.';
  }
- if(!info.configured)return 'L’accès OpenAI n’est pas activé sur cette version d’OPA!.';
- if(!info.ready)return 'L’accès OpenAI n’est pas activé pour ce compte.';
+ if(!info.configured)return 'Le studio en ligne n’est pas activé sur cette version d’OPA!.';
+ if(!info.ready)return 'Le studio en ligne n’est pas activé pour ce compte.';
  if(!(kind==='text'?info.canText:info.canImage))return kind==='text'?'Conseils en ligne non activés.':'Génération d’images non activée.';
  if(!info[kind])return 'Limite atteinte. Réessaie plus tard.';
  return '';
@@ -55,7 +55,8 @@ export async function runAI(task,body,signal){
   if(kind==='image'){
    const img=reply.result.image;
    if(typeof img!=='string'||!img.startsWith('iVBORw0KGgo')||img.length>24000000)throw Error('Image non reçue.');
-   return checkedImage(fromDataURL('data:image/png;base64,'+img),true);
+   const picture=await checkedImage(fromDataURL('data:image/png;base64,'+img),true);
+   return task==='catalogue'&&body.scan===true?{picture,details:reply.result.info}:picture;
   }
   return reply.result;
  }catch(err){
@@ -88,7 +89,7 @@ export function summary(i,index=0,uses=0,notes=false){
   fit:line([i.fit,i.features].filter(Boolean).join(' · '),80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
   uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
 }
-import {counts,requestContext} from './wardrobe-talk.js?opa=b6eb87464eeba18f';
+import {counts,requestContext} from './wardrobe-talk.js?opa=f2add2e9fb465047';
 export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
  const {uses}=counts(state);
  const candidates=[],candidateNeeds=new Map(),describe=String(prompt).trim();
@@ -130,6 +131,10 @@ export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
 export async function identify(source,correction='',signal){
  const photos=[await sourceImage(source)];
  return runAI('identify',{photos,prompt:correction},signal);
+}
+export async function scanPhoto(source,prompt='',signal){
+ const photos=[await sourceImage(source,1800)];
+ return runAI('catalogue',{photos,prompt:line(prompt,380),scan:true},signal);
 }
 export async function regenerate(source,piece,correction='',signal,detail=null){
  const photos=[await sourceImage(source,1800)];

@@ -1,8 +1,8 @@
 // WebMCP is optional. The browser can discover help, but receives no wardrobe
 // data before a local, time-limited opt-in. No provider credential lives here.
-import {day,shift,clean} from './local.js?opa=b6eb87464eeba18f';
-import {analyse,recordDate,composeLook} from './wardrobe-talk.js?opa=b6eb87464eeba18f';
-import {outfitSlot,outfitTip} from './stylist.js?opa=b6eb87464eeba18f';
+import {day,shift,clean} from './local.js?opa=f2add2e9fb465047';
+import {analyse,recordDate,composeLook} from './wardrobe-talk.js?opa=f2add2e9fb465047';
+import {outfitSlot,outfitTip} from './stylist.js?opa=f2add2e9fb465047';
 
 const lifetime=20*60*1000;
 const object=(properties={},required=[])=>({type:'object',properties,required,additionalProperties:false});
@@ -55,7 +55,7 @@ export function siteTools({get,identity,context,review,fit,available,free,notify
   try{
    await register(h,'opa_aide','Indique comment activer le styliste du dressing OPA! dans cet onglet. Aucune donnée personnelle.',object(),
     async()=>usable(grant)?'Utilise la recherche, les suggestions ou le bilan. Toute tenue est à valider dans OPA!.':
-     'La personne doit ouvrir Moi, puis Mon styliste et autoriser elle-même l’assistant du navigateur. Ne clique jamais à sa place.',true,false);
+     'La personne doit ouvrir Moi, puis Mon IA et autoriser elle-même l’assistant du navigateur. Ne clique jamais à sa place.',true,false);
    ready=!h.signal.aborted;refresh();
   }catch{h.abort();help=null;ready=false}
  }
@@ -129,7 +129,7 @@ export function siteTools({get,identity,context,review,fit,available,free,notify
   return Promise.all(tasks);
  }
  async function allow(event){
-  if(pending||grant||!ready||!event.isTrusted||!event.target.closest('#adv-form [data-a="site-start"]')||
+  if(pending||grant||!ready||!event.isTrusted||!event.target.closest('[data-site-tools] [data-a="site-start"]')||
      navigator.userActivation?.isActive===false||document.visibilityState!=='visible'||!available())return;
   pending=true;
   const g=grant={stop:new AbortController(),refs:new Map(),inverse:new Map(),owner:identity(),enabled:false,deadline:performance.now()+lifetime,ends:Date.now()+lifetime};

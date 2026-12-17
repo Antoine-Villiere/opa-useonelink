@@ -1,0 +1,92 @@
+html:has(#scan-panel[open]){overflow:hidden;overscroll-behavior:none}
+#scan-panel{
+ max-height:min(94dvh,calc(100dvh - env(safe-area-inset-top)));
+ padding-bottom:calc(20px + env(safe-area-inset-bottom));
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;
+ scroll-padding:76px 0 12px;touch-action:pan-y pinch-zoom;
+}
+#scan-panel [hidden]{display:none!important}
+#scan-panel p{margin:0;font-size:14px;line-height:1.45}
+#scan-panel .catHead .circle{width:44px;height:44px;flex:none}
+#scan-panel .catHead .circle:focus:not(:focus-visible){outline:none}
+#scan-panel :where(.scanPick,.scanCard button,.scanCount,.scanShot button){
+ display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
+}
+.scanGuide{
+ display:grid;justify-items:center;gap:4px;text-align:center;padding:26px 10px;
+ border-radius:23px;background:var(--card);margin:0 0 14px;
+}
+.scanGuide strong{font-size:18px;letter-spacing:-.035em}
+.scanGuide div{
+ --corner:linear-gradient(var(--blue),var(--blue));
+ position:relative;width:116px;height:116px;display:grid;place-items:center;margin:0 0 14px;
+ background:var(--corner) top left,var(--corner) top right,var(--corner) bottom left,var(--corner) bottom right;
+ background-repeat:no-repeat;background-size:19px 2px;
+}
+.scanGuide div:before{
+ content:"";position:absolute;inset:0;transform:rotate(90deg);
+ background:inherit;
+}
+.scanGuide .ico{width:64%;height:64%;stroke-width:1.15}
+#scan-panel .scanCount{justify-content:space-between;min-height:28px;margin:0 0 10px;font-weight:600}
+.scanCount b{font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.scanDrafts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.scanDrafts:not(:empty){margin-bottom:14px}
+.scanDrafts:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.scanShot{position:relative;aspect-ratio:1/1.12;min-width:0;overflow:hidden;border-radius:16px;background:var(--card)}
+.scanShot:only-child{aspect-ratio:auto;height:clamp(130px,29dvh,300px);grid-column:1/-1}
+.scanShot .scanPhoto{position:absolute;inset:0}
+.scanShot button{
+ position:absolute;right:0;top:0;width:44px;height:44px;
+ color:white;background:radial-gradient(circle at center,#141417bd 49%,transparent 51%);
+}
+.scanShot button .ico{width:18px;height:18px}
+.scanPhoto{display:grid;place-items:center;font-size:11px;text-align:center;color:var(--muted);overflow:hidden;overflow-wrap:anywhere}
+.scanPhoto img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+.scanPicks,.scanActions,.scanConfirm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#scan-panel .scanPick{
+ position:relative;min-width:0;min-height:52px;cursor:pointer;font-size:14px;font-weight:600;
+ color:var(--ink);background:var(--card);border-radius:17px;margin:0;
+}
+#scan-panel .scanPick:first-child{background:var(--ink);color:var(--bg)}
+#scan-panel .scanPick:has(:disabled){opacity:.6}
+#scan-panel .scanPick:has(:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+#scan-panel .scanPick:active{transform:scale(.975)}
+#scan-panel .scanLimit{font-size:13px;text-align:center;margin:12px 0 0}
+#scan-panel #scan-consent{margin:14px 0;font-size:13px}
+#scan-panel .scanError,#scan-panel .scanProblem{color:var(--danger);font-size:13px}
+#scan-panel .scanError{margin-top:12px;padding:12px;border-radius:15px;background:var(--card)}
+.scanQueue{margin-top:22px}
+.scanQueue h3{margin:0 0 3px;font-size:18px;letter-spacing:-.035em}
+#scan-panel .scanHint:not(:empty){font-size:13px;margin-top:6px}
+.scanResults{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+.scanCard{
+ display:grid;grid-template-columns:68px minmax(0,1fr) 44px;align-items:center;
+ gap:11px;padding:12px;border-radius:21px;background:var(--card);
+}
+.scanCard .scanPhoto{position:relative;width:68px;height:76px;border-radius:13px;background:var(--bg)}
+.scanCard[data-state=running] .scanPhoto:after{
+ content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 25%,#ffffff80,transparent 75%);
+ animation:scanLight 1.9s ease-in-out infinite;
+}
+@keyframes scanLight{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+.scanInfo{display:grid;gap:3px;overflow-wrap:anywhere}
+.scanInfo strong{font-size:16px;letter-spacing:-.02em;line-height:1.2}
+.scanInfo span{font-size:13px;font-weight:550;color:var(--muted)}
+.scanCard:is([data-state=ready],[data-state=running]) .scanInfo span{color:var(--blue)}
+.scanCard[data-state=failed] .scanInfo span,.scanDanger{color:var(--danger)}
+.scanCard .scanRemove{margin-right:-4px;color:var(--muted)}
+.scanCard .scanRemove .ico{width:18px}
+.scanCard>:is(.scanProblem,.scanConfirm,.scanActions,.scanLight),.scanConfirm strong,.scanActions button:only-child{grid-column:1/-1}
+.scanCard button{font-size:14px;font-weight:600;border-radius:14px;padding:6px 4px;overflow-wrap:anywhere}
+.scanCard .ico,.scanPick .ico{width:19px;height:19px;flex-shrink:0}
+.scanConfirm strong{text-align:center;font-size:14px;padding:4px 0}
+.scanLight,.scanDanger{background:var(--bg)}
+.scanDark{background:var(--ink);color:var(--bg)}
+@media(max-width:359px){
+ #scan-panel .scanPick,#scan-panel .scanCard button{font-size:13px;gap:4px}
+ .scanPick .ico{width:17px}
+}
+@media(prefers-reduced-motion:reduce){
+ .scanCard[data-state=running] .scanPhoto:after{display:none}
+}

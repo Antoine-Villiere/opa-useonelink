@@ -1,0 +1,65 @@
+/* The complete journal switcher stays visible, even on the small iPhone. */
+.chips.wear-tabs{display:grid;grid-template-columns:auto auto auto;gap:5px;overflow:visible}
+.wear-tabs .chip{padding:0 6px;min-height:44px;font-size:clamp(13px,3.9vw,14px);white-space:normal;overflow-wrap:anywhere}
+
+.wear-dashboard,.wear-piece,.wear-empty{font-variant-numeric:tabular-nums;min-width:0}
+.wear-empty,.wear-overview,.wear-ranking,.wear-dashboard>.wear-more,.wear-piece{background:var(--card);border-radius:22px}
+.wear-empty{padding:26px 21px;text-align:center}
+.wear-empty>strong{font-size:19px;letter-spacing:-.03em}
+.wear-empty p{margin:6px auto 16px;max-width:29ch;color:var(--muted)}
+.wear-empty button{min-height:44px;background:var(--ice);color:var(--blue);white-space:normal}
+.wear-demo{display:block;font-size:13px;margin:0 0 10px 3px;color:var(--muted)}
+.wear-dashboard h2{margin:22px 3px 12px;font-size:21px;letter-spacing:-.035em}
+.wear-overview{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;padding:clamp(15px,5vw,22px);gap:0 clamp(12px,4vw,21px)}
+.wear-ring{width:clamp(76px,22vw,96px);aspect-ratio:1;border-radius:50%;padding:7px;background:conic-gradient(var(--blue) var(--used),var(--ice) 0)}
+.wear-ring strong{display:grid;height:100%;place-items:center;background:var(--card);font-size:clamp(17px,5vw,22px);letter-spacing:-.045em;border-radius:50%}
+.wear-count{display:grid;gap:3px}
+.wear-count strong{font-size:clamp(18px,5vw,22px);line-height:1.14;letter-spacing:-.04em}
+.wear-count span,.wear-recent,.wear-frequency,.wear-seasons,.wear-none{font-size:13px;color:var(--muted)}
+.wear-recent,.wear-days{grid-column:1/-1}
+.wear-recent{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding-top:20px}
+.wear-recent strong{color:var(--ink)}
+.wear-days{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin-top:8px}
+.wear-days i{height:17px;border-radius:4px;background:var(--art)}
+.wear-days i.active{background:var(--blue)}
+
+.wear-ranking,.wear-dashboard>.wear-more,.wear-piece{padding:0 15px}
+.wear-row,.wear-dashboard summary,.wear-piece summary{display:flex;align-items:center;gap:11px;min-height:52px}
+.wear-row{width:100%;padding:9px 0;text-align:left}
+.wear-row+.wear-row,.wear-ranking .wear-more,.wear-more[open]>summary{border-top:1px solid var(--line)}
+.wear-row .smallArt{width:48px;height:54px}
+.wear-row .smallArt .no-photo{background:var(--art);border-radius:12px}
+.wear-name{flex:1;min-width:0}
+.wear-name strong,.wear-number,.wear-row small{display:block}
+.wear-name strong,.wear-name small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.wear-name strong{font-weight:590;letter-spacing:-.02em}
+.wear-row small{margin-top:2px;font-size:12px;font-weight:440;color:var(--muted)}
+.wear-number{font-weight:610;font-size:14px;text-align:right;color:var(--blue);white-space:nowrap}
+.wear-dashboard>.wear-more{margin-top:12px}
+.wear-dashboard summary,.wear-piece summary{font-size:15px;list-style:none;border-radius:9px}
+.wear-dashboard summary::-webkit-details-marker,.wear-piece summary::-webkit-details-marker{display:none}
+.wear-more summary span,.wear-piece summary span{margin-left:auto;font-size:13px;color:var(--muted);text-align:right}
+.wear-more summary:after,.wear-piece summary:after{content:"";border:solid var(--muted);border-width:0 1.8px 1.8px 0;width:7px;height:7px;flex:none;margin:-4px 3px 0 0;transform:rotate(45deg)}
+.wear-more[open] summary:after,.wear-piece[open] summary:after{transform:rotate(225deg);margin-top:4px}
+.wear-more[open]>summary{border-top:0;border-bottom:1px solid var(--line)}
+.wear-more button{min-height:48px}
+.wear-row:active{color:var(--blue)}
+
+.wear-none{text-align:center}
+.wear-piece[open]{padding-bottom:12px}
+.wear-frequency,.wear-seasons{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;line-height:1.25;text-align:center}
+.wear-frequency{background:var(--ice);border-radius:14px;padding:13px 6px}
+.wear-frequency strong,.wear-seasons strong{display:block;letter-spacing:-.02em}
+.wear-frequency strong{font-size:19px;color:var(--blue);margin-bottom:2px}
+.wear-seasons{margin:1px 0 5px;font-size:clamp(11px,3.2vw,13px)}
+.wear-seasons strong{color:var(--ink);font-size:15px}
+.wear-seasons i{margin:6px 0;display:block;height:6px;border-radius:6px;background:linear-gradient(to right,var(--blue) var(--value),var(--art) 0)}
+.wear-partners>strong{display:block;padding:3px 0 0}
+.wear-partners .smallArt{width:35px;height:40px}
+.wear-partners .wear-row{font-size:14px;padding:6px 0}
+@media(prefers-reduced-motion:no-preference){
+ .wear-days i.active{animation:wear-rise .32s ease-out;transform-origin:bottom}
+ .wear-more summary:after,.wear-piece summary:after{transition:transform .2s}
+}
+@keyframes wear-rise{from{transform:scaleY(.24);opacity:.4}}
+

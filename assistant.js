@@ -1,5 +1,5 @@
-import {esc as e} from './local.js?opa=b6eb87464eeba18f';
-import {icon} from './icons.js?opa=b6eb87464eeba18f';
+import {esc as e} from './local.js?opa=f2add2e9fb465047';
+import {icon} from './icons.js?opa=f2add2e9fb465047';
 
 // A preference is never an authorization. Recheck live access when choosing
 // the provider. Only the edge function can authorize an actual request.
@@ -30,12 +30,12 @@ export function assistantFrame(inline){
  <div class="introCopy"><span class="overline">Mon IA</span><h1>Avant tes photos</h1><p>Choisis comment identifier tes vêtements.</p></div>`:''}
  <div class="aiBody" aria-live="polite"><p class="aiWaiting" role="status">Vérification des accès…</p></div><div data-chat-slot hidden></div></section>`;
 }
-export function assistantPanel({status,btn,primary,mode,inline,automatic=false,count=0,installed=false}){
+export function assistantPanel({status,btn,primary,mode,inline,automatic=false,autoFitting=false,count=0,installed=false}){
  const {code,summary,analysis,creation,text,image,personal}=status;
  const chip=(pic,name,ok,label)=>`<div class="aiLine">${icon(pic)}<span>${name}</span><small class="${ok?'yes':''}">${e(label)}</small></div>`;
  const ready=code==='ready',guest=code==='guest';
  const restore=mode==='vision'&&!installed,selected=mode==='vision'&&automatic&&installed;
- const enter=code==='checking'?'':guest?btn('account','Me connecter à OPA!','Me connecter à OPA!','link'):ready?primary('assistantUse',personal?mode==='studio'&&!inline?'Enregistrer':'Utiliser ChatGPT':'Utiliser OpenAI','check'):code!=='offline'?btn('assistantRefresh','Vérifier à nouveau',icon('repeat')+'Vérifier à nouveau','link'):'';
+ const enter=code==='checking'?'':guest?btn('account','Me connecter à OPA!','Me connecter à OPA!','link'):ready?primary('assistantUse',inline?'Continuer':personal?mode==='studio'&&!inline?'Enregistrer':'Utiliser ChatGPT':'Utiliser OpenAI','check'):code!=='offline'?btn('assistantRefresh','Vérifier à nouveau',icon('repeat')+'Vérifier à nouveau','link'):'';
 
  const local=`<div class="localChoice">
  <h2>${icon('photo')} Sur cet appareil ${selected?'<small>Activé</small>':''}</h2>
@@ -48,6 +48,7 @@ export function assistantPanel({status,btn,primary,mode,inline,automatic=false,c
  const remote=`<div class="aiOnline">${personal&&ready?`<h2 class="aiPersonal">${icon('chat')} ChatGPT <small>via Codex</small></h2>`:''}${capabilities}
  ${ready||code==='absent'||code==='limit'?`<p class="${personal?'studioInfo':'aiSummary'}">${e(summary)}</p>`:''}
  ${text?`<label class="check autoRead"><input type="checkbox" data-automatic ${mode==='studio'&&automatic?'checked':''}><span>Identifier mes nouvelles pièces<small>Lors d’un ajout automatique, seule la nouvelle photo est envoyée à OpenAI.</small></span></label>`:''}
+ ${image?`<label class="check autoRead"><input type="checkbox" data-auto-fit ${autoFitting?'checked':''}><span>Habiller mon avatar<small>Après 8 s sur une tenue complète, envoie ma silhouette, mon portrait et les pièces sélectionnées au studio pour un essayage. Chaque nouvelle tenue utilise un rendu.</small></span></label>`:''}
  ${enter}</div>`;
  const remoteFirst=personal||ready&&mode!=='vision';
  return `${remoteFirst?remote+`<details class="visionOption"><summary>Identifier sur cet appareil</summary>${local}</details>`:local}
@@ -56,6 +57,6 @@ export function assistantPanel({status,btn,primary,mode,inline,automatic=false,c
  ${inline||mode!=='local'&&mode!=='chat'?btn('assistantLocal',inline?'Continuer manuellement':'Saisie manuelle',inline?'Continuer manuellement':'Saisie manuelle','link'):''}
  ${!guest?btn('account','Mon compte OPA!','Mon compte OPA!','link'):''}</div>
  ${ready&&image?`<details class="aiHelp"><summary>Comment recréer une photo ?</summary>
- <p>Dans le dressing, scanne ta pièce. Ajoute un détail si besoin, lance la création puis compare avec l’original avant d’enregistrer.</p></details>`:personal?'':`<details class="aiHelp"><summary>À propos du studio</summary><p>${e(summary)}</p></details>`}`;
+ <p>Dans Dressing, utilise Scanner des pièces pour traiter jusqu’à six photos. Sur une fiche, indique les détails à corriger puis compare avec l’original avant d’enregistrer.</p></details>`:personal?'':`<details class="aiHelp"><summary>À propos du studio</summary><p>${e(summary)}</p></details>`}`;
 
 }

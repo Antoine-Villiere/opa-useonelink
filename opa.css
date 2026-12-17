@@ -10,3 +10,29 @@ nav{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;
 dialog{inset:auto 0 0;width:100%;max-width:540px;max-height:92dvh;color:inherit;background:var(--bg);border:0;padding:0 var(--pad) calc(22px + env(safe-area-inset-bottom));margin:0 auto;border-radius:29px 29px 0 0;overscroll-behavior:contain}dialog::backdrop{background:var(--dim);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}dialog[open]{animation:rise .27s cubic-bezier(.17,.66,.23,1)}.grip{margin:10px auto;background:var(--line);width:42px;height:5px;border-radius:10px}.sheetHead{padding:4px 0 12px;position:sticky;top:0;z-index:2;background:var(--bg)}.sheetHead h2{overflow-wrap:anywhere}.sheetBody,.sheetBody form,.sheetBody details[open]{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}dialog p{color:var(--muted);font-size:15px;overflow-wrap:anywhere}.sheetBody small,.sheetBody .fine{margin:0}.sheetBody .row+.row{margin-top:-6px}.iconLine img{border-radius:16px}.iconLine{gap:16px}ol{margin:3px 0;padding-left:20px}li{margin:10px 0;padding-left:5px}li::marker{font-weight:700;color:var(--blue)}label,summary{display:block;font-size:14px;font-weight:560}input:not([type=checkbox]),select,textarea{font-size:16px;font-weight:400;border-radius:14px;background:var(--card);width:100%;min-height:47px;padding:11px 12px;margin:4px 0 0;color:var(--ink)}.pair>*{flex:1;min-width:0}.check{min-height:40px;display:inline-flex;vertical-align:middle;font-weight:500;margin-right:12px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}fieldset{margin:0;padding:6px 0 0;border:0;min-width:0}textarea{resize:vertical}summary{padding:9px 0;display:list-item}dialog .thumb{background:var(--card)}.smallArt,.pieceIntro>div:first-child{width:54px;height:54px;position:relative;flex:none}.pieceIntro>div:first-child{width:37%;height:148px}.pieceIntro>div:nth-child(2){min-width:0;overflow-wrap:anywhere}.pieceIntro{padding:10px 0;gap:18px}.link,.danger{min-height:44px;font-size:14px;font-weight:550}.danger,.msg{color:var(--danger)}.msg:not(:empty){margin:12px 0;padding:12px;background:var(--card);border-radius:12px}.take{text-align:center;display:grid;justify-items:center;gap:5px;color:var(--blue);font-weight:500;background:var(--card);border-radius:18px;padding:13px}.take>div{width:100%;height:97px}.take .ico{width:42px;height:42px}.visually{position:absolute!important;width:1px!important;height:1px!important;opacity:.01;min-height:0!important;clip-path:inset(50%);padding:0!important;overflow:hidden}#notice{display:none;position:fixed;z-index:4;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:13px 18px;color:var(--bg);background:var(--ink);width:max-content;max-width:90%;border-radius:20px;font-size:14px;box-shadow:var(--shadow)}#notice.show{display:flex;gap:16px;align-items:center}#notice .text{font-weight:700;text-decoration:underline}
 @keyframes unfold{from{opacity:0;transform:translateY(12px) rotate(2deg) scale(.96)}}@keyframes turn{50%{transform:scale(.89);opacity:.4;filter:blur(7px)}}@keyframes glide{0%{transform:translateX(-90%)}100%{transform:translateX(100%)}}@keyframes pulse{to{opacity:.45}}@keyframes late{0%,90%{opacity:0}}@keyframes arrive{from{transform:translateY(4px);opacity:.65}}@keyframes rise{from{transform:translateY(45px);opacity:.6}}
 @media(max-height:740px){header{height:60px}.datebar{margin:0 0 10px}.board{height:clamp(248px,calc(100svh - 373px - env(safe-area-inset-bottom)),360px)}.decide{margin:10px 0 5px}.primary,.another{min-height:49px}.navItem{min-height:49px}}@media(min-width:740px){.shell{padding-top:18px}.board{max-height:495px}dialog{margin:auto;border-radius:26px;max-height:85dvh;padding-bottom:26px}nav{bottom:10px}.gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Tenue et journal : une seule surface de défilement, du titre aux actions. */
+html:has(#sheet[open] > .sheetBody > :is([data-a="more"], #optionsGrid, #jr-form, #jr-grid)){
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+#sheet:has(> .sheetBody > :is([data-a="more"], #optionsGrid, #jr-form, #jr-grid)){
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:none;
+  touch-action:pan-y pinch-zoom;
+}
+#sheet:has(#optionsGrid) .chips{
+  overflow:visible;
+  padding:0;
+  gap:5px;
+}
+#sheet:has(#optionsGrid) .chips .chip{
+  flex:1 1 auto;
+  min-height:44px;
+  padding:6px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+  font-size:13px;
+}

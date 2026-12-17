@@ -1,14 +1,14 @@
-import {edge,account} from './account.js?opa=b6eb87464eeba18f';
-import {version,digest,digestPattern,savedItem,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=b6eb87464eeba18f';
-import {readDraft} from './chat-packet.js?opa=b6eb87464eeba18f';
-import {esc as e,clean,day,shift,categories} from './local.js?opa=b6eb87464eeba18f';
-import {icon} from './icons.js?opa=b6eb87464eeba18f';
-import {inspectGarment} from './catalogue.js?opa=b6eb87464eeba18f';
-import {assessLook} from './stylist.js?opa=b6eb87464eeba18f';
-import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=b6eb87464eeba18f';
-import {copyIndex} from './photos.js?opa=b6eb87464eeba18f';
-import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=b6eb87464eeba18f';
-import {catalogMatches,validRows} from './chat-catalog.js?opa=b6eb87464eeba18f';
+import {edge,account} from './account.js?opa=f2add2e9fb465047';
+import {version,digest,digestPattern,savedItem,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=f2add2e9fb465047';
+import {readDraft} from './chat-packet.js?opa=f2add2e9fb465047';
+import {esc as e,clean,day,shift,categories} from './local.js?opa=f2add2e9fb465047';
+import {icon} from './icons.js?opa=f2add2e9fb465047';
+import {inspectGarment} from './catalogue.js?opa=f2add2e9fb465047';
+import {assessLook} from './stylist.js?opa=f2add2e9fb465047';
+import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=f2add2e9fb465047';
+import {copyIndex} from './photos.js?opa=f2add2e9fb465047';
+import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=f2add2e9fb465047';
+import {catalogMatches,validRows} from './chat-catalog.js?opa=f2add2e9fb465047';
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
 const approved=x=>typeof x==='string'&&/^https:\/\/opa-mon-styliste\.[a-z0-9-]+\.chatgpt\.site$/.test(x);

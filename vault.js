@@ -162,7 +162,7 @@ function offscreenPreview(source){
   const id=++previewID;
   try{
    if(!decoder){
-    const instance=new Worker(new URL('./preview-worker.js?opa=b6eb87464eeba18f',import.meta.url),{type:'module',name:'opa-photos'});
+    const instance=new Worker(new URL('./preview-worker.js?opa=f2add2e9fb465047',import.meta.url),{type:'module',name:'opa-photos'});
     decoder=instance;
     const stop=()=>{if(decoder===instance)stopDecoder()};
     instance.onerror=e=>{e.preventDefault();stop()};
@@ -548,3 +548,38 @@ export async function pendingStudio(g,key,entry){
  if(g!==generation||!db)throw error();
 }
 
+
+// Pending scans are per-installation drafts, outside the exported wardrobe.
+// Keep originals as bytes (iOS can revoke file-backed blobs after capture).
+// Compare revisions in the same transaction as a state change: two open
+// windows must never assign different response keys to the same job.
+export async function scanDrafts(g,changes){
+ if(!db||g!==generation)throw error();
+ const store='meta',name='scan-v1:';
+ if(!changes){
+  const data=await request(db.transaction(store).objectStore(store).getAll(IDBKeyRange.bound(name,'scan-v1;')));
+  if(g!==generation)throw error();
+  return data.map(r=>({...r,source:recoverBlob(r.source),image:recoverBlob(r.image)}));
+ }
+ const pack=async b=>b&&{bytes:await b.arrayBuffer(),type:b.type};
+ const rows=[];
+ for(const {before,after} of changes)rows.push({before,after:after&&{...after,source:await pack(after.source),image:await pack(after.image)}});
+ if(!db||g!==generation)throw error();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(store,'readwrite'),meta=tx.objectStore(store);
+  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||error());
+  const req=meta.getAllKeys(IDBKeyRange.bound(name,'scan-v1;'));
+  req.onsuccess=()=>{
+   if(req.result.length+rows.filter(c=>!c.before).length>6)return tx.abort();
+   for(const {before,after} of rows){
+    const id=name+(after||before).hash;
+    const r=meta.get(id);
+    r.onsuccess=()=>{
+     if(g!==generation||r.result?.revision!==before?.revision||r.result?.job!==before?.job)return tx.abort();
+     try{if(after)meta.put(after,id);else meta.delete(id)}catch{tx.abort()}
+    };
+   }
+  };
+ });
+ if(g!==generation)throw error();
+}

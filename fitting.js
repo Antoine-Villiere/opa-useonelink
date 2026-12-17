@@ -1,19 +1,20 @@
-import {esc as e,day,uid,same} from './local.js?opa=b6eb87464eeba18f';
-import {icon} from './icons.js?opa=b6eb87464eeba18f';
-import {media,checkedImage,digest,retainStorage,thumbnail} from './vault.js?opa=b6eb87464eeba18f';
-import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=b6eb87464eeba18f';
-import {outfitSlot} from './stylist.js?opa=b6eb87464eeba18f';
-import {recoverPortrait} from './studio-client.js?opa=b6eb87464eeba18f';
-import {switchAvatar,chosenFace,bodySource,withPortrait,reapplyFace,anchoredPrompt,fittingAnchors} from './silhouettes.js?opa=b6eb87464eeba18f';
-import {turntable} from './turntable.js?opa=b6eb87464eeba18f';
-import {installAlignment} from './align.js?opa=b6eb87464eeba18f';
+import {esc as e,day,uid,same} from './local.js?opa=f2add2e9fb465047';
+import {account} from './account.js?opa=f2add2e9fb465047';
+import {icon} from './icons.js?opa=f2add2e9fb465047';
+import {media,checkedImage,digest,retainStorage,thumbnail} from './vault.js?opa=f2add2e9fb465047';
+import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=f2add2e9fb465047';
+import {outfitSlot} from './stylist.js?opa=f2add2e9fb465047';
+import {recoverPortrait} from './studio-client.js?opa=f2add2e9fb465047';
+import {switchAvatar,chosenFace,bodySource,withPortrait,reapplyFace,anchoredPrompt,fittingAnchors} from './silhouettes.js?opa=f2add2e9fb465047';
+import {turntable} from './turntable.js?opa=f2add2e9fb465047';
+import {installAlignment} from './align.js?opa=f2add2e9fb465047';
 const studios={studio:'Studio',inside:'Intérieur',street:'En ville'};
 const hashImage=(hash,alt='')=>`<img data-asset="${e(hash)}" alt="${e(alt)}" decoding="async">`;
 const directions=[0,90,180,270,45,135,225,315,15,30,60,75,105,120,150,165,195,210,240,255,285,300,330,345];
 export function renderInputs(avatar,pieces){
  if(!avatar?.hash||!pieces.length||pieces.length>12||pieces.some(i=>!i?.imageHash))return null;
  const ids=pieces.map(g=>g.id);
- if(new Set(ids).size!==ids.length)return null;
+ if(ids.some(id=>typeof id!=='string'||!id)||new Set(ids).size!==ids.length)return null;
  const refs=[...new Set([avatar.hash,...(avatar.refs||[])])].slice(0,3);
  // Historical renders can use a smaller copy of the same references.
  // Require the complete ordered set and the same primary anchor.
@@ -22,10 +23,86 @@ export function renderInputs(avatar,pieces){
  return {ids,anchors:refs.length,reduced,sources:[...refs,...pieces.map(g=>g.imageHash)],items:pieces.map((p,n)=>summary(p,n))};
 }
 export function upToDate(record,params){
- if(!params||!same(record.ids,params.ids)||record.sources.length!==params.sources.length)return false;
+ if(!params||!Array.isArray(record?.ids)||!same(params.ids,record.ids)||record.sources?.length!==params.sources.length)return false;
  const sameAnchors=a=>a?.length===params.anchors&&a.every((h,n)=>record.sources[n]===h);
  if(!sameAnchors(params.sources.slice(0,params.anchors))&&!sameAnchors(params.reduced))return false;
  return params.ids.every((id,n)=>record.sources[params.anchors+record.ids.indexOf(id)]===params.sources[params.anchors+n]);
+}
+// A pose belongs to an outfit, independent of slot ordering, calendar date,
+// the current device or which image was edited last.
+const stances=[
+ 'Debout, posture droite et détendue, pieds à largeur de bassin, épaules basses.',
+ 'Debout en marche lente, pied gauche avancé, bras droit en léger balancier, image nette.',
+ 'Debout au repos, poids sur la jambe droite, genou gauche souple, pieds légèrement décalés.',
+ 'Debout, fin de pas, talon gauche légèrement levé, pied droit posé, bras relâchés.',
+ 'Debout, appui sur la jambe gauche, pied droit décalé sur le côté, épaules décontractées.',
+ 'Debout en marche naturelle, pied droit avancé, bras gauche en léger balancier, sans flou.',
+ 'Debout, léger transfert de poids vers l’avant, pieds parallèles, coudes souples.'
+];
+export function outfitPose(ids){
+ let h=2166136261;
+ const ordered=JSON.stringify(ids.slice().sort());
+ for(let n=0;n<ordered.length;n++)h=Math.imul(h^ordered.charCodeAt(n),16777619);
+ return stances[(h>>>0)%stances.length];
+}
+function signature(avatar,params){
+ if(!params)return '';
+ const {ids,sources,anchors}=params;
+ const pairs=ids.map((id,i)=>[id,sources[anchors+i]]).sort(([a],[b])=>a<b?-1:a>b?1:0);
+ return JSON.stringify([sources.slice(0,anchors),chosenFace(avatar),pairs]);
+}
+function fitRequest(avatar,params,studio='studio',angle=0,firstView='',note=''){
+ const face=chosenFace(avatar);
+ const anchors=fittingAnchors(avatar,params.sources.slice(0,params.anchors),firstView);
+ const sources=[...anchors,...params.sources.slice(params.anchors)];
+ // Rotating the camera must preserve the pose of the original series,
+ // including older renders and manually directed poses.
+ const pose=firstView?'Même posture que sur la première vue de cette tenue. Seul l’angle de prise de vue change.':outfitPose(params.ids);
+ const hint=note?pose+' '+note:pose;
+ const prompt=anchoredPrompt(hint.length<=380?hint:note,face);
+ const body={items:params.items,anchors:anchors.length,angle,studio,prompt,...(face?{faceReference:true}:{})};
+ return {pose,sources,body};
+}
+export function matchesTryOn(record,params,ids){
+ if(!record?.frames?.[0]?.hash||!Array.isArray(record.ids)||!ids.length||record.ids.length!==ids.length)return false;
+ return record.origin==='photo'?same(ids,record.ids)&&new Set(ids).size===ids.length:record.origin==='generated'&&upToDate(record,params);
+}
+// Background plans are local and ephemeral. Only the minimal request and
+// selected source images cross the service boundary, never wardrobe IDs.
+export function prepareTryOn(state,ids){
+ if(!state?.avatar?.hash||!Array.isArray(state.items)||!Array.isArray(ids)||!ids.length||ids.length>12||state.renders?.length>=5000)return null;
+ const pieces=ids.map(id=>state.items.find(p=>p.id===id));
+ const params=renderInputs(state.avatar,pieces);
+ if(!params||state.renders?.some(record=>matchesTryOn(record,params,ids)))return null;
+ const slots=new Set(params.items.map(item=>item.category));
+ if(!slots.has('shoes')||!(slots.has('dress')||slots.has('bottom')&&(slots.has('top')||slots.has('knit'))))return null;
+ return {key:signature(state.avatar,params),ids:params.ids,params,owner:account.id,...fitRequest(state.avatar,params)};
+}
+export async function renderTryOn(plan,signal){
+ const check=()=>{
+  if(signal?.aborted)throw new DOMException('Annulé','AbortError');
+  if(!plan?.owner||plan.owner!==account.id)throw Error('Compte déconnecté.');
+ };
+ check();
+ const photos=await selectedImages(plan.sources,1080,!!plan.body.faceReference);
+ check();
+ const rendered=await runAI('fit',{...plan.body,photos},signal);
+ check();
+ return rendered;
+}
+export async function attachTryOn(state,plan,blob){
+ if(!plan||plan.owner!==account.id||!(blob instanceof Blob)||!blob.size)return null;
+ const hash=await digest(blob);
+ // Re-check after every asynchronous read. A manual photo, portrait change,
+ // garment update or removal during generation always takes precedence.
+ const fresh=prepareTryOn(state,plan.ids);
+ if(!fresh||plan.owner!==account.id||fresh.key!==plan.key)return null;
+ const renders=state.renders||[];
+ if(fresh.sources.includes(hash)||renders.some(v=>v.frames.some(f=>f.hash===hash)))
+  throw Error('Cette image existe déjà. Vérifie l’essayage avant de réessayer.');
+ const record={id:uid(),ids:fresh.ids,frames:[{angle:0,hash}],sources:fresh.params.sources,origin:'generated',
+  studio:'studio',created:day(),partial:!!state.avatar.partial};
+ return {record,renders:[record,...renders],assets:new Map([[hash,blob]])};
 }
 // A layer can only open an independently saved, current render of the exact
 // same clothing minus one or more outer layers. Never reuse a near match.
@@ -48,7 +125,7 @@ export function layerOptions(state,items,root){
 }
 export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,preview}){
  let layers=[],pieces=[],room='studio',kind='avatar',chosen=null,record=null,viewer=null,controller=null,anchor=null;
- let filmed=null,portraitDraft=null,reviewNote='';
+ let filmed=null,portraitDraft=null,reviewNote='',candidateKey='';
  const projection=new WeakMap();
  // Panning one picture must not shift the other picture. Zoom is local
  // to this comparison and never a crop of the stored photograph.
@@ -60,7 +137,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
  }
  let editsStarted=false,source=[],candidate=null,prompt='',angle=0,sourcesForReview=[],page=0,urls=[],openedFromLook=false;
  const ready=()=>document.getElementById('fit');
- const selected=()=>renderInputs(get().avatar,pieces);
+ const selected=()=>renderInputs(get().avatar,pieces.map(p=>find(p.id)));
  function nextPage(){
   page++;controller?.abort();controller=null;
   viewer?.();viewer=null;
@@ -69,7 +146,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
  }
  function reset(){
   nextPage();framing.clear();filmed=null;portraitDraft=null;reviewNote='';editsStarted=false;source=[];layers=[];pieces=[];record=anchor=chosen=candidate=null;
-  prompt='';angle=0;sourcesForReview=[];kind='avatar';room='studio';openedFromLook=false;
+  prompt='';angle=0;sourcesForReview=[];kind='avatar';room='studio';openedFromLook=false;candidateKey='';
  }
  function photo(blob,alt){
   if(typeof blob==='string')return hashImage(blob,alt);
@@ -88,13 +165,6 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    for(const node of ready().querySelectorAll('[data-requires]')){
     const kind=node.dataset.requires;
     node.hidden=!!accessText(status,kind);
-   }
-   if(status?.personal){
-    for(const button of ready().querySelectorAll('button[data-a="fit-review"],button[data-a="fit-generate"]')){
-     if(!button.textContent.includes('avec OpenAI'))continue;
-     const label=button.textContent.replace('avec OpenAI','avec ChatGPT');
-     button.textContent=label;button.setAttribute('aria-label',label);
-    }
    }
    const box=ready().querySelector('[data-access]');
    if(box){box.textContent=issue;box.hidden=!issue}
@@ -207,7 +277,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    ${source.length?`<label class="check"><input type="checkbox" id="fit-body" ${get().avatar&&!get().avatar.partial&&source[0]===get().avatar.refs[0]?'checked':''}> La première photo me montre en entier</label>
     ${primary('fit-use','Choisir cette référence','check')}
     <div data-requires="image" hidden>${promptBox()}
-    <p class="fine">La génération envoie ces ${source.length} photo${source.length>1?'s':''} à OpenAI. L’avatar sera à vérifier avant de l’utiliser.</p>
+    <p class="fine">Le studio reçoit les photos sélectionnées. Tu pourras vérifier ton avatar avant de l’utiliser.</p>
     ${primary('fit-generate','Créer mon avatar','spark')}</div>${online}`:'<p class="fine">Seules les images que tu sélectionnes sont ouvertes.</p>'}`);
   if(source.length)checkOnline();
  }
@@ -275,11 +345,15 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
  function avatarPage(){source=[];editsStarted=false;avatar()}
  function matching(){
   const params=selected();
-  return (get().renders||[]).filter(v=>v.origin==='photo'?same(v.ids,pieces.map(i=>i.id)):upToDate(v,params));
+  const ids=pieces.map(i=>i.id);
+  return (get().renders||[]).filter(v=>matchesTryOn(v,params,ids));
  }
  function start(ids=[]){
-  reset();pieces=ids.map(find).filter(Boolean);
-  if(!pieces.length)return avatar();
+  reset();
+  if(!ids.length)return avatar();
+  const resolved=ids.map(find);
+  if(resolved.some(p=>!p)||new Set(ids).size!==ids.length)return notify('Vérifie les pièces de cette tenue.');
+  pieces=resolved;
   openedFromLook=true;
   const current=matching();
   if(current.length)return display(current[0]);
@@ -299,7 +373,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    ${params?`<div class="chips fit-rooms">${Object.entries(studios).map(([k,v])=>btn('fit-room',v,e(v),'chip '+(k===room?'selected':''),k)).join('')}</div>
     ${alternatives.length?row('fit-open','Revoir le rendu','shirt',studios[room],alternatives[0].id):''}
     <div data-requires="image" hidden>${promptBox()}
-    <p class="fine">OpenAI recevra ${params.anchors} photo${params.anchors>1?'s':''} de référence${chosenFace(a)?', dont ton portrait choisi,':''} et les ${params.ids.length} pièces sélectionnées. Le tombé et la taille restent estimés.</p>${primary('fit-generate','Générer l’essayage','spark')}</div>${online}`:''}
+    <p class="fine">Le studio reçoit ta silhouette${chosenFace(a)?', ton portrait':''} et les photos des pièces choisies. Le tombé et la taille restent estimés.</p>${primary('fit-generate','Générer l’essayage','spark')}</div>${online}`:''}
    ${photoInput('Ajouter ma photo de cette tenue','fit-personal')}
    ${row('fit-film-start','Filmer cette tenue à 360°','repeat','Un tour sur toi-même')}
    ${existing.length?row('fit-library','Mes essayages','closet'):''}`);
@@ -319,7 +393,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
  async function scanMovie(file){
   const now=page;
   await working('Préparation des vues',async signal=>{
-   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=b6eb87464eeba18f');
+   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=f2add2e9fb465047');
    if(now!==page)return;
    const photos=await captureTurn(file,signal,n=>{
     const status=ready()?.querySelector('.fit-working small');
@@ -427,7 +501,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    // reconstruction if all four outlines form a usable mesh. No GPU upload.
    const request=new AbortController(),node=ready().querySelector('[data-volume]');
    controller=request;
-   import('./volume.js?opa=b6eb87464eeba18f').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
+   import('./volume.js?opa=f2add2e9fb465047').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
     .then(()=>{if(!request.signal.aborted){projection.set(v,true);node.hidden=false}})
     .catch(()=>{if(!request.signal.aborted)projection.set(v,false)})
     .finally(()=>{if(controller===request)controller=null});
@@ -443,7 +517,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   const names={0:'Face',90:'Profil',180:'Dos',270:'Autre profil'};
   present('Autre angle',()=>`<div class="fit-overview">${hashImage(record.frames[0].hash)}<p>${needed.length?needed.length===1?'Dernière vue pour essayer la rotation 3D.':needed.length+' vues à ajouter pour essayer la rotation 3D.':'Ajoute une vue pour affiner la rotation.'}</p></div>
    <label>Angle<select id="fit-angle">${remaining.map(a=>`<option value="${a}">${names[a]||a+'°'}</option>`).join('')}</select></label>
-   <p class="fine">Pour créer cette vue, OpenAI recevra tes références, la première vue et les pièces de la tenue.</p>
+   <p class="fine">Le studio reçoit tes références, la première vue et les pièces de la tenue.</p>
    ${primary('fit-generate','Créer cette vue','spark')}
    ${btn('fit-open','Revenir','Revenir','quiet',record.id)}`);
  }
@@ -472,20 +546,21 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   const remove=installAlignment(ready().querySelector('.fit-together'),ready().querySelector('[data-eyes-hint]'));
   viewer=()=>{remove();for(const dispose of views)dispose()};
  }
- function reviewFace(detail='face'){
+ function inspectCandidate(detail='face'){
   const face=chosenFace(get().avatar);
-  if(!candidate||!face||!['face','full','original'].includes(detail))return;
+  const compare=face&&kind!=='photo'&&angle===0&&(kind!=='avatar'||source[1]===face);
+  if(!candidate||!['face','full','original'].includes(detail)||!compare&&detail!=='full')return;
   const draft=candidate,original=detail==='original';
   const ctrl=(key,label,content)=>`<button data-move="${key}" aria-label="${label}">${content}</button>`;
-  present('Comparer mon visage',()=>`
-   <div class="fit-layers" role="group" aria-label="Détail du rendu">
+  present(compare?'Comparer mon visage':kind==='photo'?'Ma photo':'Détail du rendu',()=>`
+   ${compare?`<div class="fit-layers" role="group" aria-label="Détail du rendu">
     ${[['original','Ma photo'],['face','Visage'],['full','En pied']].map(([key,t])=>`<button data-a="fit-inspect" data-id="${key}" aria-pressed="${key===detail}">${t}</button>`).join('')}
-   </div>
+   </div>`:''}
    <div class="fit-view">
     <div class="fit-stage" data-stage tabindex="0" aria-label="${original?'Mon portrait de référence':'Rendu à vérifier'}. Pince pour agrandir ou glisse pour déplacer."></div>
     <div class="fit-controls">${ctrl('zoomOut','Dézoomer','−')}${ctrl('reset','Recentrer','100 %')}${ctrl('zoomIn','Zoomer','+')}</div>
    </div>
-   ${btn('fit-pair-draft','Comparer côte à côte','Comparer côte à côte','quiet')}
+   ${compare?btn('fit-pair-draft','Comparer côte à côte','Comparer côte à côte','quiet'):''}
    ${btn('fit-resume','Retour au rendu','Retour au rendu','quiet')}`,'fit-full');
   viewer=turntable(ready(),[{angle:0,hash:original?face:'candidate'}],{head:detail==='face',read:()=>original?media(face):draft,frame:detail==='full'?null:viewport(original?face:'candidate',detail)});
   ready().querySelector('[data-a="fit-inspect"][aria-pressed="true"]')?.focus({preventScroll:true});
@@ -495,14 +570,14 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   const face=chosenFace(get().avatar);
   const isAvatar=kind==='avatar',local=kind==='photo';
   present(local?'Ma photo':'Vérifier le rendu',()=>`
-   <div class="fit-compare">${local?'':photo(sourcesForReview[0],'Référence')}${photo(candidate,'Nouveau rendu')}</div>
+   <div class="fit-compare">${local?'':photo(sourcesForReview[0],'Référence')}${btn('fit-inspect',local?'Agrandir ma photo':'Agrandir le rendu',photo(candidate,local?'Ma photo':'Nouveau rendu')+icon('expand'),'fit-expand','full')}</div>
    ${!local&&candidate&&face&&angle===0&&(!isAvatar||source[1]===face)?btn('fit-inspect','Comparer mon visage','Comparer mon visage','quiet','face'):''}
    ${local?'<p>Cette photo restera associée à la tenue sur ton appareil.</p>':
     `<p class="fine">Compare la silhouette, les détails et les couleurs. Garde le résultat seulement s’il te convient.</p>
      ${note?`<p class="fit-note">${e(note)}</p>`:''}
-     <div data-requires="text" hidden>${btn('fit-review','Comparer avec OpenAI','Comparer avec OpenAI','quiet')}<small>${face&&sourcesForReview[1]===face?'Envoie ton portrait, ta photo en pied, le rendu et, si présente, la première pièce à OpenAI.':'Envoie ces images et jusqu’à deux autres références à OpenAI.'}</small></div>`}
+     <div data-requires="text" hidden>${btn('fit-review','Vérifier les détails','Vérifier les détails','quiet')}<small>${face&&sourcesForReview[1]===face?'Le studio compare ton portrait et ta photo en pied au rendu.':'Le studio compare le rendu avec tes références.'}</small></div>`}
    ${primary('fit-keep',local?'Garder ma photo':isAvatar?'Utiliser cet avatar':'Garder cette vue','check')}
-   ${local?'':`<div data-requires="image" hidden>${promptBox()}${btn('fit-generate','Corriger avec les mêmes références','Corriger avec OpenAI','quiet')}</div>`}
+   ${local?'':`<div data-requires="image" hidden>${promptBox()}${btn('fit-generate','Corriger avec les mêmes références','Corriger le rendu','quiet')}</div>`}
    ${btn(isAvatar?'fit-references':'fit-try','Revenir sans garder','Revenir sans garder','link')}`);
   if(!local)checkOnline();
  }
@@ -515,7 +590,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(part)angle=Number(part.value);
   if(!record)angle=0;
   prompt=ready().querySelector('#fit-prompt')?.value.trim()||'';
-  const current=page;
+  const current=page,owner=account.id,key=signature(get().avatar,props);
   let body,sources;
   if(isAvatar){
    sources=source;sourcesForReview=source;
@@ -523,15 +598,16 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    body={prompt:anchoredPrompt(prompt,face),...(face?{faceReference:true}:{})};
   }else{
    const avatar=get().avatar,face=chosenFace(avatar);
-   const anchors=fittingAnchors(avatar,props.sources.slice(0,props.anchors),record?.frames[0]?.hash);
-   sources=[...anchors,...props.sources.slice(props.anchors)];
-   sourcesForReview=[anchors[0],...(face?[face]:[]),...pieces.filter(p=>['top','bottom','outer','dress'].includes(p.category)).map(i=>i.imageHash)].slice(0,3);
-   body={items:props.items,anchors:anchors.length,angle,studio:room,prompt:anchoredPrompt(prompt,face),...(face?{faceReference:true}:{})};
+   ({sources,body}=fitRequest(avatar,props,room,angle,record?.frames[0]?.hash,prompt));
+   sourcesForReview=[sources[0],...(face?[face]:[]),...props.sources.slice(props.anchors)].slice(0,3);
   }
   await working(isAvatar?'Création de ta silhouette':'Essayage en cours',async signal=>{
    body.photos=await selectedImages(sources,isAvatar?1480:1080,!!body.faceReference);
+   if(current!==page||owner!==account.id)return;
    const rendered=await runAI(kind,body,signal);
    if(current!==page)return;
+   if(!isAvatar&&key!==signature(get().avatar,selected()))throw Error('La sélection a changé. Reprends ton essayage.');
+   candidateKey=key;
    framing.delete('candidate:face');candidate=rendered;review();
   });
  }
@@ -554,6 +630,8 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(!local&&(!params||record&&!upToDate(record,params)))throw Error('La sélection a changé. Reprends ton essayage.');
   const hash=await digest(candidate),f={angle,hash};
   if(page!==current)return;
+  if(!local&&candidateKey!==signature(get().avatar,selected()))throw Error('La sélection a changé. Reprends ton essayage.');
+  if(!local&&params.sources.includes(hash))throw Error('Le rendu est identique à une référence.');
   const renders=get().renders||[];
   const matches=renders.filter(r=>same(r.ids,pieces.map(g=>g.id))&&r.frames.some(f=>f.hash===hash));
   // Identical bytes must never reactivate a view from a rejected face or
@@ -639,7 +717,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    case 'fit-keep':return keep();
    case 'fit-inspect':
     prompt=ready().querySelector('#fit-prompt')?.value??prompt;
-    return reviewFace(id);
+    return inspectCandidate(id);
    case 'fit-resume':return review(reviewNote);
    case 'fit-review':{
     if(!candidate||!sourcesForReview.length)return;
@@ -667,7 +745,8 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   editsStarted=true;candidate=file;
   const face=chosenFace(avatar);
   sourcesForReview=[...(face?[bodySource(avatar),face]:[avatar.hash]),...pieces.map(i=>i.imageHash)].slice(0,3);
-  review('Proposition de ChatGPT. Les volumes et le tombé restent estimés.');
+  candidateKey=signature(avatar,renderInputs(avatar,pieces));
+  review('Les volumes et le tombé restent estimés.');
  }
  return {start,action,change,reset,fromChat,selection:()=>pieces.map(i=>i.id)};
 }

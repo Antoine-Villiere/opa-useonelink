@@ -1,6 +1,6 @@
 // Détourage local indépendant de la régénération demandée explicitement.
 // Les poids U²-Net-P et ONNX Runtime Web sont chargés au premier détourage.
-import {icon} from './icons.js?opa=b6eb87464eeba18f';
+import {icon} from './icons.js?opa=f2add2e9fb465047';
 const SIDE=320, N=SIDE*SIDE, clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 async function binary(file,length){
   const response=await fetch(new URL('./retouch/'+file,import.meta.url),{
@@ -105,7 +105,7 @@ if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
 }
 
 const mark=(id,label,content,extra='')=>`<button type="button" data-rt="${id}" aria-label="${label}" ${extra}>${content}</button>`;
-import {asDataURL} from './vault.js?opa=b6eb87464eeba18f';
+import {asDataURL} from './vault.js?opa=f2add2e9fb465047';
 const rotateIcon=`<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 14-5l2 2m0-5v5h-5"/><rect x="6" y="13" width="12" height="8" rx="1.6"/></svg>`;
 const layout=`
  <div class="rt-top"><h2 id="rt-title" tabindex="-1" autofocus>Studio</h2>\n  <div class="rt-compare" role="group" aria-label="Comparer">
@@ -113,11 +113,11 @@ const layout=`
   </div>\n  ${mark('cancel','Annuler la retouche',icon('x'),'class="circle"')}</div>\n <div class="rt-stage"><canvas aria-label="Aperçu de la pièce. Glisse pour la déplacer ou pince pour zoomer." role="img" tabindex="0"></canvas></div>\n <p role="status" aria-live="polite" class="rt-hint">Ouverture de la photo…</p>
  <section class="rt-provider" hidden>
   <label>Un détail à respecter<textarea rows="2" aria-label="Instructions de retouche" maxlength="380" placeholder="Écru, deux boutons, bien garder la broderie…"></textarea></label>
-  <small>L’original et la description de cette pièce seront envoyés à OpenAI. Tu peux comparer avant de garder le résultat.</small>
-  ${mark('generate','Générer avec OpenAI',icon('spark')+'Recréer la photo','class="primary" disabled')}
+  <small>La photo d’origine et ta description sont envoyées au studio en ligne. Compare avant de valider.</small>
+  ${mark('generate','Recréer la photo',icon('spark')+'Recréer la photo','class="primary" disabled')}
   ${mark('back','Retour au studio',icon('prev')+'Retour au studio','disabled')}
  </section>
- ${mark('chatgpt','Recréer avec OpenAI',icon('spark')+'<span>Recréer avec OpenAI</span>'+icon('next'),'class="rt-launch" disabled')}
+ ${mark('chatgpt','Recréer la photo',icon('spark')+'<span>Recréer la photo</span>'+icon('next'),'class="rt-launch" disabled')}
  <div class="rt-tools">
   ${mark('ai','Détourer avec l’IA',icon('spark')+'<span>Détourer avec l’IA</span>','aria-pressed="false" disabled')}
   ${mark('rotate','Tourner de 90 degrés',rotateIcon,'disabled')}
@@ -206,7 +206,7 @@ function exportImage(preview,light){
 
 export function retouch({notify=()=>{}}={}){
   let busy=false,closeActive=null;
-  function open({image,original=image,reference=original,piece={},apply,cancel=()=>{}}){
+  function open({image,original=image,reference=original,allowOnline=true,piece={},apply,cancel=()=>{}}){
     if(busy)return;
     if(!image||typeof apply!=='function'){notify('Choisis une photo à retoucher.');return}
     busy=true;
@@ -281,7 +281,7 @@ export function retouch({notify=()=>{}}={}){
       free(masked?.out);masked=null;isolated=false;
       raw=next;turn=light=0;center();
       const retry=raw!==start;
-      const title=retry?'Réessayer avec OpenAI':'Recréer avec OpenAI';
+      const title=retry?'Réessayer':'Recréer la photo';
       button('chatgpt').querySelector('span').textContent=title;
       button('chatgpt').setAttribute('aria-label',title);
       if(!retry)generated='';
@@ -289,14 +289,14 @@ export function retouch({notify=()=>{}}={}){
     }
     async function panel(open){
       provider.hidden=!open;root.classList.toggle('rt-external',open);
-      find('#rt-title').textContent=open?'OpenAI':'Studio';
+      find('#rt-title').textContent=open?'Photo catalogue':'Studio';
       before=open;draw();fingers.clear();
       if(!open){markStatus(raw===start?'Glisse pour cadrer. Pince pour zoomer.':'Compare avec l’original avant de valider.');return}
       button('generate').disabled=true;
       markStatus('Vérification de l’accès…');
       try{
-       const {availability,accessText}=await import('./intelligence.js?opa=b6eb87464eeba18f');
-       const problem=accessText(await availability(),'image');
+       const {availability,accessText}=await import('./intelligence.js?opa=f2add2e9fb465047');
+       const problem=allowOnline?accessText(await availability(),'image'):'Recréation indisponible en mode local.';
        if(ended||provider.hidden)return;
        button('generate').hidden=!!problem;
        prompt.closest('label').hidden=!!problem;
@@ -306,13 +306,14 @@ export function retouch({notify=()=>{}}={}){
       }catch{if(!ended)markStatus('Le studio en ligne est indisponible.')}
     }
     async function generate(){
+      if(!allowOnline)return;
       transferring=true;
       loading=new AbortController();
       button('generate').disabled=button('back').disabled=true;
       root.classList.add('rt-waiting');
       markStatus('Création de la photo en studio…');
       try{
-        const {regenerate}=await import('./intelligence.js?opa=b6eb87464eeba18f');
+        const {regenerate}=await import('./intelligence.js?opa=f2add2e9fb465047');
         const photo=await regenerate(reference,piece,prompt.value.trim(),loading.signal);
         const data=await asDataURL(photo);
         const next=await decode(data);
