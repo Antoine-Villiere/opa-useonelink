@@ -1,7 +1,7 @@
-import {clean,categories,styles,seasons,day,shift,detailPreference,validId,stringField as str,readBackup,uid} from './local.js?opa=c54384e3f25f1e66';
-import {readRules,trouserLimit} from './stylist.js?opa=c54384e3f25f1e66';
-import {captures,switchAvatar} from './silhouettes.js?opa=c54384e3f25f1e66';
-import {media,digest,digestPattern,checkedImage} from './vault.js?opa=c54384e3f25f1e66';
+import {clean,categories,styles,seasons,day,shift,detailPreference,validId,stringField as str,readBackup,uid} from './local.js?opa=44e9dc3d66b44a0f';
+import {readRules,trouserLimit} from './stylist.js?opa=44e9dc3d66b44a0f';
+import {captures,switchAvatar} from './silhouettes.js?opa=44e9dc3d66b44a0f';
+import {media,digest,digestPattern,checkedImage} from './vault.js?opa=44e9dc3d66b44a0f';
 
 // OPA2: header, manifest checksum, manifest size, UTF-8 JSON and original blobs
 // in order. No base64 or object URLs. Every file is verified before a single

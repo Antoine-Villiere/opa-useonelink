@@ -1,13 +1,13 @@
-import {esc as e,day,uid,same} from './local.js?opa=c54384e3f25f1e66';
-import {account} from './account.js?opa=c54384e3f25f1e66';
-import {icon} from './icons.js?opa=c54384e3f25f1e66';
-import {media,checkedImage,digest,retainStorage,thumbnail,version} from './vault.js?opa=c54384e3f25f1e66';
-import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=c54384e3f25f1e66';
-import {outfitSlot} from './stylist.js?opa=c54384e3f25f1e66';
-import {recoverPortrait} from './studio-client.js?opa=c54384e3f25f1e66';
-import {switchAvatar,chosenFace,bodySource,withPortrait,reapplyFace,anchoredPrompt,fittingAnchors} from './silhouettes.js?opa=c54384e3f25f1e66';
-import {turntable} from './turntable.js?opa=c54384e3f25f1e66';
-import {installAlignment} from './align.js?opa=c54384e3f25f1e66';
+import {esc as e,day,uid,same} from './local.js?opa=44e9dc3d66b44a0f';
+import {account} from './account.js?opa=44e9dc3d66b44a0f';
+import {icon} from './icons.js?opa=44e9dc3d66b44a0f';
+import {media,checkedImage,digest,retainStorage,thumbnail,version} from './vault.js?opa=44e9dc3d66b44a0f';
+import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=44e9dc3d66b44a0f';
+import {outfitSlot} from './stylist.js?opa=44e9dc3d66b44a0f';
+import {recoverPortrait} from './studio-client.js?opa=44e9dc3d66b44a0f';
+import {switchAvatar,chosenFace,bodySource,withPortrait,reapplyFace,anchoredPrompt,fittingAnchors} from './silhouettes.js?opa=44e9dc3d66b44a0f';
+import {turntable} from './turntable.js?opa=44e9dc3d66b44a0f';
+import {installAlignment} from './align.js?opa=44e9dc3d66b44a0f';
 const studios={studio:'Studio',inside:'Intérieur',street:'En ville'};
 const hashImage=(hash,alt='')=>`<img data-asset="${e(hash)}" alt="${e(alt)}" decoding="async">`;
 const directions=[0,90,180,270,45,135,225,315,15,30,60,75,105,120,150,165,195,210,240,255,285,300,330,345];
@@ -80,6 +80,18 @@ function fitRequest(avatar,params,studio='studio',angle=0,firstView='',note=''){
 export function matchesTryOn(record,params,ids){
  if(!record?.frames?.[0]?.hash||!Array.isArray(record.ids)||!ids.length||record.ids.length!==ids.length)return false;
  return record.origin==='photo'?same(ids,record.ids)&&new Set(ids).size===ids.length:record.origin==='generated'&&upToDate(record,params);
+}
+// The wardrobe stores the most recently accepted series first. Creation
+// dates have day precision and cannot decide between two versions.
+export function previewFor(state,items){
+ if(!items.length||!state.renders?.length||items.some(item=>!item))return;
+ const params=renderInputs(state.avatar,items),ids=items.map(i=>i.id);
+ return state.renders.find(r=>matchesTryOn(r,params,ids));
+}
+// Imports and recorded turns do not necessarily start with the front view.
+// Without a front view keep the first saved angle, including at full size.
+export function coverFrame(record){
+ return record.frames.find(f=>f.angle===0)||record.frames[0];
 }
 // Background plans are local and ephemeral. Only the minimal request and
 // selected source images cross the service boundary, never wardrobe IDs.
@@ -375,8 +387,8 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(resolved.some(p=>!p)||new Set(ids).size!==ids.length)return notify('Vérifie les pièces de cette tenue.');
   pieces=resolved;
   openedFromLook=true;
-  const current=matching();
-  if(current.length)return display(current[0]);
+  const current=previewFor(get(),pieces);
+  if(current)return display(current);
   tryOn();
  }
  function tryOn(){
@@ -413,7 +425,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
  async function scanMovie(file){
   const now=page;
   await working('Préparation des vues',async signal=>{
-   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=c54384e3f25f1e66');
+   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=44e9dc3d66b44a0f');
    if(now!==page)return;
    const photos=await captureTurn(file,signal,n=>{
     const status=ready()?.querySelector('.fit-working small');
@@ -450,7 +462,8 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   const renders=get().renders||[];
   const match=renders.find(r=>r.origin==='photo'&&same(r.ids,ids)&&r.frames.length===frames.length&&r.frames.every(f=>frames.some(v=>v.hash===f.hash)));
   if(match){
-   filmed=null;display(match);return;
+   await preferSaved(match);
+   if(now===page){filmed=null;display(match)}return;
   }
   const addition={id:uid(),ids,frames,sources:[],origin:'photo',studio:'studio',created:day(),partial:false};
   clip.saving=true;
@@ -462,11 +475,11 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
  }
  function library(){
   const data=get().renders||[];
-  present('Mes essayages',()=>data.length?`<div class="fit-library">${data.map(v=>btn('fit-open','Ouvrir l’essayage du '+v.created,hashImage(v.frames[0].hash)+`<span>${v.origin==='photo'?'Ma photo':studios[v.studio]}</span><small>${e(new Date(v.created+'T12:00').toLocaleDateString('fr-FR'))} · ${v.ids.length} pièces</small>`,'fit-card',v.id)).join('')}</div>`:
+  present('Mes essayages',()=>data.length?`<div class="fit-library">${data.map(v=>btn('fit-open','Ouvrir l’essayage du '+v.created,hashImage(coverFrame(v).hash)+`<span>${v.origin==='photo'?'Ma photo':studios[v.studio]}</span><small>${e(new Date(v.created+'T12:00').toLocaleDateString('fr-FR'))} · ${v.ids.length} pièces</small>`,'fit-card',v.id)).join('')}</div>`:
    '<p>Les photos et les rendus que tu gardes apparaîtront ici.</p>');
  }
 
- function display(v,focus=0,keepLayers=false,detail='body',original=false,resumeVolume=false){
+ function display(v,focus=v?coverFrame(v).angle:0,keepLayers=false,detail='body',original=false,resumeVolume=false){
   if(!keepLayers)layers=v?layerOptions(get(),v.ids.map(find),v):[];
   const reduced=keepLayers&&v!==layers[0]?.view;
   const canTry=!!v&&!!preview&&(!openedFromLook||reduced)&&v.ids.every(id=>get().items.some(g=>g.id===id));
@@ -521,7 +534,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    // reconstruction if all four outlines form a usable mesh. No GPU upload.
    const request=new AbortController(),node=ready().querySelector('[data-volume]');
    controller=request;
-   import('./volume.js?opa=c54384e3f25f1e66').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
+   import('./volume.js?opa=44e9dc3d66b44a0f').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
     .then(()=>{if(!request.signal.aborted){projection.set(v,true);node.hidden=false}})
     .catch(()=>{if(!request.signal.aborted)projection.set(v,false)})
     .finally(()=>{if(controller===request)controller=null});
@@ -535,7 +548,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   kind='fit';angle=remaining[0];prompt='';
   const needed=remaining.filter(a=>a%90===0);
   const names={0:'Face',90:'Profil',180:'Dos',270:'Autre profil'};
-  present('Autre angle',()=>`<div class="fit-overview">${hashImage(record.frames[0].hash)}<p>${needed.length?needed.length===1?'Dernière vue pour essayer la rotation 3D.':needed.length+' vues à ajouter pour essayer la rotation 3D.':'Ajoute une vue pour affiner la rotation.'}</p></div>
+  present('Autre angle',()=>`<div class="fit-overview">${hashImage(coverFrame(record).hash)}<p>${needed.length?needed.length===1?'Dernière vue pour essayer la rotation 3D.':needed.length+' vues à ajouter pour essayer la rotation 3D.':'Ajoute une vue pour affiner la rotation.'}</p></div>
    <label>Angle<select id="fit-angle">${remaining.map(a=>`<option value="${a}">${names[a]||a+'°'}</option>`).join('')}</select></label>
    <p class="fine">Le studio reçoit tes références, la première vue et les pièces de la tenue.</p>
    ${primary('fit-generate','Créer cette vue','spark')}
@@ -646,6 +659,13 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    state.remove();box.removeAttribute('aria-busy');
   }
  }
+ async function preferSaved(view){
+  // Keeping an already stored version selects that series without making
+  // a second copy. Simply opening a historical render never changes it.
+  const existing=get().renders||[];
+  if(previewFor(get(),pieces)===view||!existing.includes(view))return;
+  await update({renders:[view,...existing.filter(r=>r!==view)]});
+ }
  async function keep(){
   if(!candidate)return;
   if(kind==='avatar')return saveAvatar(true);
@@ -663,7 +683,9 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(sameView){
    if(record&&sameView.frames.some(f=>f.hash===hash&&f.angle!==angle))
     throw Error('Cette vue existe déjà sous un autre angle. La série est intacte.');
-   display(sameView,sameView.frames.find(f=>f.hash===hash).angle);return;
+   await preferSaved(sameView);
+   if(page===current)display(sameView,sameView.frames.find(f=>f.hash===hash).angle);
+   return;
   }
   if(!local&&matches.length)throw Error('Ce rendu reprend un ancien essayage. Vérifie le visage et les vêtements avant de réessayer.');
   const addition=record?{...record,frames:[...record.frames,f]}:

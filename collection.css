@@ -22,9 +22,8 @@
 .composition.balanced .piece-accessory .art{padding:4px 10%}
 .dressed{min-height:0;display:grid;align-items:stretch;flex:1;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:10px;padding:13px 0}
 .look-photo{position:relative;isolation:isolate;min-height:0;width:100%;align-self:center;max-height:100%;aspect-ratio:1/1.85;overflow:hidden;border-radius:20px;background:var(--art)}
-.look-photo{container-type:size}
-.look-photo img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%}
-@container (aspect-ratio > 2/3){.look-photo img{object-fit:contain}}
+.look-photo img{position:absolute;inset:0;width:100%;height:100%}
+.look-photo .outfit-photo,.jr-photo .outfit-photo,.spotlight .outfit-photo{object-fit:contain;object-position:center}
 
 .dressed .part{background:var(--bg);border-radius:15px}
 .dressed .art{padding:10%;filter:drop-shadow(0 4px 3px #1111171f)}
@@ -67,7 +66,6 @@
  .board .boardTop,.board .boardBottom{height:42px}
  .dressed{padding:7px 0;gap:8px}
  .board .composition.balanced{gap:3px}
- .look-photo img{object-fit:contain}
 }
 @media(prefers-reduced-motion:no-preference){
  .look-photo img{animation:photo-appear .28s ease-out both}
@@ -205,7 +203,7 @@ label.scan-qr .ico{width:19px;height:19px}
 
 .jr-card{align-items:stretch;gap:14px;padding:10px 14px 10px 10px}
 .jr-photo{display:flex;flex:0 0 76px;flex-direction:column;align-items:stretch;overflow:hidden;border-radius:14px;min-height:96px;background:var(--bg);gap:2px}
-.jr-photo img{height:114px;width:100%;object-fit:contain}
+.jr-photo img{height:114px;width:100%}
 .record .jr-photo .composition.mini{width:100%;flex:1 1 70px;height:70px;padding:5px}
 .jr-photo small{font-size:12px;font-weight:600;padding:0 0 6px;color:inherit}
 .jr-body{display:flex;text-align:left;align-items:center;gap:6px;flex:1;min-width:0;font-size:13px}

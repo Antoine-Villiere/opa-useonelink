@@ -1,5 +1,5 @@
-import {outfitSlot} from './stylist.js?opa=c54384e3f25f1e66';
-import {renderInputs,matchesTryOn} from './fitting.js?opa=c54384e3f25f1e66';
+import {outfitSlot} from './stylist.js?opa=44e9dc3d66b44a0f';
+export {previewFor} from './fitting.js?opa=44e9dc3d66b44a0f';
 
 // Keep record order intact. A long garment can span rows only when every
 // other piece still has a full tap target. Otherwise use a compact flat lay.
@@ -48,10 +48,5 @@ export function composition(items,mini=false){
  const rows=balanced?(count===4?5:count===7?12:count===6?6:2):Math.ceil(count/columns);
  return {kind:balanced?'balanced':'grid',columns,rows,parts:result};
 }
-export function previewFor(state,items){
- if(!items.length||!state.renders?.length||items.some(item=>!item))return;
- const hashes=renderInputs(state.avatar,items);
- const ids=items.map(i=>i.id);
- return state.renders.find(r=>matchesTryOn(r,hashes,ids));
-}
+
 

@@ -1,9 +1,9 @@
-import {account,edge} from './account.js?opa=c54384e3f25f1e66';
-import {imageAvailability} from './assistant.js?opa=c54384e3f25f1e66';
-import {studioTurn} from './studio-client.js?opa=c54384e3f25f1e66';
-import {uid,clean,day} from './local.js?opa=c54384e3f25f1e66';
-import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=c54384e3f25f1e66';
-import {suggest,outfitSlot} from './stylist.js?opa=c54384e3f25f1e66';
+import {account,edge} from './account.js?opa=44e9dc3d66b44a0f';
+import {imageAvailability} from './assistant.js?opa=44e9dc3d66b44a0f';
+import {studioTurn} from './studio-client.js?opa=44e9dc3d66b44a0f';
+import {uid,clean,day} from './local.js?opa=44e9dc3d66b44a0f';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=44e9dc3d66b44a0f';
+import {suggest,outfitSlot} from './stylist.js?opa=44e9dc3d66b44a0f';
 let status,owner='',time=0,request;
 export const capabilities=()=>account.id===owner&&account.id?status:null;
 export async function availability(force=false){
@@ -90,7 +90,7 @@ export function summary(i,index=0,uses=0,notes=false){
   fit:line([i.fit,i.features].filter(Boolean).join(' · '),80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
   uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
 }
-import {counts,requestContext} from './wardrobe-talk.js?opa=c54384e3f25f1e66';
+import {counts,requestContext} from './wardrobe-talk.js?opa=44e9dc3d66b44a0f';
 export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
  const {uses}=counts(state);
  const candidates=[],candidateNeeds=new Map(),describe=String(prompt).trim();

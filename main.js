@@ -1,46 +1,46 @@
-import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=c54384e3f25f1e66';
-import {analyse,composeLook} from './wardrobe-talk.js?opa=c54384e3f25f1e66';
-import {forecast,due,followDate} from './weather.js?opa=c54384e3f25f1e66';
-import {program,occasion} from './programme.js?opa=c54384e3f25f1e66';
-import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=c54384e3f25f1e66';
-import {changesBlock,inspectChanges} from './import-check.js?opa=c54384e3f25f1e66';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=c54384e3f25f1e66';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=c54384e3f25f1e66';
-import {icon as ic} from './icons.js?opa=c54384e3f25f1e66';
-import {garment} from './illustrations.js?opa=c54384e3f25f1e66';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=c54384e3f25f1e66';
-import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=c54384e3f25f1e66';
-import {community} from './circle.js?opa=c54384e3f25f1e66';
-import {advisors} from './advisors.js?opa=c54384e3f25f1e66';
-import {siteTools} from './site-tools.js?opa=c54384e3f25f1e66';
-import {ticketImport,ticketButton} from './receipts.js?opa=c54384e3f25f1e66';
-import {journalEditor} from './journal.js?opa=c54384e3f25f1e66';
-import {fitting} from './fitting.js?opa=c54384e3f25f1e66';
-import {autoFitting} from './auto-fitting.js?opa=c54384e3f25f1e66';
-import {scanQueue} from './scan-queue.js?opa=c54384e3f25f1e66';
-import {scanPanel} from './scan-panel.js?opa=c54384e3f25f1e66';
-import {wearDashboard,wearPiece} from './wear-stats.js?opa=c54384e3f25f1e66';
-import {composition,previewFor} from './arrangement.js?opa=c54384e3f25f1e66';
-import {pieceTools,signature,similar,knownPrints} from './piece-tools.js?opa=c54384e3f25f1e66';
-import {retouch} from './retouch.js?opa=c54384e3f25f1e66';
-import {reminders} from './push.js?opa=c54384e3f25f1e66';
-import {welcome,tourLength} from './welcome.js?opa=c54384e3f25f1e66';
-import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=c54384e3f25f1e66';
-import {availability,capabilities} from './intelligence.js?opa=c54384e3f25f1e66';
-import {applyPhotos,photoTransfer} from './studio-client.js?opa=c54384e3f25f1e66';
-import {auth,account,connect,rpc} from './account.js?opa=c54384e3f25f1e66';
-import {privacyPanel} from './privacy.js?opa=c54384e3f25f1e66';
-import {chatLink} from './chat-link.js?opa=c54384e3f25f1e66';
-import {catalogue} from './catalogue.js?opa=c54384e3f25f1e66';
-import {organize,relocate} from './organize.js?opa=c54384e3f25f1e66';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=44e9dc3d66b44a0f';
+import {analyse,composeLook} from './wardrobe-talk.js?opa=44e9dc3d66b44a0f';
+import {forecast,due,followDate} from './weather.js?opa=44e9dc3d66b44a0f';
+import {program,occasion} from './programme.js?opa=44e9dc3d66b44a0f';
+import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=44e9dc3d66b44a0f';
+import {changesBlock,inspectChanges} from './import-check.js?opa=44e9dc3d66b44a0f';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=44e9dc3d66b44a0f';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=44e9dc3d66b44a0f';
+import {icon as ic} from './icons.js?opa=44e9dc3d66b44a0f';
+import {garment} from './illustrations.js?opa=44e9dc3d66b44a0f';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=44e9dc3d66b44a0f';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=44e9dc3d66b44a0f';
+import {community} from './circle.js?opa=44e9dc3d66b44a0f';
+import {advisors} from './advisors.js?opa=44e9dc3d66b44a0f';
+import {siteTools} from './site-tools.js?opa=44e9dc3d66b44a0f';
+import {ticketImport,ticketButton} from './receipts.js?opa=44e9dc3d66b44a0f';
+import {journalEditor} from './journal.js?opa=44e9dc3d66b44a0f';
+import {fitting,coverFrame} from './fitting.js?opa=44e9dc3d66b44a0f';
+import {autoFitting} from './auto-fitting.js?opa=44e9dc3d66b44a0f';
+import {scanQueue} from './scan-queue.js?opa=44e9dc3d66b44a0f';
+import {scanPanel} from './scan-panel.js?opa=44e9dc3d66b44a0f';
+import {wearDashboard,wearPiece} from './wear-stats.js?opa=44e9dc3d66b44a0f';
+import {composition,previewFor} from './arrangement.js?opa=44e9dc3d66b44a0f';
+import {pieceTools,signature,similar,knownPrints} from './piece-tools.js?opa=44e9dc3d66b44a0f';
+import {retouch} from './retouch.js?opa=44e9dc3d66b44a0f';
+import {reminders} from './push.js?opa=44e9dc3d66b44a0f';
+import {welcome,tourLength} from './welcome.js?opa=44e9dc3d66b44a0f';
+import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=44e9dc3d66b44a0f';
+import {availability,capabilities} from './intelligence.js?opa=44e9dc3d66b44a0f';
+import {applyPhotos,photoTransfer} from './studio-client.js?opa=44e9dc3d66b44a0f';
+import {auth,account,connect,rpc} from './account.js?opa=44e9dc3d66b44a0f';
+import {privacyPanel} from './privacy.js?opa=44e9dc3d66b44a0f';
+import {chatLink} from './chat-link.js?opa=44e9dc3d66b44a0f';
+import {catalogue} from './catalogue.js?opa=44e9dc3d66b44a0f';
+import {organize,relocate} from './organize.js?opa=44e9dc3d66b44a0f';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=c54384e3f25f1e66';
-import {readCloset} from './relecture.js?opa=c54384e3f25f1e66';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=c54384e3f25f1e66';
-import {installDismiss} from './dismiss.js?opa=c54384e3f25f1e66';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=44e9dc3d66b44a0f';
+import {readCloset} from './relecture.js?opa=44e9dc3d66b44a0f';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=44e9dc3d66b44a0f';
+import {installDismiss} from './dismiss.js?opa=44e9dc3d66b44a0f';
 installDismiss();
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
@@ -199,7 +199,9 @@ function changeDay(d,keepQuestion=false){
  if(rec){
   editing=rec.id;
   const ids=rec.ids.filter(id=>find(id)),reason=rec.mood||'Ta tenue enregistrée.';
-  look=date>day()&&!rec.custom?withLayers(ids,reason):{ids,reason,missing:[],manualIDs:rec.manualIDs||[],custom:!!rec.custom};
+  // A saved outfit, including a planned one, owns its exact selection.
+  // Re-opening it must never silently change a layer and request a new try-on.
+  look={ids,reason,missing:[],manualIDs:rec.manualIDs||[],custom:!!rec.custom};
  }
 }
 function reminderDate(value){
@@ -219,13 +221,11 @@ function openPendingEvening(){
 }
 function revealEvening(target){
  if(target!==date||!look)changeDay(target);
- // Un rappel reçu la veille peut être ouvert après minuit.
- if(!look?.custom&&target===day()&&editing&&hist().some(h=>h.id===editing&&same(h.ids,look.ids)))look=withLayers(look.ids,look.reason);
  navigate('home');
  const pieces=look.ids.map(find).filter(Boolean);
  if(!pieces.length)return;
  const title=date===day()?'Aujourd’hui':date===shift(day(),1)?'Demain':'Ta tenue';
- const model=previewFor(s,look.ids.map(find));
+ const model=outfitImage(look.ids);
  const caption=look.missing.includes('Haut')?'À compléter':look.adjusted?'À valider':editing?'Tenue prévue':fake()?'Exemple':'Ta sélection';
  currentSheet='evening';
  dialog.setAttribute('aria-labelledby','evening-title');
@@ -233,7 +233,7 @@ function revealEvening(target){
  dialog.innerHTML=`<section class="evening">
   <div class="eveningHead"><span>${caption}</span>${round('close','Fermer','x')}</div>
   <div class="eveningDate"><h2 id="evening-title" tabindex="-1" autofocus>${title}</h2><p>${e(label(date))}</p></div>
-  <div class="spotlight">${model?`<img class="evening-look" data-asset="${e(model.frames[0].hash)}" alt="Ma tenue en pied">`:flat(look.ids)}</div>
+  <div class="spotlight">${model?outfitPhoto(model,'evening-look'):flat(look.ids)}</div>
   <div class="eveningNote"><div>${ic('spark')}Le conseil du styliste</div>
   <p id="evening-tip">${e(outfitTip(pieces,styleContext()))}</p></div>
   ${primary('close','Voir ma tenue','next')}
@@ -370,7 +370,11 @@ const fittings=fitting({get:()=>s,find,sheet,btn,row,primary,notify,edit,
   await persist(next,[],assets);
   if(before!==scope)throw Error('Compte déconnecté.');
   s=next;
-  if(tab==='home')render();
+  // The sheet lives outside the page. Replace the underlying card too so
+  // that the previous thumbnail cannot survive closing a manual review.
+  if(tab==='home'||tab==='journal'){
+   const y=scrollY;render();if(y)window.scrollTo(0,y);
+  }
  }});
 let writingFit=null;
 const fittingQueue=autoFitting({
@@ -547,11 +551,17 @@ function flat(ids,small=false,side=false){
   return small?`<span class="part">${art}</span>`:`<button type="button" aria-label="${e(pieceName(item))}" data-id="${e(item.id)}" data-a="piece" class="part piece-${e(slot)}" style="grid-area:${area}">${art}${badge}</button>`;
  }).join('')}</div>`;
 }
+function outfitImage(ids){return previewFor(s,ids.map(find))}
+function outfitPhoto(view,style=''){
+ return `<img class="outfit-photo${style?' '+style:''}" data-asset="${e(coverFrame(view).hash)}" alt="Ma tenue en pied">`;
+}
 function home(){
+ // A wardrobe refresh may invalidate the draft without changing history.
+ if(!look&&hist().some(r=>r.date===date))changeDay(date,true);
  look??=plan();
  const c=ctx(),ids=look.ids,liked=likes().some(l=>same(l.ids,ids));
  const rec=hist().find(r=>r.id===editing);
- const chosen=ids.map(find).filter(Boolean),rendered=chosen.length===ids.length&&previewFor(s,chosen),fittingNow=fittingQueue.pending(ids);
+ const chosen=ids.map(find).filter(Boolean),rendered=outfitImage(ids),fittingNow=!rendered&&fittingQueue.pending(ids);
  const saved=rec&&(rec.worn!==false||date>day())&&same(rec.ids,ids)&&(rec.mood||'')===(c.mood??rec.mood??'')&&(rec.event||'')===(c.event??rec.event??'');
  const relative=date===day()||date===shift(day(),1);
  const fullDate=label(date);
@@ -563,7 +573,7 @@ function home(){
  return datebar+`<section class="board">
  <div class="boardTop">${fake()?btn('import','Importer mon dressing',ic('upload')+'Importer mon dressing','sample'):fittingNow?'<span role="status" class="sample fitting-progress">Essayage en cours…</span>':btn('fitting',rendered?'Voir l’essayage':'Essayer la tenue',(rendered?.frames.length>1?ic('repeat')+rendered.frames.length+' vues':ic('shirt')+(rendered?'Essayage':'Essayer')),'sample')}
  ${btn('ai','Mon styliste',ic('spark')+'<span>Styliste</span>','aiEntry')}${btn('bookmark',liked?'Retirer des favoris':'Garder la tenue',ic('bookmark',liked),'circle')}</div>
- ${rendered?`<div class="dressed">${btn('fitting','Agrandir l’essayage',`<img data-asset="${e(rendered.frames[0].hash)}" alt="Ma tenue en pied">`,'look-photo')}${flat(ids,false,true)}</div>`:flat(ids)}
+ ${rendered?`<div class="dressed">${btn('fitting','Agrandir l’essayage',outfitPhoto(rendered),'look-photo')}${flat(ids,false,true)}</div>`:flat(ids)}
  <div class="boardBottom">${btn('context','Mon envie et mon programme',ic('chat')+'<span>'+e(c.mood||c.event||'Une envie ?')+'</span>','mood')}
  ${btn('details',fake()?'Voir la tenue exemple':'Modifier la tenue',fake()?'Exemple':ic('edit')+'Modifier','quiet')}</div>
  </section>
@@ -598,11 +608,11 @@ function wardrobe(){
  <div id="cards">${items().length?(shown.length?gallery(shown):noMatch):primary('add','Ajouter ma première pièce','photo')}</div>`;
 }
 function recordCard(x){
- const history=journal==='history',rendered=previewFor(s,x.ids.map(find)),working=fittingQueue.pending(x.ids);
+ const history=journal==='history',rendered=outfitImage(x.ids),working=!rendered&&fittingQueue.pending(x.ids);
  const title=label(x.date),detail=journal==='likes'?'Favori':x.date>day()?'Prévue':x.worn===false?'À confirmer':'Portée';
  const info=`<span><small>${detail}${fake()?' · Exemple':''}</small><strong>${e(title)}</strong>${e(x.event||x.mood||x.ids.length+' pièces')}</span>`;
  const link=btn('record',(history?'Modifier la tenue du ':'Reprendre la tenue du ')+title,info+(history?'<span class="jr-edit">'+ic('edit')+'Modifier</span>':ic('next')),'jr-body',x.id);
- const image=rendered?`<img data-asset="${e(rendered.frames[0].hash)}" alt="Ma tenue en pied">`:flat(x.ids,true);
+ const image=rendered?outfitPhoto(rendered):flat(x.ids,true);
  const preview=fake()?image:btn('recordFit',(rendered?'Agrandir l’essayage du ':'Essayer la tenue du ')+title,image+(rendered?'':`<small>${working?'En cours…':'Essayer'}</small>`),'jr-photo',x.id);
  return `<div class="record jr-card">${preview}${link}</div>`;
 }
@@ -1128,7 +1138,7 @@ async function sharing(){
   </div>`,'share');
  const box=dialog.querySelector('.appShare .f-qr');
  try{
-  const {default:qrcode}=await import('./qrcode.js?opa=c54384e3f25f1e66');
+  const {default:qrcode}=await import('./qrcode.js?opa=44e9dc3d66b44a0f');
   if(!box.isConnected)return;
   const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
   box.innerHTML=qr.createSvgTag(7,28);
@@ -1229,11 +1239,16 @@ async function action(a,id,node){
  if(a==='scans')return openScans();
  if(a==='recordFit'){
   const r=(journal==='history'?hist():likes()).find(x=>x.id===id);if(!r)return;
+  if(outfitImage(r.ids))return fittings.start(r.ids);
   if(fittingQueue.pending(r.ids))return notify('Ton essayage est en préparation.');
   if(!scans.active()&&fittingQueue.schedule(r.ids))return;
   return fittings.start(r.ids);
  }
- if(a==='fitting')return fittingQueue.pending(look?.ids)?notify('Ton essayage est en préparation.'):fittings.start(look?.ids||[]);
+ if(a==='fitting'){
+  const ids=look?.ids||[];
+  if(!outfitImage(ids)&&fittingQueue.pending(ids))return notify('Ton essayage est en préparation.');
+  return fittings.start(ids);
+ }
  if(a==='avatar')return choseAssistant(s)?fittings.start():setupAssistant(()=>fittings.start());
  if(a.startsWith('fit-'))return fittings.action(a,id);
  if(a.startsWith('f-'))return friends.action(a,id||'');
