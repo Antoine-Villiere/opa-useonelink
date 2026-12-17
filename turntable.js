@@ -1,4 +1,4 @@
-import {media} from './vault.js?opa=66959cd7e52b33f6';
+import {media} from './vault.js?opa=a95277a73ae97fad';
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 const modulo=a=>(a%360+360)%360;
 export function nearest(frames,angle){
@@ -276,7 +276,7 @@ export function turntable(root,frames,{initial=0,onTurn=()=>{},notify=()=>{},vol
   box.className='fit-volume';canvas.setAttribute('aria-label','Volume 3D estimé de la tenue');
   box.append(canvas);
   try{
-   const {buildVolume}=await import('./volume.js?opa=66959cd7e52b33f6');
+   const {buildVolume}=await import('./volume.js?opa=a95277a73ae97fad');
    const model=await buildVolume(ordered,canvas,signal,n=>{
     if(!signal.aborted&&caption)caption.textContent='Création du volume · '+n+'/4';
    },read);

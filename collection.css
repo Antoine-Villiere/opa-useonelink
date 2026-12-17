@@ -140,3 +140,53 @@ label.scan-qr .ico{width:19px;height:19px}
 #editor .switch-photo:has(> :nth-child(4)) .chip{width:100%;padding:6px;font-size:14px}
 #editor .proofBox .proofAdd:focus-within,.proofTile:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
 
+
+/* Capture and garment proofing */
+.catEntry,.catPick,.catHead,.catCompare,.catLabels{display:flex;align-items:center}
+.catEntry,.catPick{justify-content:center;gap:8px;min-height:48px;color:var(--ink);background:var(--card);border-radius:17px;font-weight:600;width:100%}
+.catEntry{background:var(--ink);color:var(--bg);min-height:52px;font-size:16px}
+.catEntry .ico,.catPick .ico{width:20px;height:20px;flex:none}
+#catalogue{overflow-y:auto;max-height:94dvh;padding-bottom:calc(15px + env(safe-area-inset-bottom))}
+#catalogue [hidden]{display:none!important}
+.catHead{position:sticky;top:0;z-index:3;background:var(--bg);justify-content:space-between;padding:13px 0 11px}
+.catHead h2{font-size:22px;letter-spacing:-.8px;margin:0}
+.catStage{position:relative;border-radius:24px;overflow:hidden;display:grid;place-items:center;background:#fff;height:clamp(175px,33dvh,388px);isolation:isolate}
+.catStage[data-empty]{background:var(--card);height:clamp(226px,39dvh,397px)}
+.catStage img{width:100%;height:100%;position:absolute;object-fit:contain;inset:0}
+.catGuide{text-align:center;display:grid;justify-items:center;gap:9px;margin:0 17px}
+.catGuide .ico{width:66px;height:66px;stroke-width:1.1;color:var(--ink);margin-bottom:5px}
+.catGuide b{font-size:17px;letter-spacing:-.4px}
+.catGuide span,.catStatus,.catActions p,.catReview p,.catNotice,.catError{font-size:14px;line-height:1.38;color:var(--muted);text-align:center;text-wrap:pretty}
+.catCorners{position:absolute;inset:16px;border:2px solid #a8a8ae;border-radius:17px;pointer-events:none;clip-path:polygon(0 0,32px 0,32px 100%,calc(100% - 32px) 100%,calc(100% - 32px) 0,100% 0,100% 32px,0 32px,0 calc(100% - 32px),100% calc(100% - 32px),100% 100%,0 100%)}
+.catStage:not([data-empty]) .catCorners{display:none}
+.catStage.scanning i{position:absolute;pointer-events:none;background:linear-gradient(transparent,#667cff24);border-bottom:2px solid #6577fe;height:28%;width:100%;animation:catScan 1.8s ease-in-out infinite alternate}
+@keyframes catScan{from{transform:translateY(-218%)}to{transform:translateY(120%)}}
+.catStatus:empty{display:none}
+.catFiles,.catMeta{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:11px}
+.catPick{margin:0;font-size:14px;cursor:pointer;position:relative;padding:4px}
+.catPick:first-child{background:var(--ink);color:var(--bg)}
+.catPick:focus-within{outline:2px solid var(--blue)}
+.catMeta label{margin:0;min-width:0;display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.catMeta input,.catMeta select{width:100%;min-width:0;font-size:16px;margin-top:5px;height:46px;border-radius:14px;background:var(--card);color:var(--ink);padding:8px 11px}
+.catActions,.catReview{margin-top:13px;display:grid;gap:8px}
+.catActions p,.catReview p{margin:1px auto;max-width:395px}
+#catalogue :is(.primary,.link,.secondary){width:100%;margin:0;min-height:46px}
+#catalogue .primary{white-space:normal;height:auto;padding:10px 13px;line-height:1.25}
+#catalogue button:disabled{opacity:.54}
+.catCompare{background:var(--card);padding:4px;border-radius:22px;gap:6px}
+.catCompare button{flex:1;min-height:42px;margin:0;border-radius:22px;background:none}
+.catCompare [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.catLabels{justify-content:space-around;font-size:14px;color:var(--muted)}
+.catNotice{margin-top:10px}
+.catError{margin:8px auto 0;color:var(--danger)}
+@media(max-width:369px){.catPick{font-size:13px;gap:4px}.catPick .ico{width:17px}.catStage:not([data-empty]){height:27dvh}}
+
+
+.catLabels+.chatComparison img{background:#f9f9f8;height:min(33dvh,335px)}
+.catZoom .fit-stage{width:100%;height:clamp(190px,54dvh,60vh);aspect-ratio:auto;background:#f9f9f8;border-radius:18px}
+.catZoom .fit-stage img{width:100%;object-fit:contain}
+.catZoom .fit-controls,.catZoom .catCompare{margin-top:10px}
+.catZoom .fit-controls button{min-height:44px;min-width:48px}
+.chatRoom .catInspect,#catalogue .catReview [data-a=cat-zoom]{min-height:44px;font-size:15px;color:var(--blue);gap:7px;justify-content:center;display:flex;align-items:center}
+.chatRoom .catInspect .ico,.catReview .ico{width:17px;height:17px}
+

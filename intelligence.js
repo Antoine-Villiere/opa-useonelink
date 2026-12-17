@@ -1,7 +1,7 @@
-import {account,edge} from './account.js?opa=66959cd7e52b33f6';
-import {uid,clean,day} from './local.js?opa=66959cd7e52b33f6';
-import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage} from './vault.js?opa=66959cd7e52b33f6';
-import {suggest,outfitSlot} from './stylist.js?opa=66959cd7e52b33f6';
+import {account,edge} from './account.js?opa=a95277a73ae97fad';
+import {uid,clean,day} from './local.js?opa=a95277a73ae97fad';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage} from './vault.js?opa=a95277a73ae97fad';
+import {suggest,outfitSlot} from './stylist.js?opa=a95277a73ae97fad';
 let status,owner='',time=0,request;
 export const capabilities=()=>account.id===owner&&account.id?status:null;
 export async function availability(force=false){
@@ -82,7 +82,7 @@ export function summary(i,index=0,uses=0,notes=false){
   fit:line(i.fit,80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
   uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
 }
-import {counts} from './wardrobe-talk.js?opa=66959cd7e52b33f6';
+import {counts} from './wardrobe-talk.js?opa=a95277a73ae97fad';
 export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
  const {uses}=counts(state);
  const candidates=[],describe=String(prompt).trim();
@@ -111,9 +111,9 @@ export async function identify(source,correction='',signal){
  return runAI('identify',{photos,prompt:correction},signal);
 }
 export async function regenerate(source,piece,correction='',signal){
- if(!piece?.name)throw Error('Donne d’abord un nom à la pièce.');
- const photos=[await sourceImage(source)];
- return runAI('catalogue',{photos,items:[summary(piece)],prompt:line(correction,380)},signal);
+ const photos=[await sourceImage(source,1800)];
+ if(signal?.aborted)throw new DOMException('Interrompu','AbortError');
+ return runAI('catalogue',{photos,items:piece?.name?.trim()?[summary(piece)]:[],prompt:line(correction,380)},signal);
 }
 export async function compareAI(refs,candidate,prompt,signal){
  const photos=await selectedImages([...refs.slice(0,3),candidate],1340);

@@ -1,10 +1,10 @@
-import {esc as e,styles,categories,clean} from './local.js?opa=66959cd7e52b33f6';
-import {thumbnail,media,asDataURL,version} from './vault.js?opa=66959cd7e52b33f6';
-import {readCode,productCode,sameCode} from './read-code.js?opa=66959cd7e52b33f6';
-import {turntable} from './turntable.js?opa=66959cd7e52b33f6';
-import {parseLabel} from './receipt-lines.js?opa=66959cd7e52b33f6';
-import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=66959cd7e52b33f6';
-import {accessText,availability,identify} from './intelligence.js?opa=66959cd7e52b33f6';
+import {esc as e,styles,categories,clean} from './local.js?opa=a95277a73ae97fad';
+import {thumbnail,media,asDataURL,version} from './vault.js?opa=a95277a73ae97fad';
+import {readCode,productCode,sameCode} from './read-code.js?opa=a95277a73ae97fad';
+import {turntable} from './turntable.js?opa=a95277a73ae97fad';
+import {parseLabel} from './receipt-lines.js?opa=a95277a73ae97fad';
+import {startVision,recallMatches,rememberMatches,retainObservation,resemble} from './vision.js?opa=a95277a73ae97fad';
+import {accessText,availability,identify} from './intelligence.js?opa=a95277a73ae97fad';
 
 const fields={name:'Nom',category:'Catégorie',color:'Couleur',style:'Style',brand:'Marque',size:'Taille',material:'Matière',fit:'Coupe',features:'Détails visuels'};
 export async function signature(file){
@@ -231,7 +231,7 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
    if(!valid())return;
    if(!code){
     progress('Recherche des indications imprimées…');
-    const {readReceipt}=await import('./receipt-reader.js?opa=66959cd7e52b33f6');
+    const {readReceipt}=await import('./receipt-reader.js?opa=a95277a73ae97fad');
     if(!valid())return;
     const result=await readReceipt(file,signal,progress,true);
     if(!valid())return;
@@ -406,5 +406,10 @@ export function pieceTools({btn,find,items,source,show,edit,retouch,comparePhoto
   return rememberMatches([item]);
  }
  function chosen(){return choice}
- return {data,chosen,remembered,action,controls,clear,start,check,label,cancelIdentify,renderProof,addCloseup,saveCloseups};
+ function generated(data,fingerprint){
+  cancelIdentify();endReview();choice='';lastStudio=true;
+  if(fingerprint)pendingKey=fingerprint;
+  show(data);setPrompt('Aperçu studio. L’original reste accessible après enregistrement.');
+ }
+ return {generated,data,chosen,remembered,action,controls,clear,start,check,label,cancelIdentify,renderProof,addCloseup,saveCloseups};
 }

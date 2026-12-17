@@ -162,7 +162,7 @@ function offscreenPreview(source){
   const id=++previewID;
   try{
    if(!decoder){
-    const instance=new Worker(new URL('./preview-worker.js?opa=66959cd7e52b33f6',import.meta.url),{type:'module',name:'opa-photos'});
+    const instance=new Worker(new URL('./preview-worker.js?opa=a95277a73ae97fad',import.meta.url),{type:'module',name:'opa-photos'});
     decoder=instance;
     const stop=()=>{if(decoder===instance)stopDecoder()};
     instance.onerror=e=>{e.preventDefault();stop()};

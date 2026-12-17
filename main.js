@@ -1,39 +1,40 @@
-import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=66959cd7e52b33f6';
-import {analyse,composeLook} from './wardrobe-talk.js?opa=66959cd7e52b33f6';
-import {forecast,due,followDate} from './weather.js?opa=66959cd7e52b33f6';
-import {program,occasion} from './programme.js?opa=66959cd7e52b33f6';
-import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=66959cd7e52b33f6';
-import {changesBlock,inspectChanges} from './import-check.js?opa=66959cd7e52b33f6';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=66959cd7e52b33f6';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=66959cd7e52b33f6';
-import {icon as ic} from './icons.js?opa=66959cd7e52b33f6';
-import {garment} from './illustrations.js?opa=66959cd7e52b33f6';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=66959cd7e52b33f6';
-import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=66959cd7e52b33f6';
-import {community} from './circle.js?opa=66959cd7e52b33f6';
-import {advisors} from './advisors.js?opa=66959cd7e52b33f6';
-import {siteTools} from './site-tools.js?opa=66959cd7e52b33f6';
-import {ticketImport,ticketButton} from './receipts.js?opa=66959cd7e52b33f6';
-import {journalEditor} from './journal.js?opa=66959cd7e52b33f6';
-import {fitting} from './fitting.js?opa=66959cd7e52b33f6';
-import {composition,previewFor} from './arrangement.js?opa=66959cd7e52b33f6';
-import {pieceTools} from './piece-tools.js?opa=66959cd7e52b33f6';
-import {retouch} from './retouch.js?opa=66959cd7e52b33f6';
-import {reminders} from './push.js?opa=66959cd7e52b33f6';
-import {welcome,tourLength} from './welcome.js?opa=66959cd7e52b33f6';
-import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=66959cd7e52b33f6';
-import {availability} from './intelligence.js?opa=66959cd7e52b33f6';
-import {auth,account,connect,rpc} from './account.js?opa=66959cd7e52b33f6';
-import {privacyPanel} from './privacy.js?opa=66959cd7e52b33f6';
-import {chatLink} from './chat-link.js?opa=66959cd7e52b33f6';
-import {organize,relocate} from './organize.js?opa=66959cd7e52b33f6';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=a95277a73ae97fad';
+import {analyse,composeLook} from './wardrobe-talk.js?opa=a95277a73ae97fad';
+import {forecast,due,followDate} from './weather.js?opa=a95277a73ae97fad';
+import {program,occasion} from './programme.js?opa=a95277a73ae97fad';
+import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=a95277a73ae97fad';
+import {changesBlock,inspectChanges} from './import-check.js?opa=a95277a73ae97fad';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=a95277a73ae97fad';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=a95277a73ae97fad';
+import {icon as ic} from './icons.js?opa=a95277a73ae97fad';
+import {garment} from './illustrations.js?opa=a95277a73ae97fad';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=a95277a73ae97fad';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=a95277a73ae97fad';
+import {community} from './circle.js?opa=a95277a73ae97fad';
+import {advisors} from './advisors.js?opa=a95277a73ae97fad';
+import {siteTools} from './site-tools.js?opa=a95277a73ae97fad';
+import {ticketImport,ticketButton} from './receipts.js?opa=a95277a73ae97fad';
+import {journalEditor} from './journal.js?opa=a95277a73ae97fad';
+import {fitting} from './fitting.js?opa=a95277a73ae97fad';
+import {composition,previewFor} from './arrangement.js?opa=a95277a73ae97fad';
+import {pieceTools,signature} from './piece-tools.js?opa=a95277a73ae97fad';
+import {retouch} from './retouch.js?opa=a95277a73ae97fad';
+import {reminders} from './push.js?opa=a95277a73ae97fad';
+import {welcome,tourLength} from './welcome.js?opa=a95277a73ae97fad';
+import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=a95277a73ae97fad';
+import {availability} from './intelligence.js?opa=a95277a73ae97fad';
+import {auth,account,connect,rpc} from './account.js?opa=a95277a73ae97fad';
+import {privacyPanel} from './privacy.js?opa=a95277a73ae97fad';
+import {chatLink} from './chat-link.js?opa=a95277a73ae97fad';
+import {catalogue} from './catalogue.js?opa=a95277a73ae97fad';
+import {organize,relocate} from './organize.js?opa=a95277a73ae97fad';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=66959cd7e52b33f6';
-import {readCloset} from './relecture.js?opa=66959cd7e52b33f6';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=66959cd7e52b33f6';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=a95277a73ae97fad';
+import {readCloset} from './relecture.js?opa=a95277a73ae97fad';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=a95277a73ae97fad';
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 const awake=screenActivity({doc:document,screen:navigator.wakeLock,notify:paintAwake});
@@ -105,7 +106,7 @@ function close(){
  if((currentSheet==='private'&&privacy.busy()||currentSheet==='many'&&photos.writing()||currentSheet==='reread'&&reread.writing())&&scope!==null)return;
  preparing?.abort();preparing=null;
  afterSetup=null;stopInspection();
- chat.resetView();multi.clear();reread.clear();photos.clear();tickets.clear();studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
+ scanner.close();chat.resetView();multi.clear();reread.clear();photos.clear();tickets.clear();studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
  pendingSource=null;pendingPic='';originalPic='';incoming=null;importFile=null;download=null;currentSheet='';
  dialog.close();dialog.innerHTML='';dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
  document.body.classList.remove('modal');
@@ -716,7 +717,7 @@ async function openChatDraft({draft,target,pieces,file,source,date:targetDate,di
  await edit(target||{});
  if(scope!==bundle||s!==state||!$('#editor'))return;
  if(source){pendingSource=source;originalPic=initial;showPhoto(initial)}
- if(next)showPhoto(next);
+ if(next)tools.generated(next);
  const form=$('#editor');
  for(const [k,name]of Object.entries({nom:'name',categorie:'category',couleur:'color',marque:'brand',taille:'size',matiere:'material',coupe:'fit'})){
   if(!draft[k])continue;
@@ -729,6 +730,77 @@ async function openChatDraft({draft,target,pieces,file,source,date:targetDate,di
  form.dataset.dirty='true';
  form.insertAdjacentHTML('afterbegin','<div class="chatKicker">'+ic('chat')+' Proposition à vérifier</div>');
 }
+async function storeEditor(form,data,f){
+   const isTest=!!form.dataset.id&&fake(),id=isTest?uid():form.dataset.id||uid();
+   if(!f.name.trim())throw Error('Donne un nom à ta pièce.');
+   const old=find(id);
+   const i={...old,...tools.data(),id,name:f.name.trim(),category:f.category,material:f.material.trim(),model:f.model.trim(),fit:f.fit.trim(),sku:f.sku.trim(),features:f.features.trim(),aliases:f.aliases.trim(),color:f.color.trim(),notes:f.notes.trim(),image:pendingPic,brand:f.brand.trim(),size:f.size.trim(),style:f.style,favorite:!!f.favorite,available:!!f.available,seasons:data.getAll('season')};
+   const keep=new Set(data.getAll('keepRule'));
+   i.wearRules=readRules(find(id)?.wearRules).filter((_,n)=>keep.has(String(n)));
+   const assets=new Map();
+   const chosen=tools.chosen();
+   if(chosen&&old&&!pendingSource&&[old.imageHash,old.sourceHash,...(old.previous||[])].includes(chosen)){
+    i.imageHash=chosen;i.image=true;
+    i.previous=[...new Set([...(old.previous||[]),old.imageHash].filter(h=>h&&h!==chosen&&h!==i.sourceHash))];
+   }else if(old?.imageHash&&!pendingSource&&pendingPic===originalPic)i.image=true;
+   if(i.image)await stagePhoto(i,pendingSource,assets);
+   tools.saveCloseups(i,assets);
+   if(i.imageHash)i.previous=(i.previous||[]).filter(h=>h!==i.imageHash&&h!==i.sourceHash);
+   const introduced=[i.imageHash,i.sourceHash].filter(hash=>hash&&hash!==old?.imageHash&&hash!==old?.sourceHash);
+   if(introduced.length){
+    const other=copyIndex([...s.items,...s.trash].filter(x=>x.id!==id));
+    if(introduced.some(hash=>other.has(hash)))throw Error('Cette photo est déjà dans ton dressing.');
+   }
+   if(!form.isConnected)return;
+   {
+    const next={...s,started:true,items:form.dataset.id&&!isTest?s.items.map(g=>g.id===id?i:g):[i,...s.items]};
+    if(!next.items.some(x=>x.id===id))throw Error('Restaure cette pièce avant de la modifier.');
+    const owner=scope;
+    await persist(next,[i],assets);
+    if(owner!==scope)return;
+    s=next;
+    if(form.isConnected)await tools.remembered(i);
+    if(owner!==scope)return;
+    retainStorage().catch(()=>{});
+   }
+   return {i,id,isTest};
+}
+async function attachScan(editor,file,preview,generated,info){
+ const print=file?await signature(file):'';
+ if(!editor.isConnected)return;
+ const fields=editor.elements;
+ if(!editor.dataset.id){
+  fields.namedItem('name').value=info.name;
+  fields.namedItem('category').value=info.category;
+  if(!fields.namedItem('color').value)fields.namedItem('color').value=info.color;
+ }
+ if(file){
+  pendingSource=file;originalPic=preview;showPhoto(preview);
+  editor.querySelector('#versions')?.setAttribute('hidden','');
+ }
+ if(generated)tools.generated(generated,print);
+ else if(file)await tools.check(file,false);
+}
+const scanner=catalogue({btn,chat,awake,items:()=>s.items,trash:()=>s.trash,accept:attachScan,
+ async save(editor,file,preview,info){
+  if(!editor.isConnected||editor.dataset.id||!file)return;
+  await attachScan(editor,file,preview,'',info);
+  if(!editor.isConnected)return;
+  const data=new FormData(editor);
+  const saved=await storeEditor(editor,data,Object.fromEntries(data));
+  if(!saved||!editor.isConnected)return;
+  const {i}=saved;
+  // A failed network handoff must never produce another garment on retry.
+  editor.dataset.id=i.id;delete editor.dataset.dirty;delete editor.dataset.changed;
+  pendingSource=null;tools.start(i);
+  const main=editor.querySelector('button[type=submit]');
+  if(main)main.textContent='Enregistrer';
+  $('#sheetTitle').textContent='Ma pièce';
+  dialog.querySelector('[data-a=savePiece]').textContent='Enregistrer';
+  filter='';tabFilter='';render();
+  return i;
+ }
+});
 async function edit(i={},fromLook=false){
  if(!choseAssistant(s))return setupAssistant(()=>edit(i,fromLook));
  if(i.id&&!items().includes(i))throw Error('Restaure cette pièce avant de la modifier.');
@@ -740,6 +812,7 @@ async function edit(i={},fromLook=false){
  if(owner!==scope||owner!==(account.id||'')||origin!==dialog.firstElementChild)throw new DOMException('Interrompu','AbortError');
  originalPic=pendingPic=image;
  sheet(id?'Ma pièce':'Nouvelle pièce',`<form id="editor" data-id="${e(id)}">
+ ${!id||!fake()?btn('catalogue',id?'Recréer la photo catalogue':'Scanner un vêtement',ic('spark')+(id?'Recréer la photo catalogue':'Scanner un vêtement'),'catEntry'):''}
  ${['vision','studio'].includes(s.assistantMode)&&s.autoIdentify===true?`<p class="fine autoTip">${s.assistantMode==='vision'?'Identification sur cet appareil.':'Photo identifiée par OpenAI à l’ajout.'} ${btn('disableIdentify','Désactiver l’identification automatique','Désactiver','link')}</p>`:''}
  <label class="take"><div id="preview">${id?pic(i):ic('photo')}</div><span>${id?'Changer la photo':'Photo ou appareil photo'}</span><input type="file" accept="image/*" id="pieceFile" class="visually"></label>
  ${tools.controls(i)}
@@ -915,7 +988,7 @@ async function sharing(){
   </div>`,'share');
  const box=dialog.querySelector('.appShare .f-qr');
  try{
-  const {default:qrcode}=await import('./qrcode.js?opa=66959cd7e52b33f6');
+  const {default:qrcode}=await import('./qrcode.js?opa=a95277a73ae97fad');
   if(!box.isConnected)return;
   const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
   box.innerHTML=qr.createSvgTag(7,28);
@@ -1020,6 +1093,11 @@ async function action(a,id,node){
  if(a==='jr-new')return entries.open();
  if(a.startsWith('jr-'))return entries.action(a,id);
  if(a==='push'||a.startsWith('push-'))return reminder.action(a,node);
+ if(a==='catalogue'){
+  const editor=$('#editor');if(!editor)return;
+  tools.cancelIdentify();
+  return scanner.open(editor,find(editor.dataset.id),pendingSource);
+ }
  if(a==='retouch'||a==='undoPhoto'||a.startsWith('pt-'))return tools.action(a,id,pendingPic,originalPic);
  if(a==='replaceRecord'){
   if(!hist().some(h=>h.id===id&&h.date===date))return;
@@ -1285,38 +1363,9 @@ document.addEventListener('submit',ev=>{
   if(form.id==='wish')return refresh({mood:f.mood.trim(),event:f.event.trim()});
   if(form.id==='chooseDay'){changeDay(f.date);return navigate('home')}
   if(form.id==='editor'){
-   const isTest=!!form.dataset.id&&fake(),id=isTest?uid():form.dataset.id||uid();
-   if(!f.name.trim())throw Error('Donne un nom à ta pièce.');
-   const old=find(id);
-   const i={...old,...tools.data(),id,name:f.name.trim(),category:f.category,material:f.material.trim(),model:f.model.trim(),fit:f.fit.trim(),sku:f.sku.trim(),features:f.features.trim(),aliases:f.aliases.trim(),color:f.color.trim(),notes:f.notes.trim(),image:pendingPic,brand:f.brand.trim(),size:f.size.trim(),style:f.style,favorite:!!f.favorite,available:!!f.available,seasons:data.getAll('season')};
-   const keep=new Set(data.getAll('keepRule'));
-   i.wearRules=readRules(find(id)?.wearRules).filter((_,n)=>keep.has(String(n)));
-   const assets=new Map();
-   const chosen=tools.chosen();
-   if(chosen&&old&&!pendingSource&&[old.imageHash,old.sourceHash,...(old.previous||[])].includes(chosen)){
-    i.imageHash=chosen;i.image=true;
-    i.previous=[...new Set([...(old.previous||[]),old.imageHash].filter(h=>h&&h!==chosen&&h!==i.sourceHash))];
-   }else if(old?.imageHash&&!pendingSource&&pendingPic===originalPic)i.image=true;
-   if(i.image)await stagePhoto(i,pendingSource,assets);
-   tools.saveCloseups(i,assets);
-   if(i.imageHash)i.previous=(i.previous||[]).filter(h=>h!==i.imageHash&&h!==i.sourceHash);
-   const introduced=[i.imageHash,i.sourceHash].filter(hash=>hash&&hash!==old?.imageHash&&hash!==old?.sourceHash);
-   if(introduced.length){
-    const other=copyIndex([...s.items,...s.trash].filter(x=>x.id!==id));
-    if(introduced.some(hash=>other.has(hash)))throw Error('Cette photo est déjà dans ton dressing.');
-   }
-   if(!form.isConnected)return;
-   {
-    const next={...s,started:true,items:form.dataset.id&&!isTest?s.items.map(g=>g.id===id?i:g):[i,...s.items]};
-    if(!next.items.some(x=>x.id===id))throw Error('Restaure cette pièce avant de la modifier.');
-    const owner=scope;
-    await persist(next,[i],assets);
-    if(owner!==scope)return;
-    s=next;
-    if(form.isConnected)await tools.remembered(i);
-    if(owner!==scope)return;
-    retainStorage().catch(()=>{});
-   }
+   const saved=await storeEditor(form,data,f);
+   if(!saved||!form.isConnected)return;
+   const {id,isTest}=saved;
    if(returnToLook&&!isTest){
     const ids=!form.dataset.id&&!look.ids.includes(i.id)?[...look.ids,i.id]:look.ids;
     look={...look,ids,custom:true,missing:[],manualIDs:[...new Set([...(look.manualIDs||[]),...ids.filter(x=>!look.ids.includes(x))])]};
