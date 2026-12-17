@@ -1,5 +1,5 @@
-import {icon} from './icons.js?opa=a95277a73ae97fad';
-import {turntable} from './turntable.js?opa=a95277a73ae97fad';
+import {icon} from './icons.js?opa=a8cf3397b2550510';
+import {turntable} from './turntable.js?opa=a8cf3397b2550510';
 
 export function inspectGarment(host,front,back,after=true){
  const root=document.createElement('dialog');
@@ -27,12 +27,82 @@ export function inspectGarment(host,front,back,after=true){
  });
  document.body.append(root);root.showModal();watcher.observe(document.body,{childList:true,subtree:true});view(after);
 }
-import {categories,esc} from './local.js?opa=a95277a73ae97fad';
-import {checkedImage,media,digest,thumbnail,asDataURL,version,fromDataURL} from './vault.js?opa=a95277a73ae97fad';
-import {accessText,availability,regenerate} from './intelligence.js?opa=a95277a73ae97fad';
-import {copyIndex} from './photos.js?opa=a95277a73ae97fad';
-import {recognitionInstalled,startVision} from './vision.js?opa=a95277a73ae97fad';
-import {signature,knownPrints,similar} from './piece-tools.js?opa=a95277a73ae97fad';
+import {categories,esc} from './local.js?opa=a8cf3397b2550510';
+import {checkedImage,media,digest,thumbnail,asDataURL,version,fromDataURL} from './vault.js?opa=a8cf3397b2550510';
+import {accessText,availability,regenerate} from './intelligence.js?opa=a8cf3397b2550510';
+import {copyIndex} from './photos.js?opa=a8cf3397b2550510';
+import {recognitionInstalled,startVision} from './vision.js?opa=a8cf3397b2550510';
+import {signature,knownPrints,similar} from './piece-tools.js?opa=a8cf3397b2550510';
+
+// Use the native full-resolution capture on iOS. On browsers that can
+// silently ignore capture=environment, offer an explicit local viewfinder.
+// The file input stays available even after a denied camera request.
+function viewfinder({root,one,alive,load,fail,signal}){
+ const video=one('video'),take=one('[data-a=cat-snap]'),start=one('[data-a=cat-camera]');
+ const fallback=one('#catalogue-file').closest('label'),label=one('#cat-title');
+ let active;
+ const stop=stream=>stream?.getTracks().forEach(track=>track.stop());
+ function finish(){
+  if(!active)return;
+  const previous=active;active=null;
+  clearTimeout(previous.timer);
+  stop(previous.stream);video.pause();video.srcObject=null;
+  root.removeAttribute('data-camera');label.textContent='Photo catalogue';
+  take.disabled=true;
+  if(alive())start.focus({preventScroll:true});
+ }
+ function unavailable(session,reason){
+  if(active!==session)return;
+  finish();
+  if(!alive())return;
+  start.hidden=true;fallback.hidden=false;
+  fail(Error(reason==='NotAllowedError'?'Caméra non autorisée. Choisis une photo ou autorise la caméra dans ton navigateur.':'Caméra indisponible. Utilise le sélecteur de l’appareil ou la photothèque.'));
+ }
+ async function open(){
+  if(active||!alive())return;
+  const session=active={};
+  one('.catError').hidden=true;
+  root.setAttribute('data-camera','');root.scrollTop=0;
+  label.textContent='Cadre toute la pièce';take.disabled=true;
+  one('[data-a=cat-cancel-camera]').focus({preventScroll:true});
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{
+    facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}
+   }});
+   if(active!==session||!alive()){stop(stream);return}
+   session.stream=stream;
+   stream.getVideoTracks()[0].addEventListener('ended',()=>unavailable(session),{once:true});
+   session.timer=setTimeout(()=>unavailable(session),10000);
+   video.muted=true;video.srcObject=stream;await video.play();
+   if(active!==session||!alive())return;
+   if(!video.videoWidth||!video.videoHeight)throw Error();
+   clearTimeout(session.timer);take.disabled=false;
+  }catch(err){unavailable(session,err.name)}
+ }
+ async function snap(){
+  const session=active;
+  if(!session||take.disabled||!alive())return;
+  take.disabled=true;
+  try{
+   if(video.readyState<2||!video.videoWidth||!video.videoHeight)throw Error();
+   const canvas=document.createElement('canvas');
+   canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+   canvas.getContext('2d',{alpha:false}).drawImage(video,0,0);
+   const file=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.98));
+   canvas.width=canvas.height=0;
+   if(active!==session||!alive())return;
+   if(!file)throw Error();
+   finish();await load(file);
+  }catch{unavailable(session)}
+ }
+ const native=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ start.hidden=native||!navigator.mediaDevices?.getUserMedia;
+ fallback.hidden=!start.hidden;
+ signal.addEventListener('abort',finish,{once:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()},{signal});
+ window.addEventListener('pagehide',finish,{signal});
+ return {open,snap,finish,showing:()=>!!active};
+}
 
 // No network work with the photograph before the user picks a destination.
 // The sheet below stays mounted, including any manual edits to the piece.
@@ -56,7 +126,11 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
     <i aria-hidden="true"></i>
    </div>
    <p role="status" class="catStatus"></p>
-   <div class="catFiles">${upload('file','Photographier',true)}${upload('library','Photothèque')}</div>
+   <div class="catFinder">
+    <video muted playsinline aria-label="Aperçu de l’appareil photo"></video>
+    <div>${button('cancel-camera','Annuler','link')}${button('snap','Prendre la photo','primary','photo')}</div>
+   </div>
+   <div class="catFiles">${button('camera','Photographier','catPick','photo')}${upload('file','Photographier',true)}${upload('library','Photothèque')}</div>
    <section class="catReady" hidden>
     <form id="catalogue-request">
      <div class="catMeta" ${item?'hidden':''}>
@@ -78,6 +152,7 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
   const close=one('[data-a=cat-close]');close.lastChild.remove();
   const status=one('.catStatus'),stage=one('.catStage'),image=one('.catStage img'),error=one('.catError');
   const name=one('#cat-name'),kind=one('#cat-kind'),form=one('form'),note=one('.catNotice');
+  const camera=viewfinder({root,one,alive,load,fail,signal:abort.signal});
   const saved=()=>!!(item&&(item.sourceHash||item.imageHash)&&!initial);
   const field=k=>form.querySelector('[data-a=cat-'+k+']');
   function end(){
@@ -168,7 +243,11 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
   async function perform(key){
    if(!alive())return;
    if(key==='close'){if(!send)end();return}
-   if(loading||!preview)return;
+   if(key==='cancel-camera'){camera.finish();return}
+   if(key==='snap')return camera.snap();
+   if(loading||camera.showing())return;
+   if(key==='camera')return camera.open();
+   if(!preview)return;
    error.hidden=true;
    if(key==='distinct'){accepted=true;show();return}
    if(matched&&!accepted)return;
@@ -203,7 +282,7 @@ export function catalogue({btn,chat,items,trash,accept,save,awake}){
     end();
    }finally{send=false;if(alive()){busy();show()}}
   }
-  root.addEventListener('cancel',ev=>{ev.preventDefault();if(!send)end()});
+  root.addEventListener('cancel',ev=>{ev.preventDefault();if(camera.showing())camera.finish();else if(!send)end()});
   form.addEventListener('submit',ev=>{ev.preventDefault();ev.stopPropagation()});
   name.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();name.blur()}});
   root.addEventListener('click',ev=>{

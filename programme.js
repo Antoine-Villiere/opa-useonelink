@@ -1,6 +1,6 @@
-import {day,shift,esc as e,styles} from './local.js?opa=a95277a73ae97fad';
-import {icon} from './icons.js?opa=a95277a73ae97fad';
-import {climate} from './weather.js?opa=a95277a73ae97fad';
+import {day,shift,esc as e,styles} from './local.js?opa=a8cf3397b2550510';
+import {icon} from './icons.js?opa=a8cf3397b2550510';
+import {climate} from './weather.js?opa=a8cf3397b2550510';
 
 const defaultWeek=['bureau','bureau','bureau','bureau','bureau','casual','casual'];
 const days=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
@@ -51,7 +51,7 @@ export function program({get,sheet,primary,btn,row,select,update}){
     let timer;
     const done=(e,v)=>{clearTimeout(timer);cancel=null;worker?.terminate();worker=null;e?reject(e):resolve(v)};
     cancel=()=>done(new DOMException('Fermé','AbortError'));
-    worker=new Worker(new URL('./agenda-reader.js?opa=a95277a73ae97fad',import.meta.url),{type:'module'});
+    worker=new Worker(new URL('./agenda-reader.js?opa=a8cf3397b2550510',import.meta.url),{type:'module'});
     timer=setTimeout(()=>done(Error('Essaie un calendrier avec moins d’événements.')),7500);
     worker.onmessage=ev=>done(ev.data?.failed?Error(problem):null,ev.data);
     worker.onerror=ev=>{ev.preventDefault();done(Error(problem))};

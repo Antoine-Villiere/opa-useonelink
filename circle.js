@@ -1,10 +1,10 @@
-import {esc as e,day,uid} from './local.js?opa=a95277a73ae97fad';
-import {readCode,readInvitation} from './read-code.js?opa=a95277a73ae97fad';
-import {icon} from './icons.js?opa=a95277a73ae97fad';
-import {garment} from './illustrations.js?opa=a95277a73ae97fad';
-import {queueAll,completeTask,version,rememberConsent} from './vault.js?opa=a95277a73ae97fad';
-import {account,rpc,edge} from './account.js?opa=a95277a73ae97fad';
-import {keyOf,publication,automaticQueue,recipients,inspired,composePhoto,shareable} from './sharing.js?opa=a95277a73ae97fad';
+import {esc as e,day,uid} from './local.js?opa=a8cf3397b2550510';
+import {readCode,readInvitation} from './read-code.js?opa=a8cf3397b2550510';
+import {icon} from './icons.js?opa=a8cf3397b2550510';
+import {garment} from './illustrations.js?opa=a8cf3397b2550510';
+import {queueAll,completeTask,version,rememberConsent} from './vault.js?opa=a8cf3397b2550510';
+import {account,rpc,edge} from './account.js?opa=a8cf3397b2550510';
+import {keyOf,publication,automaticQueue,recipients,inspired,composePhoto,shareable} from './sharing.js?opa=a8cf3397b2550510';
 
 const inviteKey='opa-invitation';
 const tokenPattern=/^[a-f0-9]{64}$/;
@@ -304,7 +304,7 @@ export function community({sheet,close,btn,row,primary,notify,get,setSocial,find
  const confirm=(headline,note,cmd,label,id='')=>sheet(headline,`<section class="f-private"><p>${e(note)}</p>${primary('f-do-'+cmd,label,'',id)}${btn('close','Annuler','Annuler','link')}</section>`,'friends');
  async function invite(){
   if(!await fresh())return;
-  const {default:qrcode}=await import('./qrcode.js?opa=a95277a73ae97fad');
+  const {default:qrcode}=await import('./qrcode.js?opa=a8cf3397b2550510');
   const invitation=await rpc('invite');
   link=location.origin+'/#invite='+invitation.token;
   const qr=qrcode(0,'M');qr.addData(link);qr.make();

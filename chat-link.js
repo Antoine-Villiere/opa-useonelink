@@ -1,14 +1,14 @@
-import {edge,account} from './account.js?opa=a95277a73ae97fad';
-import {version,digest,digestPattern,savedItem,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=a95277a73ae97fad';
-import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=a95277a73ae97fad';
-import {esc as e,clean,day,shift,categories} from './local.js?opa=a95277a73ae97fad';
-import {icon} from './icons.js?opa=a95277a73ae97fad';
-import {inspectGarment} from './catalogue.js?opa=a95277a73ae97fad';
-import {assessLook} from './stylist.js?opa=a95277a73ae97fad';
-import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=a95277a73ae97fad';
-import {copyIndex} from './photos.js?opa=a95277a73ae97fad';
-import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=a95277a73ae97fad';
-import {catalogData,catalogMatches,validRows} from './chat-catalog.js?opa=a95277a73ae97fad';
+import {edge,account} from './account.js?opa=a8cf3397b2550510';
+import {version,digest,digestPattern,savedItem,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=a8cf3397b2550510';
+import {selectionData,sealSelection,readDraft} from './chat-packet.js?opa=a8cf3397b2550510';
+import {esc as e,clean,day,shift,categories} from './local.js?opa=a8cf3397b2550510';
+import {icon} from './icons.js?opa=a8cf3397b2550510';
+import {inspectGarment} from './catalogue.js?opa=a8cf3397b2550510';
+import {assessLook} from './stylist.js?opa=a8cf3397b2550510';
+import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=a8cf3397b2550510';
+import {copyIndex} from './photos.js?opa=a8cf3397b2550510';
+import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=a8cf3397b2550510';
+import {catalogData,catalogMatches,validRows} from './chat-catalog.js?opa=a8cf3397b2550510';
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
 const approved=x=>typeof x==='string'&&/^https:\/\/opa-mon-styliste\.[a-z0-9-]+\.chatgpt\.site$/.test(x);

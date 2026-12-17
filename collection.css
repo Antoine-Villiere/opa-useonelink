@@ -164,7 +164,11 @@ label.scan-qr .ico{width:19px;height:19px}
 .catStatus:empty{display:none}
 .catFiles,.catMeta{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:11px}
 .catPick{margin:0;font-size:14px;cursor:pointer;position:relative;padding:4px}
-.catPick:first-child{background:var(--ink);color:var(--bg)}
+.catFinder,#catalogue[data-camera]>:not(.catFinder,.catHead){display:none}
+#catalogue[data-camera] .catFinder{display:grid;gap:12px}
+.catFinder video{width:100%;height:min(66dvh,640px);max-height:calc(94dvh - 133px - env(safe-area-inset-bottom));border-radius:22px;object-fit:contain;background:#0a0a0b}
+.catFinder>div{display:grid;grid-template-columns:1fr 2fr;gap:9px}
+.catFiles>.catPick:not(:last-child){background:var(--ink);color:var(--bg)}
 .catPick:focus-within{outline:2px solid var(--blue)}
 .catMeta label{margin:0;min-width:0;display:block;font-weight:500;font-size:13px;color:var(--muted)}
 .catMeta input,.catMeta select{width:100%;min-width:0;font-size:16px;margin-top:5px;height:46px;border-radius:14px;background:var(--card);color:var(--ink);padding:8px 11px}

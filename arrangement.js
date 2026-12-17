@@ -1,6 +1,6 @@
-import {outfitSlot} from './stylist.js?opa=a95277a73ae97fad';
-import {renderInputs,upToDate} from './fitting.js?opa=a95277a73ae97fad';
-import {same} from './local.js?opa=a95277a73ae97fad';
+import {outfitSlot} from './stylist.js?opa=a8cf3397b2550510';
+import {renderInputs,upToDate} from './fitting.js?opa=a8cf3397b2550510';
+import {same} from './local.js?opa=a8cf3397b2550510';
 
 // Keep record order intact. A long garment can span rows only when every
 // other piece still has a full tap target. Otherwise use a compact flat lay.
