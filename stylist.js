@@ -848,20 +848,30 @@ export function suggest(items,context={}) {
     }
   }
   options.push(...alternates)
+  function missingFor(look){
+    const result=[...look.missing]
+    if(c.wet&&!look.pieces.some(p=>(p.category==='outer'&&p.shell)||umbrella.test(p.name)))result.push('Parapluie')
+    return result
+  }
   if(Array.isArray(context.candidates)){
     const existing=new Set()
     for(const set of options){
       if(context.candidates.length>=18)break
-      if(set.missing.length)continue
+      // Indoor alternatives must still have a complete base, bottom and shoes.
+      // Only the in-app adviser can display the missing layer on the chosen look.
+      if(set.missing.length&&!(context.indoorOptions&&context.candidateNeeds instanceof Map&&
+        set.missing.length===1&&set.missing[0]===labels.outer))continue
       const ids=set.pieces.map(p=>p.id)
       const key=JSON.stringify([...ids].sort())
-      if(ids.length&&!existing.has(key)){existing.add(key);context.candidates.push(ids)}
+      if(ids.length&&!existing.has(key)){
+        existing.add(key);context.candidates.push(ids)
+        context.candidateNeeds?.set(ids,missingFor(set))
+      }
     }
   }
   const variant=Number.isSafeInteger(context.variant) ? Math.max(0,context.variant) : 0
   const chosen=options[variant%options.length] || best
-  const missing=[...chosen.missing]
-  if (c.wet && !chosen.pieces.some(p=>(p.category==='outer' && p.shell) || umbrella.test(p.name))) missing.push('Parapluie')
+  const missing=missingFor(chosen)
   return {ids:chosen.pieces.map(p=>p.id),reason:explain(chosen,c),missing,
     ...(context.offerChoices?{choices:options.length}:{} )}
 }

@@ -11,3 +11,4 @@
 .adv-reference{padding:12px 14px;margin:0;border-radius:16px;background:var(--card);font-size:14px;line-height:1.5;color:var(--muted);max-height:21dvh;overflow:auto;white-space:pre-line;overscroll-behavior:contain}
 .adv-actions [data-a=adv-follow]{width:100%;gap:8px}
 .adv-actions [data-a=adv-follow] .ico{width:18px;height:18px}
+.adv .adv-weather{font-size:14px;font-weight:550;line-height:1.38;color:var(--ink);background:var(--ice);padding:11px 14px;border-radius:15px;margin:0}

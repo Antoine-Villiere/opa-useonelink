@@ -1,7 +1,7 @@
 // The relay only sees short-lived authenticated ciphertext. Every selection
 // has a new AES key. Its local counterpart is a non-exportable CryptoKey.
-import {suggest,assessLook,weeklyLimit,outfitSlot,underlayerName} from './stylist.js?opa=a2c25b8bac7030c8';
-import {requestContext} from './wardrobe-talk.js?opa=a2c25b8bac7030c8';
+import {suggest,assessLook,weeklyLimit,outfitSlot,underlayerName} from './stylist.js?opa=b6eb87464eeba18f';
+import {requestContext} from './wardrobe-talk.js?opa=b6eb87464eeba18f';
 const utf=new TextEncoder();
 const string=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
 const b64=b=>{

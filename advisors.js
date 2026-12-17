@@ -1,8 +1,8 @@
-import {icon} from './icons.js?opa=a2c25b8bac7030c8';
-import {esc as e,day} from './local.js?opa=a2c25b8bac7030c8';
-import {account} from './account.js?opa=a2c25b8bac7030c8';
-import {analyse,recordDate} from './wardrobe-talk.js?opa=a2c25b8bac7030c8';
-import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=a2c25b8bac7030c8';
+import {icon} from './icons.js?opa=b6eb87464eeba18f';
+import {esc as e,day} from './local.js?opa=b6eb87464eeba18f';
+import {account} from './account.js?opa=b6eb87464eeba18f';
+import {analyse,recordDate} from './wardrobe-talk.js?opa=b6eb87464eeba18f';
+import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=b6eb87464eeba18f';
 const modes={
  consult:['Question','Comment porter un chino beige au bureau ?','Demander à OpenAI'],
  compose:['Composer','Que porter avec mon chino au bureau ?','Chercher une tenue'],
@@ -72,6 +72,11 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
  }
  function output(){
   const r=result,items=r.ids.map(find).filter(Boolean),list=r.matches;
+  const needs=r.missing||[];
+  const indoor=needs.includes('Veste')&&needs.every(n=>n==='Veste'||n==='Parapluie');
+  const reminder=indoor?'Pour l’intérieur. Prévois une veste'+(needs.includes('Parapluie')?' et un parapluie':'')+' pour sortir.':
+   needs.length===1&&needs[0]==='Parapluie'?'Pour la pluie, prévois un parapluie.':
+   needs.length?'À compléter · '+needs.join(', '):'';
   const report=r.stats?`<div class="adv-stats">${['Jours','Portées','À découvrir'].map((v,n)=>`<div><strong>${r.stats[n]}</strong>${v}</div>`).join('')}</div>`:'';
   const mini=i=>`<span class="row"><span class="smallArt">${pic(i)}</span><span>${e(i.name)}<small>${e([i.brand,i.color].filter(Boolean).join(' · '))}</small></span></span>`;
   sheet(list?'Vérifie les pièces':modes[mode][0],`<form class="adv" id="adv-result">
@@ -79,7 +84,8 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
    ${report}${r.answer?`<p class="adv-answer">${e(r.answer)}</p>`:''}
    ${r.samples?.length&&r.stats[0]?'<h3>À redécouvrir</h3>'+r.samples.map(mini).join(''):''}
    ${list?list.map(matched).join(''):items.length?`<div class="adv-composition" aria-label="Pièces proposées">${items.map(mini).join('')}</div>`:''}
-   ${list||items.length?'<button class="primary" type="submit">Voir et ajuster la tenue</button>':''}
+   ${reminder?`<p class="adv-weather">${e(reminder)}</p>`:''}
+   ${list||items.length?`<button class="primary" type="submit">${r.action==='clarify'?'Compléter la tenue':'Voir et ajuster la tenue'}</button>`:''}
    ${list?'<p class="fine">Tu pourras ensuite la valider sur l’écran Tenue.</p>':''}
    <div class="adv-actions">${mode==='compose'&&r.choices>1&&!r.generated?btn('adv-next','Une autre idée','Une autre idée','quiet'):''}
    ${r.generated&&r.chat&&capabilities()?.personal?btn('adv-follow','Poursuivre la discussion',icon('chat')+'Poursuivre la discussion','quiet'):''}
@@ -128,6 +134,7 @@ export function advisors({sheet,btn,primary,row,pic,get,context,preview,accountV
   const ctx=context(date);
   if(mode==='consult'||form.elements.remote?.checked){
    const request=adviserRequest(get(),mode,question,ctx,!!form.elements.notes?.checked);
+   if(request.incomplete){result=request.incomplete;output();return}
    if(previous&&mode==='consult')request.body.prompt='Échange précédent pour contexte '+previous+'\nNouvelle demande '+question.slice(0,460);
    controller=new AbortController();
    const submit=form.querySelector('[type=submit]'),was=submit.textContent;

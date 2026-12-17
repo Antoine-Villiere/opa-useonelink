@@ -1,8 +1,8 @@
-import {account,edge} from './account.js?opa=a2c25b8bac7030c8';
-import {studioTurn} from './studio-client.js?opa=a2c25b8bac7030c8';
-import {uid,clean,day} from './local.js?opa=a2c25b8bac7030c8';
-import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=a2c25b8bac7030c8';
-import {suggest,outfitSlot} from './stylist.js?opa=a2c25b8bac7030c8';
+import {account,edge} from './account.js?opa=b6eb87464eeba18f';
+import {studioTurn} from './studio-client.js?opa=b6eb87464eeba18f';
+import {uid,clean,day} from './local.js?opa=b6eb87464eeba18f';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=b6eb87464eeba18f';
+import {suggest,outfitSlot} from './stylist.js?opa=b6eb87464eeba18f';
 let status,owner='',time=0,request;
 export const capabilities=()=>account.id===owner&&account.id?status:null;
 export async function availability(force=false){
@@ -88,28 +88,43 @@ export function summary(i,index=0,uses=0,notes=false){
   fit:line([i.fit,i.features].filter(Boolean).join(' · '),80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
   uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
 }
-import {counts} from './wardrobe-talk.js?opa=a2c25b8bac7030c8';
+import {counts,requestContext} from './wardrobe-talk.js?opa=b6eb87464eeba18f';
 export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
  const {uses}=counts(state);
- const candidates=[],describe=String(prompt).trim();
+ const candidates=[],candidateNeeds=new Map(),describe=String(prompt).trim();
  const usePlans=mode==='compose'||mode==='consult';
- const proposal=usePlans?suggest(state.items,{...ctx,mood:[ctx.mood,describe].filter(Boolean).join('. '),variant:0,candidates}):null;
+ // Use the same exclusions, occasion and explicitly stated temperature as the
+ // local stylist. Keep the real forecast and the saved dressing untouched.
+ const request=usePlans?requestContext(state.items,{...ctx,variant:0,offerChoices:true,candidates,
+  indoorOptions:mode==='compose',candidateNeeds},describe):null;
+ const proposal=request?suggest(request.active,request.c):null;
+ const weather=request?.c||ctx;
+ const indoors=candidates.length>0&&candidates.every(set=>candidateNeeds.get(set)?.includes('Veste'));
+ const incomplete=mode==='compose'&&!candidates.length?{
+  action:'clarify',date:ctx.date,ids:proposal.ids,missing:proposal.missing,
+  answer:'Aucune tenue complète pour ces critères. '+(proposal.ids.length?
+   'Tu peux garder ces pièces et compléter la tenue à la main.':'Essaie une autre occasion ou vérifie les pièces disponibles.')
+ }:null;
  const inUse=new Set(candidates.flat());
  const inventory=[...state.items].sort((a,b)=>Number(inUse.has(b.id))-Number(inUse.has(a.id)));
  if(inventory.length>400)throw Error('Ce conseil accepte jusqu’à 400 pièces. Ta sélection locale reste disponible.');
  const aliases=new Map(inventory.map((g,i)=>[g.id,'p'+i]));
  const context={date:ctx.date,day:new Date(ctx.date+'T12:00:00').toLocaleString('fr-FR',{weekday:'long'}),
-   temp:Number.isFinite(ctx.temp)?Math.round(ctx.temp):null,low:Number.isFinite(ctx.min)?Math.round(ctx.min):null,
-   rain:!!ctx.rain,mood:line(ctx.mood,180),event:line(ctx.event,150)};
- const body={mode,prompt:describe,context,items:inventory.map((g,i)=>summary(g,i,uses.get(g.id)||0,withNotes)),
+   temp:Number.isFinite(weather.temp)?Math.round(weather.temp):null,low:Number.isFinite(weather.min)?Math.round(weather.min):null,
+   rain:!!weather.rain,mood:line(ctx.mood,180),event:line(ctx.event,150)};
+ const instruction=indoors?'Choisis une tenue pour l’intérieur parmi les ensembles proposés. La veste manque pour les trajets, OPA! le signale séparément. ':'';
+ const body={mode,prompt:instruction+describe.slice(0,1000-instruction.length),context,items:inventory.map((g,i)=>summary(g,i,uses.get(g.id)||0,withNotes)),
   looks:candidates.map(row=>row.map(id=>aliases.get(id)))};
- return {body,proposal,resolve(result){
+ return {body,proposal,incomplete,resolve(result){
   if(!['answer','clarify','plan','record'].includes(result?.action)||!Array.isArray(result.refs)||!result.answer)throw Error('Conseil incomplet.');
   const refs=result.refs,ids=refs.map(alias=>inventory[body.items.findIndex(g=>g.ref===alias)]?.id);
   if(!ids.every(Boolean)||ids.length!==new Set(ids).size||ids.length>16||(!['record','plan'].includes(result.action)===!!ids.length))throw Error('Vérifie les pièces de ce conseil.');
-  if(result.action==='plan'&&!candidates.some(set=>set.length===ids.length&&set.every(id=>ids.includes(id))))throw Error('Cette tenue ne respecte pas tes critères.');
+  const chosen=result.action==='plan'&&candidates.find(set=>set.length===ids.length&&set.every(id=>ids.includes(id)));
+  if(result.action==='plan'&&!chosen)throw Error('Cette tenue ne respecte pas tes critères.');
   if(result.action==='record'&&(!describe||!['record','consult'].includes(mode)))throw Error('Vérifie cette tenue dans le journal.');
-  return {ids,action:result.action,answer:String(result.answer).slice(0,1300),generated:true,date:ctx.date};
+  const explicit=chosen?request.choices.filter(w=>w.dims.length&&w.matches.length===1).map(w=>w.matches[0].id):[];
+  return {ids,action:result.action,answer:String(result.answer).slice(0,1300),generated:true,date:ctx.date,
+   ...(chosen?{missing:candidateNeeds.get(chosen)||[],manualIDs:ids.filter(id=>explicit.includes(id))}:{})};
  }};
 }
 export async function identify(source,correction='',signal){
