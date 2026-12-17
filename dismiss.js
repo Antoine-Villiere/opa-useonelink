@@ -74,7 +74,10 @@ export function installDismiss(doc=document){
    return;
   }
   blockClickUntil=0;
-  if(ev.defaultPrevented||ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey)return;
+  if(ev.defaultPrevented)return;
+  // Touch events may carry keyboard meta-state on Android. Only reserve
+  // modified pointer drags for desktop text selection and shortcuts.
+  if(!touch&&ev.pointerType!=='touch'&&(ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey))return;
   if(touch?ev.touches.length!==1:ev.button!==0||ev.isPrimary===false)return;
   const target=ev.target,root=target.closest?.('dialog[open]');
   if(!root||target.closest(interactive)||root.matches('[data-dismiss],[data-camera],[aria-busy="true"]'))return;
@@ -94,7 +97,7 @@ export function installDismiss(doc=document){
     if(node===root)break;
    }
   }
-  const g={root,target,first:root.firstElementChild,x,y,top:rect.top,left:rect.left,
+  const g={root,target,first:root.firstElementChild,x,y,top:rect.top,left:rect.left,touchPointer:!touch&&ev.pointerType==='touch',
    edge:x-rect.left>=44&&x-rect.left<=(handle?Math.max(76,rect.width*.56):76),events:new AbortController(),
    samples:[{time:ev.timeStamp,distance:0}],axis:''};
   if(!onTop(g))return;
@@ -116,7 +119,10 @@ export function installDismiss(doc=document){
     root.dataset.dismissAxis=g.axis;
     root.dataset.dismiss='drag';
    }
-   if(touch&&!event.cancelable&&!release)return abort();
+   // GeckoView can deliver non-cancelable move events on a grip even
+   // though its touch-action already reserves panning for the app.
+   // Native list scrolling must still win everywhere else.
+   if(touch&&!event.cancelable&&!release&&!handle)return abort();
    if(event.cancelable)event.preventDefault();
    const distance=Math.max(0,g.axis==='x'?dx:dy);
    const samples=g.samples,time=event.timeStamp;
@@ -144,8 +150,16 @@ export function installDismiss(doc=document){
    g.watcher.observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});
   }
  }
- listen(doc,'touchstart',ev=>begin(ev,true));
- listen(doc,'pointerdown',ev=>{if(ev.pointerType!=='touch')begin(ev,false)});
+ // Headers reserve panning in CSS. Start at pointerdown so that
+ // browsers which consume the following touchstart still deliver a drag.
+ // The body keeps its native scrolling and its single-touch fallback.
+ listen(doc,'touchstart',ev=>{
+  if(gesture?.touchPointer&&ev.touches.length===1)return;
+  begin(ev,true);
+ });
+ listen(doc,'pointerdown',ev=>{
+  if(ev.pointerType!=='touch'||ev.target.closest?.(handles))begin(ev,false);
+ });
  listen(doc,'click',ev=>{
   if(ev.detail===0||!gesture?.axis&&Date.now()>=blockClickUntil)return;
   ev.preventDefault();ev.stopImmediatePropagation();

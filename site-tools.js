@@ -1,8 +1,8 @@
 // WebMCP is optional. The browser can discover help, but receives no wardrobe
 // data before a local, time-limited opt-in. No provider credential lives here.
-import {day,shift,clean} from './local.js?opa=c64cd4163afbb389';
-import {analyse,recordDate,composeLook} from './wardrobe-talk.js?opa=c64cd4163afbb389';
-import {outfitSlot,outfitTip} from './stylist.js?opa=c64cd4163afbb389';
+import {day,shift,clean} from './local.js?opa=c54384e3f25f1e66';
+import {analyse,recordDate,composeLook} from './wardrobe-talk.js?opa=c54384e3f25f1e66';
+import {outfitSlot,outfitTip} from './stylist.js?opa=c54384e3f25f1e66';
 
 const lifetime=20*60*1000;
 const object=(properties={},required=[])=>({type:'object',properties,required,additionalProperties:false});

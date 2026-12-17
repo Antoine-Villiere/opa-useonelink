@@ -1,6 +1,6 @@
-import {esc as e,categories} from './local.js?opa=c64cd4163afbb389';
-import {icon} from './icons.js?opa=c64cd4163afbb389';
-import {parseReceipt,receiptItem,duplicatePiece} from './receipt-lines.js?opa=c64cd4163afbb389';
+import {esc as e,categories} from './local.js?opa=c54384e3f25f1e66';
+import {icon} from './icons.js?opa=c54384e3f25f1e66';
+import {parseReceipt,receiptItem,duplicatePiece} from './receipt-lines.js?opa=c54384e3f25f1e66';
 
 const pickFile=(id,accept,label,glyph,aria=label)=>`<label class="scan-qr receipt-pick">${icon(glyph)}${e(label)}
  <input class="visually" type="file" id="${id}" aria-label="${e(aria)}" accept="${accept}"></label>`;
@@ -48,7 +48,7 @@ export function ticketImport({get,sheet,row,save}){
   const open=()=>!signal.aborted&&latest===id&&panel?.isConnected;
   const status=v=>{if(open())panel.querySelector('p').textContent=v};
   const fallback=()=>ticketButton()+row('add','Saisir une pièce','plus');
-  return import('./receipt-reader.js?opa=c64cd4163afbb389').then(({readReceipt})=>readReceipt(file,signal,status)).then(({text})=>{
+  return import('./receipt-reader.js?opa=c54384e3f25f1e66').then(({readReceipt})=>readReceipt(file,signal,status)).then(({text})=>{
    if(!open())return;
    const {pieces,skipped,limited}=parseReceipt(text,inventory());
    current=null;

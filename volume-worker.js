@@ -1,4 +1,4 @@
-import {silhouette,buildShape} from './volume-shape.js?opa=c64cd4163afbb389';
+import {silhouette,buildShape} from './volume-shape.js?opa=c54384e3f25f1e66';
 // One short-lived worker per reconstruction. Never persist face or body measurements.
 const views=[];
 self.onmessage=event=>{

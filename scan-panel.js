@@ -1,7 +1,7 @@
-import {icon} from './icons.js?opa=c64cd4163afbb389';
-import {categories,esc} from './local.js?opa=c64cd4163afbb389';
-import {asDataURL,thumbnail,version} from './vault.js?opa=c64cd4163afbb389';
-import {inspectGarment} from './catalogue.js?opa=c64cd4163afbb389';
+import {icon} from './icons.js?opa=c54384e3f25f1e66';
+import {categories,esc} from './local.js?opa=c54384e3f25f1e66';
+import {asDataURL,thumbnail,version} from './vault.js?opa=c54384e3f25f1e66';
+import {inspectGarment} from './catalogue.js?opa=c54384e3f25f1e66';
 
 const limit=6;
 const labels={local:'En attente d’envoi',waiting:'En attente',running:'Création en cours',ready:'À vérifier',failed:'À relancer'};

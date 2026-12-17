@@ -1,10 +1,10 @@
-import {account,edge,rpc} from './account.js?opa=c64cd4163afbb389';
-import {imageAvailability} from './assistant.js?opa=c64cd4163afbb389';
-import {availability,capabilities,sourceImage} from './intelligence.js?opa=c64cd4163afbb389';
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=c64cd4163afbb389';
-import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=c64cd4163afbb389';
-import {categories,uid} from './local.js?opa=c64cd4163afbb389';
-import {copyIndex} from './photos.js?opa=c64cd4163afbb389';
+import {account,edge,rpc} from './account.js?opa=c54384e3f25f1e66';
+import {imageAvailability} from './assistant.js?opa=c54384e3f25f1e66';
+import {availability,capabilities,sourceImage} from './intelligence.js?opa=c54384e3f25f1e66';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=c54384e3f25f1e66';
+import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=c54384e3f25f1e66';
+import {categories,uid} from './local.js?opa=c54384e3f25f1e66';
+import {copyIndex} from './photos.js?opa=c54384e3f25f1e66';
 
 const task='catalogue',terminal=r=>['ready','failed'].includes(r.state);
 const explain={

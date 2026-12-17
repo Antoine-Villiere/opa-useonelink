@@ -1,6 +1,6 @@
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=c64cd4163afbb389';
-import {account,edge} from './account.js?opa=c64cd4163afbb389';
-import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=c64cd4163afbb389';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=c54384e3f25f1e66';
+import {account,edge} from './account.js?opa=c54384e3f25f1e66';
+import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=c54384e3f25f1e66';
 
 const memo=new Map(),syncing=new Map();
 export async function photoTransfer(status,signal){

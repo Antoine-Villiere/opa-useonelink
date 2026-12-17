@@ -1,7 +1,7 @@
 /* Header gestures stay available above scrolled content. The rest of the
    sheet retains its native vertical scrolling and browser pinch gesture. */
 dialog :is(.grip,.sheetHead,.catHead,.rt-top,.eveningHead){
- touch-action:pan-x pinch-zoom;
+ touch-action:pinch-zoom;
  -webkit-user-select:none;user-select:none;
  cursor:grab;
 }
