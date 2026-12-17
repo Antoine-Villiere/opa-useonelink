@@ -1,11 +1,12 @@
-import {esc as e,day,uid,same} from './local.js?opa=a68fcc754192d7a5';
-import {icon} from './icons.js?opa=a68fcc754192d7a5';
-import {media,checkedImage,digest,retainStorage,thumbnail} from './vault.js?opa=a68fcc754192d7a5';
-import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=a68fcc754192d7a5';
-import {outfitSlot} from './stylist.js?opa=a68fcc754192d7a5';
-import {switchAvatar,chosenFace,bodySource,withPortrait,reapplyFace,anchoredPrompt,fittingAnchors} from './silhouettes.js?opa=a68fcc754192d7a5';
-import {turntable} from './turntable.js?opa=a68fcc754192d7a5';
-import {installAlignment} from './align.js?opa=a68fcc754192d7a5';
+import {esc as e,day,uid,same} from './local.js?opa=a2c25b8bac7030c8';
+import {icon} from './icons.js?opa=a2c25b8bac7030c8';
+import {media,checkedImage,digest,retainStorage,thumbnail} from './vault.js?opa=a2c25b8bac7030c8';
+import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=a2c25b8bac7030c8';
+import {outfitSlot} from './stylist.js?opa=a2c25b8bac7030c8';
+import {recoverPortrait} from './studio-client.js?opa=a2c25b8bac7030c8';
+import {switchAvatar,chosenFace,bodySource,withPortrait,reapplyFace,anchoredPrompt,fittingAnchors} from './silhouettes.js?opa=a2c25b8bac7030c8';
+import {turntable} from './turntable.js?opa=a2c25b8bac7030c8';
+import {installAlignment} from './align.js?opa=a2c25b8bac7030c8';
 const studios={studio:'Studio',inside:'Intérieur',street:'En ville'};
 const hashImage=(hash,alt='')=>`<img data-asset="${e(hash)}" alt="${e(alt)}" decoding="async">`;
 const directions=[0,90,180,270,45,135,225,315,15,30,60,75,105,120,150,165,195,210,240,255,285,300,330,345];
@@ -88,6 +89,13 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
     const kind=node.dataset.requires;
     node.hidden=!!accessText(status,kind);
    }
+   if(status?.personal){
+    for(const button of ready().querySelectorAll('button[data-a="fit-review"],button[data-a="fit-generate"]')){
+     if(!button.textContent.includes('avec OpenAI'))continue;
+     const label=button.textContent.replace('avec OpenAI','avec ChatGPT');
+     button.textContent=label;button.setAttribute('aria-label',label);
+    }
+   }
    const box=ready().querySelector('[data-access]');
    if(box){box.textContent=issue;box.hidden=!issue}
   });
@@ -127,12 +135,48 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
     <figure>${hashImage(body,'Photo de la silhouette')}<figcaption>Silhouette</figcaption></figure>
     <figure>${subject?photo(subject,candidate?'Nouveau portrait':'Portrait actuel'):icon('me')}<figcaption>${candidate?'Nouveau portrait':chosenFace(a)?'Mon portrait':subject?'Portrait actuel':'Mon visage'}</figcaption></figure>
    </div>
-   ${candidate?`<p>Les prochains essayages partiront de ces deux photos. La version actuelle reste dans tes versions précédentes.</p>
+   ${candidate?`<p>Les prochains essayages partiront de ces deux photos. Ta référence actuelle reste dans tes versions précédentes.</p>
+    ${previewPieces(portraitDraft.preview)?'<p class="fine">Un essayage est prêt à comparer. Tu choisiras si tu le gardes.</p>':''}
     ${primary('fit-keep-portrait','Utiliser ce portrait','check')}`:
     '<p>Choisis une photo récente de face, nette et sans filtre. Garde les cheveux et le menton dans le cadre.</p>'}
+   ${!candidate&&a.generated&&!chosenFace(a)?`<div data-private-face hidden>${primary('fit-retrieve','Voir mon portrait et l’essai','me')}</div>`:''}
    ${photoInput(candidate?'Essayer une autre photo':chosenFace(a)?'Changer de portrait':'Choisir mon portrait','fit-portrait-file')}
-   <p class="fine">Aucun envoi. Tu choisiras les photos à transmettre lors de chaque demande d’essayage.</p>
+   <p class="fine">Tu choisiras les photos à transmettre à l’IA pour chaque essayage.</p>
    ${btn('fit-avatar',candidate?'Annuler':'Retour',candidate?'Annuler':'Retour','link')}`);
+  const point=page,personal=ready().querySelector('[data-private-face]');
+  if(personal)availability().then(info=>{
+   if(point!==page||!personal.isConnected||!info?.personal||!info.box||!info.revision)return;
+   personal.hidden=false;
+   const local=ready().querySelector('.fit-photo span');
+   if(local)local.textContent='Choisir une autre photo';
+  });
+ }
+ function previewPieces(preview){
+  if(!preview||pieces.length&&!same(pieces.map(i=>i.id),preview.ids))return null;
+  const items=preview.ids.map(id=>get().items.find(item=>item.id===id));
+  return items.every((item,n)=>item&&item.imageHash===preview.photos[n])?items:null;
+ }
+ async function choosePortrait(file,owner,current,preview){
+  await thumbnail(file,160);
+  const hash=await digest(file);
+  if(current!==page||owner!==get().avatar)return;
+  withPortrait(owner,hash);
+  portraitDraft={owner,file,hash,preview};facePage();
+ }
+ async function retrievePortrait(){
+  const current=page,owner=get().avatar,body=bodySource(owner);
+  if(!body||chosenFace(owner)||!owner.generated||portraitDraft||controller)return;
+  await working('Recherche du portrait',async signal=>{
+   const status=await availability(true);
+   if(current!==page||signal.aborted)return;
+   let result;
+   try{result=await recoverPortrait(status,body,signal)}
+   catch(e){
+    if(e.code==='unavailable')throw Error('Aucun portrait associé à cette silhouette. Choisis une photo.');
+    throw e;
+   }
+   if(!signal.aborted&&current===page)await choosePortrait(result.file,owner,current,result.preview);
+  });
  }
  async function savePortrait(){
   const draft=portraitDraft,now=page;
@@ -142,6 +186,12 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(page!==now)return;
   portraitDraft=null;candidate=null;prompt='';source=[];editsStarted=false;
   retainStorage().catch(()=>{});
+  const match=previewPieces(draft.preview);
+  if(match&&chosenFace(get().avatar)===draft.hash){
+   pieces=match;kind='fit';room='studio';angle=0;record=null;candidate=draft.preview.image;
+   sourcesForReview=[bodySource(next),draft.hash,match[0].imageHash];
+   return review('Essayage proposé pour '+match.length+' pièces. Rien n’a été ajouté au journal.');
+  }
   avatar();
  }
  function references(){
@@ -173,11 +223,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
   if(input.id==='fit-portrait-file'){
    const owner=get().avatar;
    const file=await checkedImage(files[0],true);
-   await thumbnail(file,160);
-   const hash=await digest(file);
-   if(current!==page||owner!==get().avatar)return;
-   withPortrait(owner,hash);
-   portraitDraft={owner,file,hash};facePage();return;
+   return choosePortrait(file,owner,current);
   }
   if(input.id==='fit-input'){
    if(files.length+source.length>4)throw Error('Sélectionne jusqu’à quatre photos.');
@@ -273,7 +319,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
  async function scanMovie(file){
   const now=page;
   await working('Préparation des vues',async signal=>{
-   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=a68fcc754192d7a5');
+   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=a2c25b8bac7030c8');
    if(now!==page)return;
    const photos=await captureTurn(file,signal,n=>{
     const status=ready()?.querySelector('.fit-working small');
@@ -381,7 +427,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    // reconstruction if all four outlines form a usable mesh. No GPU upload.
    const request=new AbortController(),node=ready().querySelector('[data-volume]');
    controller=request;
-   import('./volume.js?opa=a68fcc754192d7a5').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
+   import('./volume.js?opa=a2c25b8bac7030c8').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
     .then(()=>{if(!request.signal.aborted){projection.set(v,true);node.hidden=false}})
     .catch(()=>{if(!request.signal.aborted)projection.set(v,false)})
     .finally(()=>{if(controller===request)controller=null});
@@ -536,6 +582,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    case 'fit-film-save':return saveMovie();
    case 'fit-avatar':prompt='';candidate=null;return avatarPage();
    case 'fit-face':portraitDraft=null;return facePage();
+   case 'fit-retrieve':return retrievePortrait();
    case 'fit-keep-portrait':return savePortrait();
    case 'fit-references':candidate=null;return references();
    case 'fit-versions':return chooseVersion('0');

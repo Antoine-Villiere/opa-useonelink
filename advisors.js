@@ -1,8 +1,8 @@
-import {icon} from './icons.js?opa=a68fcc754192d7a5';
-import {esc as e,day} from './local.js?opa=a68fcc754192d7a5';
-import {account} from './account.js?opa=a68fcc754192d7a5';
-import {analyse,recordDate} from './wardrobe-talk.js?opa=a68fcc754192d7a5';
-import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=a68fcc754192d7a5';
+import {icon} from './icons.js?opa=a2c25b8bac7030c8';
+import {esc as e,day} from './local.js?opa=a2c25b8bac7030c8';
+import {account} from './account.js?opa=a2c25b8bac7030c8';
+import {analyse,recordDate} from './wardrobe-talk.js?opa=a2c25b8bac7030c8';
+import {runAI,adviserRequest,availability,capabilities,accessText} from './intelligence.js?opa=a2c25b8bac7030c8';
 const modes={
  consult:['Question','Comment porter un chino beige au bureau ?','Demander à OpenAI'],
  compose:['Composer','Que porter avec mon chino au bureau ?','Chercher une tenue'],

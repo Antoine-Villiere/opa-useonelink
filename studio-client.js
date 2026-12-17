@@ -1,6 +1,6 @@
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=a68fcc754192d7a5';
-import {account,edge} from './account.js?opa=a68fcc754192d7a5';
-import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=a68fcc754192d7a5';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=a2c25b8bac7030c8';
+import {account,edge} from './account.js?opa=a2c25b8bac7030c8';
+import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=a2c25b8bac7030c8';
 
 const memo=new Map(),syncing=new Map();
 export async function photoTransfer(status,signal){
@@ -9,6 +9,24 @@ export async function photoTransfer(status,signal){
  const task=studioTurn(status,'updates',{revision:status.revision},signal);
  syncing.set(g,task);
  try{return await task}finally{if(task===syncing.get(g))syncing.delete(g)}
+}
+export async function recoverPortrait(status,body,signal){
+ if(!status?.personal||!status.box||!status.revision||typeof body!=='string'||!/^[a-f0-9]{64}$/.test(body))throw problem('offline');
+ const {result}=await studioTurn(status,'updates',{revision:status.revision,subject:'portrait',body},signal);
+ if(result?.body!==body||typeof result.hash!=='string'||!/^[a-f0-9]{64}$/.test(result.hash)
+  ||typeof result.jpeg!=='string'||!result.jpeg.startsWith('/9j/')||result.jpeg.length>6000000)throw problem('invalid');
+ const file=await checkedImage(new Blob([bytes(result.jpeg)],{type:'image/jpeg'}),true);
+ if(await digest(file)!==result.hash)throw problem('invalid');
+ const preview=result.preview;
+ if(!preview)return {file};
+ if(preview.body!==body||preview.face!==result.hash||!Array.isArray(preview.ids)||preview.ids.length<1||preview.ids.length>12
+  ||new Set(preview.ids).size!==preview.ids.length||preview.ids.some(id=>typeof id!=='string'||!id.length||id.length>150)
+  ||!Array.isArray(preview.photos)||preview.photos.length!==preview.ids.length
+  ||preview.photos.some(h=>typeof h!=='string'||!/^[0-9a-f]{64}$/.test(h))
+  ||typeof preview.png!=='string'||!preview.png.startsWith('iVBORw0KGgo')||preview.png.length>6400000)throw problem('invalid');
+ const image=await checkedImage(new Blob([bytes(preview.png)],{type:'image/png'}),true);
+ if(await digest(image)!==preview.hash)throw problem('invalid');
+ return {file,preview:{image,ids:preview.ids,photos:preview.photos}};
 }
 const stop=()=>new DOMException('Interrompu','AbortError');
 const messages={
@@ -33,7 +51,7 @@ export async function studioTurn(status,task,body,signal){
  const check=()=>{if(!current()||signal?.aborted)throw stop()};
  // An authorized dressing revision takes just a few seconds. A foreground
  // request made during it waits for that receipt instead of failing as busy.
- if(task!=='updates'&&syncing.has(g)){await syncing.get(g).catch(()=>{});check()}
+ if((task!=='updates'||body.subject==='portrait')&&syncing.has(g)){await syncing.get(g).catch(()=>{});check()}
  for(const [name,entry]of memo)if(entry.expires<=Date.now()||entry.generation!==g)memo.delete(name);
  const hash=await digest(new TextEncoder().encode(JSON.stringify([task,body])).buffer);
  check();
