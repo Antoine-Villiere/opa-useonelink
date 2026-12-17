@@ -1,9 +1,10 @@
-import {account,edge,rpc} from './account.js?opa=f2add2e9fb465047';
-import {availability,sourceImage} from './intelligence.js?opa=f2add2e9fb465047';
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=f2add2e9fb465047';
-import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=f2add2e9fb465047';
-import {categories,uid} from './local.js?opa=f2add2e9fb465047';
-import {copyIndex} from './photos.js?opa=f2add2e9fb465047';
+import {account,edge,rpc} from './account.js?opa=b234be106d1f7311';
+import {imageAvailability} from './assistant.js?opa=b234be106d1f7311';
+import {availability,capabilities,sourceImage} from './intelligence.js?opa=b234be106d1f7311';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=b234be106d1f7311';
+import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=b234be106d1f7311';
+import {categories,uid} from './local.js?opa=b234be106d1f7311';
+import {copyIndex} from './photos.js?opa=b234be106d1f7311';
 
 const task='catalogue',terminal=r=>['ready','failed'].includes(r.state);
 const explain={
@@ -87,7 +88,7 @@ export function scanQueue({get,onChange,notify}){
   if(complete.length)await save(complete.map(before=>({before})));
   onChange();refreshDevice();wake();
  }
- async function add(list){
+ async function add(list,hold=''){
   check();
   if(!canSend())throw Error('Choisis le studio dans Moi → Mon IA.');
   if(!list.length||list.length+rows.length>6)throw Error('Garde six photos au maximum dans tes scans.');
@@ -97,7 +98,7 @@ export function scanQueue({get,onChange,notify}){
    const source=await checkedImage(file,true),hash=await digest(source);check();
    if(known.has(hash))throw Error('Photo déjà associée à « '+known.get(hash).name+' ».');
    if(all.has(hash))throw Error('La même photo apparaît deux fois. Garde un seul exemplaire.');
-   all.add(hash);changes.push({after:{job:uid(),hash,source,state:'local',created:Date.now()+changes.length}});
+   all.add(hash);changes.push({after:{job:uid(),hash,source,state:hold?'failed':'local',error:hold,created:Date.now()+changes.length}});
   }
   await save(changes);wake();
  }
@@ -115,7 +116,8 @@ export function scanQueue({get,onChange,notify}){
   if(!accepted||r.state==='ready')await save([{before:r}]);
  }
  function fail(r,code){
-  return update(r,{state:'failed',key:null,request:null,error:explain[code]||'Scan indisponible. Ta photo est conservée.'});
+  const next=['too_many','quota'].includes(code)&&imageAvailability(capabilities());
+  return update(r,{state:'failed',key:null,request:null,error:next||explain[code]||'Scan indisponible. Ta photo est conservée.'});
  }
  async function send(r,status){
   if(!canSend())return;
@@ -143,6 +145,7 @@ export function scanQueue({get,onChange,notify}){
    }
    if(e.code==='offline')return;
    if(e.code!=='duplicate'){
+    if(e.code==='too_many')await availability(true);
     if(e.permanent||['too_many','quota'].includes(e.code))return fail(r,e.code);
     throw e;
    }
@@ -198,5 +201,5 @@ export function scanQueue({get,onChange,notify}){
   }
  }
  function stop(){clearTimeout(timer);owner='';rows=[];device='';enabled=false}
- return {boot,stop,refreshDevice,add,remove,retry,wake,active,list:()=>current()?rows.slice():[],pushEnabled:()=>enabled};
+ return {boot,stop,refreshDevice,add,remove,retry,wake,active,next:()=>imageAvailability(capabilities()),list:()=>current()?rows.slice():[],pushEnabled:()=>enabled};
 }

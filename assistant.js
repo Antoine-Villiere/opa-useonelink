@@ -1,9 +1,16 @@
-import {esc as e} from './local.js?opa=f2add2e9fb465047';
-import {icon} from './icons.js?opa=f2add2e9fb465047';
+import {esc as e} from './local.js?opa=b234be106d1f7311';
+import {icon} from './icons.js?opa=b234be106d1f7311';
 
 // A preference is never an authorization. Recheck live access when choosing
 // the provider. Only the edge function can authorize an actual request.
 export const choseAssistant=state=>['local','studio','iphone','vision','chat'].includes(state?.assistantMode);
+export function imageAvailability(info){
+ if(!info?.personal||!info.ready||info.image!==0||!info.nextImage)return '';
+ const when=new Date(info.nextImage),ms=when.getTime();
+ if(!Number.isFinite(ms)||ms<Date.now()-60000||ms>Date.now()+86460000)return '';
+ const date=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(Math.ceil(ms/60000)*60000));
+ return 'Prochain rendu disponible le '+date+'.';
+}
 export function assistantStatus({signed,online,info}){
  const configured=info?.configured===true,allowed=configured&&info?.ready===true;
  const available=k=>!!(signed&&online&&allowed&&info['can'+(k==='text'?'Text':'Image')]===true&&Number.isSafeInteger(info[k])&&info[k]>0);
@@ -21,7 +28,8 @@ export function assistantStatus({signed,online,info}){
   ready:personal?'Ton studio privé utilise ton compte ChatGPT. Il doit rester connecté.':'Tu choisis les photos à analyser. Les originaux restent sur ton appareil.'
  }[code];
  const label=k=>available(k)?'Disponible':code==='offline'?'Hors ligne':code==='guest'||code==='unknown'?'À vérifier':allowed&&info['can'+(k==='text'?'Text':'Image')]===true?'Limite atteinte':'Non activé';
- return {personal,text,image,code,summary,analysis:label('text'),creation:label('image')};
+ const next=imageAvailability(info);
+ return {personal,text,image,code,summary:next||summary,analysis:label('text'),creation:personal&&image?info.image+(info.image===1?' rendu':' rendus'):label('image')};
 }
 
 export function assistantFrame(inline){
@@ -48,7 +56,8 @@ export function assistantPanel({status,btn,primary,mode,inline,automatic=false,a
  const remote=`<div class="aiOnline">${personal&&ready?`<h2 class="aiPersonal">${icon('chat')} ChatGPT <small>via Codex</small></h2>`:''}${capabilities}
  ${ready||code==='absent'||code==='limit'?`<p class="${personal?'studioInfo':'aiSummary'}">${e(summary)}</p>`:''}
  ${text?`<label class="check autoRead"><input type="checkbox" data-automatic ${mode==='studio'&&automatic?'checked':''}><span>Identifier mes nouvelles pièces<small>Lors d’un ajout automatique, seule la nouvelle photo est envoyée à OpenAI.</small></span></label>`:''}
- ${image?`<label class="check autoRead"><input type="checkbox" data-auto-fit ${autoFitting?'checked':''}><span>Habiller mon avatar<small>Après 8 s sur une tenue complète, envoie ma silhouette, mon portrait et les pièces sélectionnées au studio pour un essayage. Chaque nouvelle tenue utilise un rendu.</small></span></label>`:''}
+ ${image||ready&&personal&&mode==='studio'?`<label class="check autoRead"><input type="checkbox" data-auto-fit ${autoFitting?'checked':''}><span>Habiller mon avatar<small>Après 8 s sur une tenue complète, envoie ma silhouette, mon portrait et les pièces sélectionnées au studio pour un essayage. Chaque nouvelle tenue utilise un rendu.</small></span></label>`:''}
+ ${autoFitting&&!ready&&code!=='checking'?btn('offFit','Désactiver les essayages automatiques','Désactiver les essayages automatiques','link'):''}
  ${enter}</div>`;
  const remoteFirst=personal||ready&&mode!=='vision';
  return `${remoteFirst?remote+`<details class="visionOption"><summary>Identifier sur cet appareil</summary>${local}</details>`:local}

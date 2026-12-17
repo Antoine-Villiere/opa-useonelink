@@ -1,8 +1,9 @@
-import {account,edge} from './account.js?opa=f2add2e9fb465047';
-import {studioTurn} from './studio-client.js?opa=f2add2e9fb465047';
-import {uid,clean,day} from './local.js?opa=f2add2e9fb465047';
-import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=f2add2e9fb465047';
-import {suggest,outfitSlot} from './stylist.js?opa=f2add2e9fb465047';
+import {account,edge} from './account.js?opa=b234be106d1f7311';
+import {imageAvailability} from './assistant.js?opa=b234be106d1f7311';
+import {studioTurn} from './studio-client.js?opa=b234be106d1f7311';
+import {uid,clean,day} from './local.js?opa=b234be106d1f7311';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=b234be106d1f7311';
+import {suggest,outfitSlot} from './stylist.js?opa=b234be106d1f7311';
 let status,owner='',time=0,request;
 export const capabilities=()=>account.id===owner&&account.id?status:null;
 export async function availability(force=false){
@@ -33,7 +34,7 @@ export function accessText(info,kind='text'){
  if(!info.configured)return 'Le studio en ligne n’est pas activé sur cette version d’OPA!.';
  if(!info.ready)return 'Le studio en ligne n’est pas activé pour ce compte.';
  if(!(kind==='text'?info.canText:info.canImage))return kind==='text'?'Conseils en ligne non activés.':'Génération d’images non activée.';
- if(!info[kind])return 'Limite atteinte. Réessaie plus tard.';
+ if(!info[kind])return (kind==='image'&&imageAvailability(info))||'Limite atteinte. Réessaie plus tard.';
  return '';
 }
 export async function runAI(task,body,signal){
@@ -89,7 +90,7 @@ export function summary(i,index=0,uses=0,notes=false){
   fit:line([i.fit,i.features].filter(Boolean).join(' · '),80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
   uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
 }
-import {counts,requestContext} from './wardrobe-talk.js?opa=f2add2e9fb465047';
+import {counts,requestContext} from './wardrobe-talk.js?opa=b234be106d1f7311';
 export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
  const {uses}=counts(state);
  const candidates=[],candidateNeeds=new Map(),describe=String(prompt).trim();

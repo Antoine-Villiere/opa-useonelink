@@ -1,7 +1,7 @@
-import {icon} from './icons.js?opa=f2add2e9fb465047';
-import {esc} from './local.js?opa=f2add2e9fb465047';
-import {asDataURL,thumbnail,version} from './vault.js?opa=f2add2e9fb465047';
-import {inspectGarment} from './catalogue.js?opa=f2add2e9fb465047';
+import {icon} from './icons.js?opa=b234be106d1f7311';
+import {esc} from './local.js?opa=b234be106d1f7311';
+import {asDataURL,thumbnail,version} from './vault.js?opa=b234be106d1f7311';
+import {inspectGarment} from './catalogue.js?opa=b234be106d1f7311';
 
 const limit=6;
 const labels={local:'En attente d’envoi',waiting:'En attente',running:'Création en cours',ready:'À vérifier',failed:'À relancer'};
@@ -130,7 +130,11 @@ export function scanPanel({btn,queue,accept,notify}){
    one('.scanLimit').hidden=!!count;
    one('.scanLimit').textContent=slots===limit?'Jusqu’à 6 photos par envoi':slots===0?'Termine ou retire un scan pour ajouter une pièce.':slots===1?'Encore une place pour une photo.':slots+' places disponibles';
    one('.scanSend').hidden=!count;
-   const label=busy?'Préparation…':count>1?'Scanner les '+count+' pièces':'Scanner la pièce';
+   const next=queue.next?.();
+   if(next&&!count&&!full)one('.scanLimit').textContent=next;
+   one('#scan-consent').textContent=next?next+' Garde les photos ici. « Relancer » enverra la photo au studio pour identifier la pièce et créer son image.':'Les photos sélectionnées seront envoyées à l’IA pour identifier chaque pièce et créer sa photo catalogue. Les originaux sont conservés.';
+   const label=busy?'Préparation…':next?'Garder les photos ici':count>1?'Scanner les '+count+' pièces':'Scanner la pièce';
+   start.dataset.hold=next||'';
    start.textContent=label;start.setAttribute('aria-label',label);
    one('.scanQueue').hidden=!records.length;
    const ready=records.filter(r=>r.state==='ready').length;
@@ -181,10 +185,11 @@ export function scanPanel({btn,queue,accept,notify}){
     cards.get(job)?.el.querySelector(confirming?'[data-a=scan-keep]':'[data-a=scan-remove]')?.focus();
     return;
    }
+   const hold=start.dataset.hold||'';
    busy=true;update();
    try{
     if(key==='scan-start'&&staged.length){
-     await queue.add(staged.slice());
+     await queue.add(staged.slice(),hold);
      if(live()){staged.length=0;drawDrafts()}
     }else if(key==='scan-confirm'&&confirming===job){
      await queue.remove(job);confirming='';
