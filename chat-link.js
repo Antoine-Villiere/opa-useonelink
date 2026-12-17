@@ -1,14 +1,14 @@
-import {edge,account} from './account.js?opa=b234be106d1f7311';
-import {version,digest,digestPattern,savedItem,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=b234be106d1f7311';
-import {readDraft} from './chat-packet.js?opa=b234be106d1f7311';
-import {esc as e,clean,day,shift,categories} from './local.js?opa=b234be106d1f7311';
-import {icon} from './icons.js?opa=b234be106d1f7311';
-import {inspectGarment} from './catalogue.js?opa=b234be106d1f7311';
-import {assessLook} from './stylist.js?opa=b234be106d1f7311';
-import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=b234be106d1f7311';
-import {copyIndex} from './photos.js?opa=b234be106d1f7311';
-import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=b234be106d1f7311';
-import {catalogMatches,validRows} from './chat-catalog.js?opa=b234be106d1f7311';
+import {edge,account} from './account.js?opa=c64cd4163afbb389';
+import {version,digest,digestPattern,savedItem,chatSession,rememberChat,media,thumbnail,privateJPEG,asDataURL,checkedImage,fromDataURL} from './vault.js?opa=c64cd4163afbb389';
+import {readDraft} from './chat-packet.js?opa=c64cd4163afbb389';
+import {esc as e,clean,day,shift,categories} from './local.js?opa=c64cd4163afbb389';
+import {icon} from './icons.js?opa=c64cd4163afbb389';
+import {inspectGarment} from './catalogue.js?opa=c64cd4163afbb389';
+import {assessLook} from './stylist.js?opa=c64cd4163afbb389';
+import {matchPhrases,recordDate,requestContext} from './wardrobe-talk.js?opa=c64cd4163afbb389';
+import {copyIndex} from './photos.js?opa=c64cd4163afbb389';
+import {chosenFace,likeness,bodySource} from './silhouettes.js?opa=c64cd4163afbb389';
+import {catalogMatches,validRows} from './chat-catalog.js?opa=c64cd4163afbb389';
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
 const approved=x=>typeof x==='string'&&/^https:\/\/opa-mon-styliste\.[a-z0-9-]+\.chatgpt\.site$/.test(x);

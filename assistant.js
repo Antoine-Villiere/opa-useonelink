@@ -1,10 +1,11 @@
-import {esc as e} from './local.js?opa=b234be106d1f7311';
-import {icon} from './icons.js?opa=b234be106d1f7311';
+import {esc as e} from './local.js?opa=c64cd4163afbb389';
+import {icon} from './icons.js?opa=c64cd4163afbb389';
 
 // A preference is never an authorization. Recheck live access when choosing
 // the provider. Only the edge function can authorize an actual request.
 export const choseAssistant=state=>['local','studio','iphone','vision','chat'].includes(state?.assistantMode);
 export function imageAvailability(info){
+ if(info?.personal&&info.condition==='quota')return 'Studio en pause. Les photos restent ici jusqu’à la reprise.';
  if(!info?.personal||!info.ready||info.image!==0||!info.nextImage)return '';
  const when=new Date(info.nextImage),ms=when.getTime();
  if(!Number.isFinite(ms)||ms<Date.now()-60000||ms>Date.now()+86460000)return '';
@@ -25,11 +26,11 @@ export function assistantStatus({signed,online,info}){
   disabled:'Le studio en ligne n’est pas activé pour ce compte.',
   denied:'Ton compte n’a pas encore accès au studio OpenAI.',
   limit:'Aucune utilisation disponible pour le moment.',
-  ready:personal?'Ton studio privé utilise ton compte ChatGPT. Il doit rester connecté.':'Tu choisis les photos à analyser. Les originaux restent sur ton appareil.'
+  ready:personal?'Ton studio utilise ton compte ChatGPT, dans les limites de ton forfait.':'Tu choisis les photos à analyser. Les originaux restent sur ton appareil.'
  }[code];
  const label=k=>available(k)?'Disponible':code==='offline'?'Hors ligne':code==='guest'||code==='unknown'?'À vérifier':allowed&&info['can'+(k==='text'?'Text':'Image')]===true?'Limite atteinte':'Non activé';
  const next=imageAvailability(info);
- return {personal,text,image,code,summary:next||summary,analysis:label('text'),creation:personal&&image?info.image+(info.image===1?' rendu':' rendus'):label('image')};
+ return {personal,text,image,code,summary:next||summary,analysis:label('text'),creation:personal&&image&&info.imagePolicy!=='provider'?info.image+(info.image===1?' rendu':' rendus'):label('image')};
 }
 
 export function assistantFrame(inline){

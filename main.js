@@ -1,45 +1,47 @@
-import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=b234be106d1f7311';
-import {analyse,composeLook} from './wardrobe-talk.js?opa=b234be106d1f7311';
-import {forecast,due,followDate} from './weather.js?opa=b234be106d1f7311';
-import {program,occasion} from './programme.js?opa=b234be106d1f7311';
-import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=b234be106d1f7311';
-import {changesBlock,inspectChanges} from './import-check.js?opa=b234be106d1f7311';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=b234be106d1f7311';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=b234be106d1f7311';
-import {icon as ic} from './icons.js?opa=b234be106d1f7311';
-import {garment} from './illustrations.js?opa=b234be106d1f7311';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=b234be106d1f7311';
-import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=b234be106d1f7311';
-import {community} from './circle.js?opa=b234be106d1f7311';
-import {advisors} from './advisors.js?opa=b234be106d1f7311';
-import {siteTools} from './site-tools.js?opa=b234be106d1f7311';
-import {ticketImport,ticketButton} from './receipts.js?opa=b234be106d1f7311';
-import {journalEditor} from './journal.js?opa=b234be106d1f7311';
-import {fitting} from './fitting.js?opa=b234be106d1f7311';
-import {autoFitting} from './auto-fitting.js?opa=b234be106d1f7311';
-import {scanQueue} from './scan-queue.js?opa=b234be106d1f7311';
-import {scanPanel} from './scan-panel.js?opa=b234be106d1f7311';
-import {wearDashboard,wearPiece} from './wear-stats.js?opa=b234be106d1f7311';
-import {composition,previewFor} from './arrangement.js?opa=b234be106d1f7311';
-import {pieceTools,signature,similar,knownPrints} from './piece-tools.js?opa=b234be106d1f7311';
-import {retouch} from './retouch.js?opa=b234be106d1f7311';
-import {reminders} from './push.js?opa=b234be106d1f7311';
-import {welcome,tourLength} from './welcome.js?opa=b234be106d1f7311';
-import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=b234be106d1f7311';
-import {availability,capabilities} from './intelligence.js?opa=b234be106d1f7311';
-import {applyPhotos,photoTransfer} from './studio-client.js?opa=b234be106d1f7311';
-import {auth,account,connect,rpc} from './account.js?opa=b234be106d1f7311';
-import {privacyPanel} from './privacy.js?opa=b234be106d1f7311';
-import {chatLink} from './chat-link.js?opa=b234be106d1f7311';
-import {catalogue} from './catalogue.js?opa=b234be106d1f7311';
-import {organize,relocate} from './organize.js?opa=b234be106d1f7311';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=c64cd4163afbb389';
+import {analyse,composeLook} from './wardrobe-talk.js?opa=c64cd4163afbb389';
+import {forecast,due,followDate} from './weather.js?opa=c64cd4163afbb389';
+import {program,occasion} from './programme.js?opa=c64cd4163afbb389';
+import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=c64cd4163afbb389';
+import {changesBlock,inspectChanges} from './import-check.js?opa=c64cd4163afbb389';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=c64cd4163afbb389';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=c64cd4163afbb389';
+import {icon as ic} from './icons.js?opa=c64cd4163afbb389';
+import {garment} from './illustrations.js?opa=c64cd4163afbb389';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=c64cd4163afbb389';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=c64cd4163afbb389';
+import {community} from './circle.js?opa=c64cd4163afbb389';
+import {advisors} from './advisors.js?opa=c64cd4163afbb389';
+import {siteTools} from './site-tools.js?opa=c64cd4163afbb389';
+import {ticketImport,ticketButton} from './receipts.js?opa=c64cd4163afbb389';
+import {journalEditor} from './journal.js?opa=c64cd4163afbb389';
+import {fitting} from './fitting.js?opa=c64cd4163afbb389';
+import {autoFitting} from './auto-fitting.js?opa=c64cd4163afbb389';
+import {scanQueue} from './scan-queue.js?opa=c64cd4163afbb389';
+import {scanPanel} from './scan-panel.js?opa=c64cd4163afbb389';
+import {wearDashboard,wearPiece} from './wear-stats.js?opa=c64cd4163afbb389';
+import {composition,previewFor} from './arrangement.js?opa=c64cd4163afbb389';
+import {pieceTools,signature,similar,knownPrints} from './piece-tools.js?opa=c64cd4163afbb389';
+import {retouch} from './retouch.js?opa=c64cd4163afbb389';
+import {reminders} from './push.js?opa=c64cd4163afbb389';
+import {welcome,tourLength} from './welcome.js?opa=c64cd4163afbb389';
+import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=c64cd4163afbb389';
+import {availability,capabilities} from './intelligence.js?opa=c64cd4163afbb389';
+import {applyPhotos,photoTransfer} from './studio-client.js?opa=c64cd4163afbb389';
+import {auth,account,connect,rpc} from './account.js?opa=c64cd4163afbb389';
+import {privacyPanel} from './privacy.js?opa=c64cd4163afbb389';
+import {chatLink} from './chat-link.js?opa=c64cd4163afbb389';
+import {catalogue} from './catalogue.js?opa=c64cd4163afbb389';
+import {organize,relocate} from './organize.js?opa=c64cd4163afbb389';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=b234be106d1f7311';
-import {readCloset} from './relecture.js?opa=b234be106d1f7311';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=b234be106d1f7311';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=c64cd4163afbb389';
+import {readCloset} from './relecture.js?opa=c64cd4163afbb389';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=c64cd4163afbb389';
+import {installDismiss} from './dismiss.js?opa=c64cd4163afbb389';
+installDismiss();
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
 const awake=screenActivity({doc:document,screen:navigator.wakeLock,notify:paintAwake});
@@ -109,6 +111,7 @@ function theme(){
 function stopInspection(){inspection?.stop();inspection=null}
 function close(){
  if((currentSheet==='private'&&privacy.busy()||currentSheet==='many'&&photos.writing()||currentSheet==='reread'&&reread.writing())&&scope!==null)return;
+ clearExitPrompt();
  preparing?.abort();preparing=null;
  afterSetup=null;stopInspection();
  scanView.close();scanner.close();chat.resetView();multi.clear();reread.clear();photos.clear();tickets.clear();studio.close();planner.clear();fittings.reset();tools.clear();advice.cancel();friends.clearPreview();
@@ -119,7 +122,7 @@ function close(){
  if(lastDay!==day())queueMicrotask(resumeDay);
 }
 function sheet(title,content,kind=''){
- stopInspection();
+ clearExitPrompt();stopInspection();
  currentSheet=kind;delete dialog.dataset.error;
  dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
  dialog.setAttribute('aria-labelledby','sheetTitle');
@@ -127,8 +130,39 @@ function sheet(title,content,kind=''){
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;document.body.classList.add('modal');
 }
-dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()});
-dialog.addEventListener('click',ev=>{if(ev.target===dialog&&ev.clientY<dialog.getBoundingClientRect().top)close()});
+function clearExitPrompt(){
+ const prompt=document.getElementById('exit-prompt');if(prompt){prompt.close();prompt.remove()}
+}
+function dismissSheet(){
+ if(!dialog.open||document.getElementById('exit-prompt'))return;
+ if(currentSheet==='journal-picker')return entries.action('jr-back');
+ const form=currentSheet==='editor'?$('#editor'):currentSheet==='journal'?$('#jr-form'):null;
+ if(!form||!(currentSheet==='journal'?entries.changed():form.dataset.dirty||pendingSource||pendingPic!==originalPic))return close();
+ if(busy)return;
+ // Only interrupt an implicit dismissal when the edit would be lost.
+ const prompt=document.createElement('dialog');
+ prompt.id='exit-prompt';prompt.setAttribute('aria-labelledby','exit-title');
+ prompt.innerHTML=`<div class="grip"></div><div class="sheetHead"><h2 id="exit-title">Garder les modifications ?</h2></div>
+  <div class="sheetBody"><button class="primary" type="button" value="save">Enregistrer</button>
+   <button class="row" type="button" value="resume">Continuer à modifier</button>
+   <button class="danger" type="button" value="discard">Quitter sans enregistrer</button></div>`;
+ prompt.addEventListener('cancel',ev=>{ev.preventDefault();clearExitPrompt()});
+ prompt.addEventListener('click',ev=>{
+  if(ev.target===prompt&&ev.clientY<prompt.getBoundingClientRect().top)return clearExitPrompt();
+  const choice=ev.target.closest('button')?.value;if(!choice||busy)return;
+  clearExitPrompt();
+  if(!form.isConnected||!dialog.open)return;
+  if(choice==='discard')close();
+  if(choice==='save'){
+   if(form.querySelector('[type="submit"]:disabled'))return;
+   form.requestSubmit();
+  }
+ });
+ if(form.querySelector('[type="submit"]:disabled'))prompt.querySelector('[value=save]').hidden=true;
+ document.body.append(prompt);prompt.showModal();
+}
+dialog.addEventListener('cancel',ev=>{ev.preventDefault();dismissSheet()});
+dialog.addEventListener('click',ev=>{if(ev.target===dialog&&ev.clientY<dialog.getBoundingClientRect().top)dismissSheet()});
 function report(err){
  if(dialog.open)dialog.dataset.error=err?.name||'Error';
  const message=err?.name==='QuotaExceededError'?'Espace insuffisant. Exporte ton dressing avant de continuer.':err?.name==='Error'&&err?.message?err.message:'Impossible de terminer. Réessaie dans un instant.';
@@ -838,7 +872,44 @@ function openScans(){
  scans.refreshDevice();scans.wake();scanView.open();
  availability().then(()=>scanView.update());
 }
-const scanView=scanPanel({get:()=>s,btn,queue:scans,notify,async accept(record){
+async function quickAdd(records){
+ const prior=s,user=scope;
+ if(!Array.isArray(records)||!records.length||records.length>6)throw Error('Vérifie la sélection.');
+ const valid=()=>!!user&&user===account.id&&s===prior&&user===scope&&!!$('#scan-panel[open]')&&records.every(r=>scans.list().includes(r));
+ if(writingFit)await writingFit.catch(()=>{});
+ if(writingPhotos)await writingPhotos.catch(()=>{});
+ if(busy||!valid())throw Error('Les scans ont changé. Vérifie la sélection.');
+ if(s.items.length+records.length>5000)throw Error('Le dressing peut contenir 5 000 pièces.');
+ busy=true;
+ try{
+  const index=copyIndex([...s.items,...s.trash]),batch=[],assets=new Map();
+  const prints=await knownPrints(s.items,valid);
+  for(const r of records){
+   if(!valid())throw Error('Les scans ont changé. Vérifie la sélection.');
+   const info=r.info,text=(k,max=80)=>typeof info?.[k]==='string'?info[k].trim().slice(0,max):'';
+   if(r.state!=='ready'||info?.isPiece!==true||!text('name')||!Object.hasOwn(categories,info.category)||
+      !(r.source instanceof Blob)||!(r.image instanceof Blob)||r.hash===r.imageHash||
+      await digest(r.source)!==r.hash||await digest(r.image)!==r.imageHash)throw Error('Ouvre la fiche pour vérifier cette pièce.');
+   if(index.has(r.hash)||index.has(r.imageHash))throw Error('Cette photo est déjà dans ton dressing.');
+   const fingerprint=await signature(r.source);
+   if(!fingerprint||prints.some(p=>similar(p.key,fingerprint)))throw Error('Vérifie « '+text('name')+' » dans sa fiche avant de l’ajouter. Il pourrait s’agir d’un doublon.');
+   const item={id:uid(),name:text('name'),category:info.category,brand:text('brand'),color:text('color'),size:text('size',40),
+    style:Object.hasOwn(styles,info.style)?info.style:'casual',material:text('material',160),fit:text('fit',120),
+    features:text('features',310),model:'',notes:'',aliases:'',sku:'',available:true,seasons:[],favorite:false,wearRules:[],
+    image:true,studio:true,sourceHash:r.hash,imageHash:r.imageHash,fingerprint};
+   prints.push({key:fingerprint});index.set(r.hash,item);index.set(r.imageHash,item);
+   assets.set(r.hash,r.source);assets.set(r.imageHash,r.image);batch.push(item);
+  }
+  if(!valid())throw Error('Les scans ont changé. Vérifie la sélection.');
+  const next={...prior,started:true,items:[...batch,...prior.items]};
+  await persist(next,batch,assets,{validate:valid,acceptedScans:records});
+  if(user!==scope||s!==prior)return batch.length;
+  s=next;browserTools.clear();filter=tabFilter='';variant=0;if(!editing)look=null;
+  scans.committed(records);render();retainStorage().catch(()=>{});
+  return batch.length;
+ }finally{busy=false}
+}
+const scanView=scanPanel({get:()=>s,btn,queue:scans,quickAdd,notify,async accept(record){
  const prev=s,user=scope,valid=()=>s===prev&&scope===user&&user===account.id&&!!$('#scan-panel')&&scans.list().includes(record);
  const index=copyIndex([...s.items,...s.trash]);
  if(index.has(record.hash)||index.has(record.imageHash))throw Error('Cette photo est déjà dans ton dressing.');
@@ -1057,7 +1128,7 @@ async function sharing(){
   </div>`,'share');
  const box=dialog.querySelector('.appShare .f-qr');
  try{
-  const {default:qrcode}=await import('./qrcode.js?opa=b234be106d1f7311');
+  const {default:qrcode}=await import('./qrcode.js?opa=c64cd4163afbb389');
   if(!box.isConnected)return;
   const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
   box.innerHTML=qr.createSvgTag(7,28);

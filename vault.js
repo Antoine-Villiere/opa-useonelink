@@ -162,7 +162,7 @@ function offscreenPreview(source){
   const id=++previewID;
   try{
    if(!decoder){
-    const instance=new Worker(new URL('./preview-worker.js?opa=b234be106d1f7311',import.meta.url),{type:'module',name:'opa-photos'});
+    const instance=new Worker(new URL('./preview-worker.js?opa=c64cd4163afbb389',import.meta.url),{type:'module',name:'opa-photos'});
     decoder=instance;
     const stop=()=>{if(decoder===instance)stopDecoder()};
     instance.onerror=e=>{e.preventDefault();stop()};
@@ -315,6 +315,28 @@ export function storeProfile(state,changes=[],assets=new Map(),options={}){
      for(const task of options.enqueue||[])tx.objectStore('queue').put(task,task.key);
      data.localRevision=revision+1;
      meta.put(data,'profile');
+     // Move the drafts to the wardrobe in this same transaction. Another
+     // tab may already have replaced one of the six scans. In that case
+     // roll back the whole selection, including the profile revision.
+     const accepted=options.acceptedScans;
+     if(accepted?.length){
+      const consume=index=>{
+       const scan=accepted[index],key='scan-v1:'+scan.hash;
+       if(!changes.some(i=>i.sourceHash===scan.hash&&i.imageHash===scan.imageHash)||
+          !assets.has(scan.hash)||!assets.has(scan.imageHash))throw invalidFile();
+       const read=meta.get(key);
+       read.onsuccess=()=>{
+        try{
+         const stored=read.result;
+         if(now!==generation||stored?.state!=='ready'||stored.job!==scan.job||stored.revision!==scan.revision||
+            stored.hash!==scan.hash||stored.imageHash!==scan.imageHash||!options.validate?.())throw error();
+         meta.delete(key);
+         if(index+1<accepted.length)consume(index+1);
+        }catch(e){problem=e;tx.abort()}
+       };
+      };
+      consume(0);
+     }
     }catch(e){problem=e;tx.abort()}
    };
   });

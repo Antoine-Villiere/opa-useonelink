@@ -1,10 +1,10 @@
-import {account,edge,rpc} from './account.js?opa=b234be106d1f7311';
-import {imageAvailability} from './assistant.js?opa=b234be106d1f7311';
-import {availability,capabilities,sourceImage} from './intelligence.js?opa=b234be106d1f7311';
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=b234be106d1f7311';
-import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=b234be106d1f7311';
-import {categories,uid} from './local.js?opa=b234be106d1f7311';
-import {copyIndex} from './photos.js?opa=b234be106d1f7311';
+import {account,edge,rpc} from './account.js?opa=c64cd4163afbb389';
+import {imageAvailability} from './assistant.js?opa=c64cd4163afbb389';
+import {availability,capabilities,sourceImage} from './intelligence.js?opa=c64cd4163afbb389';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=c64cd4163afbb389';
+import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=c64cd4163afbb389';
+import {categories,uid} from './local.js?opa=c64cd4163afbb389';
+import {copyIndex} from './photos.js?opa=c64cd4163afbb389';
 
 const task='catalogue',terminal=r=>['ready','failed'].includes(r.state);
 const explain={
@@ -126,7 +126,7 @@ export function scanQueue({get,onChange,notify}){
    if(!status.personal||!status.background)return fail(r,'forbidden');
    if(status.condition==='quota')return fail(r,'quota');
    if(!status.ready||!status.box)return;
-   if(!status.image||!status.text)return fail(r,'quota');
+   if(!status.image||(!status.text&&status.imagePolicy!=='provider'))return fail(r,'quota');
    let prepared;
    try{prepared=await prepare(r,status,device)}catch{return fail(r,'invalid')}
    r=await update(r,prepared);
@@ -200,6 +200,11 @@ export function scanQueue({get,onChange,notify}){
    rerun=false;
   }
  }
+ function committed(records){
+  if(!current())return;
+  rows=rows.filter(r=>!records.some(done=>done.job===r.job&&done.revision===r.revision));
+  onChange();
+ }
  function stop(){clearTimeout(timer);owner='';rows=[];device='';enabled=false}
- return {boot,stop,refreshDevice,add,remove,retry,wake,active,next:()=>imageAvailability(capabilities()),list:()=>current()?rows.slice():[],pushEnabled:()=>enabled};
+ return {boot,stop,refreshDevice,add,remove,retry,wake,active,committed,next:()=>imageAvailability(capabilities()),list:()=>current()?rows.slice():[],pushEnabled:()=>enabled};
 }

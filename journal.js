@@ -1,11 +1,12 @@
-import {clean,esc as e,day,shift,uid} from './local.js?opa=b234be106d1f7311';
-import {icon} from './icons.js?opa=b234be106d1f7311';
+import {clean,esc as e,day,shift,uid} from './local.js?opa=c64cd4163afbb389';
+import {icon} from './icons.js?opa=c64cd4163afbb389';
 export function journalEditor({sheet,btn,row,pic,gallery,records,items,find,save,friends,versions=()=>[]}){
- let draft,replace='',choice='',q='',saving=false;
+ let draft,baseline,replace='',choice='',q='',saving=false;
+ const snapshot=()=>JSON.stringify([draft.date,draft.ids,draft.mood||'',draft.event||'',document.querySelector('#jr-form [name=sendLook]')?.checked]);
  const button=(a,label,html,id='',cls='jr-icon')=>btn('jr-'+a,label,html,cls,id);
  function open(record){
   draft=record?{...record,ids:record.ids.slice()}:{id:'',date:day(),ids:[],mood:'',event:''};
-  draw();
+  draw();baseline=snapshot();
  }
  function draw(){
   const pieces=draft.ids.map(find).filter(Boolean);
@@ -82,5 +83,5 @@ export function journalEditor({sheet,btn,row,pic,gallery,records,items,find,save
   try{await save({id:id||uid(),ids:[...ids],date,event:event.trim(),mood:mood.trim()},old)}
   finally{saving=false}
  }
- return {open,action,submit};
+ return {open,action,submit,changed:()=>!!draft&&baseline!==snapshot()};
 }

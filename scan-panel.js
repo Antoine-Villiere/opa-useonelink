@@ -1,15 +1,17 @@
-import {icon} from './icons.js?opa=b234be106d1f7311';
-import {esc} from './local.js?opa=b234be106d1f7311';
-import {asDataURL,thumbnail,version} from './vault.js?opa=b234be106d1f7311';
-import {inspectGarment} from './catalogue.js?opa=b234be106d1f7311';
+import {icon} from './icons.js?opa=c64cd4163afbb389';
+import {categories,esc} from './local.js?opa=c64cd4163afbb389';
+import {asDataURL,thumbnail,version} from './vault.js?opa=c64cd4163afbb389';
+import {inspectGarment} from './catalogue.js?opa=c64cd4163afbb389';
 
 const limit=6;
 const labels={local:'En attente d’envoi',waiting:'En attente',running:'Création en cours',ready:'À vérifier',failed:'À relancer'};
 
 // Selecting photos only stages them in this dialog. queue.add is the single
 // explicit handoff. The persistent queue outlives this view and its previews.
-export function scanPanel({btn,queue,accept,notify}){
- let active;
+export function scanPanel({btn,queue,accept,notify,quickAdd}){
+ const eligible=r=>typeof quickAdd==='function'&&r.state==='ready'&&!!r.source&&!!r.image&&
+  r.info?.isPiece===true&&typeof r.info.name==='string'&&!!r.info.name.trim()&&Object.hasOwn(categories,r.info.category);
+ let active,draft;
  function open(){
   if(active)return active.update();
   const owner=version(),root=document.createElement('dialog');
@@ -19,7 +21,7 @@ export function scanPanel({btn,queue,accept,notify}){
    <input class="visually" type="file" id="scan-${id}" accept="image/*" ${mode}></label>`;
   root.id='scan-panel';
   root.setAttribute('aria-labelledby','scan-title');
-  root.innerHTML=`<div class="catHead"><h2 id="scan-title">Scanner des pièces</h2>${action('close','Fermer',icon('x'),'circle')}</div>
+  root.innerHTML=`<div class="catHead"><h2 id="scan-title" tabindex="-1" autofocus>Scanner des pièces</h2>${action('close','Fermer',icon('x'),'circle')}</div>
    <div class="scanGuide">
     <div aria-hidden="true">${icon('shirt')}</div>
     <strong>Une pièce par photo</strong><p>Cadre-la en entier, à plat ou sur cintre.</p>
@@ -36,16 +38,23 @@ export function scanPanel({btn,queue,accept,notify}){
     ${action('start','Lancer le scan','','primary')}
    </div>
    <p class="scanError" role="alert" hidden></p>
+   <p class="scanDone" role="status" hidden></p>
    <div class="scanQueue" hidden>
-    <h3>Mes scans</h3>
-    <p class="scanProgress" role="status"></p>
+    <div class="scanHeader">
+     <div><h3>Mes scans</h3><p class="scanProgress" role="status"></p></div>
+     ${action('add-all','Tout ajouter','Tout ajouter','scanBulk')}
+    </div>
     <p class="scanHint"></p>
     <div class="scanResults"></div>
    </div>`;
-  const staged=[],cards=new Map(),previews=new WeakMap();
+  // A swipe may hide a draft but never authorizes a transfer. Keep only
+  // in-memory File references and only for the same open wardrobe.
+  const staged=draft?.owner===owner?draft.files:[],cards=new Map(),previews=new WeakMap();
+  draft=null;
   const list=one('.scanResults'),drafts=one('.scanDrafts'),error=one('.scanError'),start=one('[data-a=scan-start]');
+  const bulk=one('[data-a=scan-add-all]'),done=one('.scanDone');
   start.setAttribute('aria-describedby','scan-consent');
-  let confirming='',busy=false,decode=Promise.resolve();
+  let confirming='',busy='',batch=[],decode=Promise.resolve();
   function close(){
    if(active?.close!==close)return;
    active=null;
@@ -53,7 +62,16 @@ export function scanPanel({btn,queue,accept,notify}){
    root.remove();
    staged.length=0;cards.clear();
   }
+  function dismiss(){
+   if(!live()||busy)return;
+   if(staged.length){
+    draft={owner,files:staged.slice()};
+    notify(staged.length===1?'Photo en attente, sans envoi.':'Photos en attente, sans envoi.','','scans','Reprendre');
+   }
+   close();
+  }
   function alert(message=''){
+   done.hidden=true;done.textContent='';
    error.textContent=message;error.hidden=!message;
    if(message)error.scrollIntoView({block:'nearest'});
   }
@@ -67,7 +85,7 @@ export function scanPanel({btn,queue,accept,notify}){
      if(!previews.has(src))previews.set(src,await asDataURL(await thumbnail(src,360)));
      if(!live()||!container.isConnected)return;
      const image=new Image();
-     image.alt='';image.src=previews.get(src);
+     image.alt='';image.draggable=false;image.src=previews.get(src);
      container.replaceChildren(image);
     }catch{
      if(container.isConnected)container.textContent='Aperçu indisponible';
@@ -83,12 +101,13 @@ export function scanPanel({btn,queue,accept,notify}){
   }
   function card(record,index){
    const {job,state,image,source,info}=record;
-   const name=info?.name||'Pièce '+(index+1),ready=state==='ready',failed=state==='failed';
+   const name=info?.name?.trim()||'Photo '+(index+1),ready=state==='ready',failed=state==='failed';
    const photo=ready&&image?image:source;
-   const confirm=confirming===job;
+   const confirm=confirming===job,canAdd=eligible(record),compare=!!(ready&&source&&image);
+   const detail=canAdd?[info.color,info.brand].filter(Boolean).join(' · ')||'Prête à ajouter':labels[state]||labels.waiting;
    const html=`<div class="scanInfo">
     <strong>${esc(name)}</strong>
-    <span>${esc(labels[state]||labels.waiting)}</span>
+    <span>${esc(detail)}</span>
    </div>
    ${action('remove','Retirer le scan de '+name,icon('trash'),'scanRemove',job)}
    ${failed&&record.error?`<p class="scanProblem">${esc(record.error)}</p>`:''}
@@ -97,8 +116,8 @@ export function scanPanel({btn,queue,accept,notify}){
     ${action('keep','Conserver le scan','Garder','scanLight',job)}
     ${action('confirm','Confirmer le retrait du scan','Retirer','scanDanger',job)}
    </div>`:ready?`<div class="scanActions">
-    ${source&&image?action('compare','Comparer les photos de '+name,icon('expand')+'Comparer','scanLight',job):''}
-    ${action('accept','Vérifier la fiche de '+name,'Voir la fiche'+icon('next'),'scanDark',job)}
+    ${action('accept','Voir la fiche de '+name,'Voir la fiche',canAdd?'scanLight':'scanDark',job)}
+    ${canAdd?action('add','Ajouter '+name+' au dressing','Ajouter','scanDark',job):''}
    </div>`:failed?action('retry','Relancer le scan de '+name,icon('repeat')+'Relancer','scanLight',job):''}`;
    let item=cards.get(job);
    if(!item){
@@ -107,15 +126,16 @@ export function scanPanel({btn,queue,accept,notify}){
     item={el};cards.set(job,item);
    }
    if(item.html!==html||item.photo!==photo){
-    const previous=item.el.querySelector('.scanPhoto');
+    const previous=item.el.querySelector('.scanPreview');
     item.el.dataset.state=state;
     item.el.innerHTML=html;
-    if(previous&&item.photo===photo)item.el.prepend(previous);
-    else{
-     const thumb=document.createElement('div');
-     thumb.className='scanPhoto';thumb.innerHTML=icon('photo');
-     item.el.prepend(thumb);preview(thumb,photo);
-    }
+    const thumb=`<span class="scanPhoto">${icon('photo')}</span>`;
+    item.el.insertAdjacentHTML('afterbegin',compare?
+     action('compare','Comparer les photos de '+name,thumb+icon('expand'),'scanPreview',job):
+     `<div class="scanPreview">${thumb}</div>`);
+    const next=item.el.querySelector('.scanPhoto');
+    if(previous&&item.photo===photo)next.replaceWith(previous.querySelector('.scanPhoto'));
+    else preview(next,photo);
     item.photo=photo;item.html=html;
    }
    return item.el;
@@ -133,14 +153,21 @@ export function scanPanel({btn,queue,accept,notify}){
    const next=queue.next?.();
    if(next&&!count&&!full)one('.scanLimit').textContent=next;
    one('#scan-consent').textContent=next?next+' Garde les photos ici. « Relancer » enverra la photo au studio pour identifier la pièce et créer son image.':'Les photos sélectionnées seront envoyées à l’IA pour identifier chaque pièce et créer sa photo catalogue. Les originaux sont conservés.';
-   const label=busy?'Préparation…':next?'Garder les photos ici':count>1?'Scanner les '+count+' pièces':'Scanner la pièce';
+   const label=busy==='scan-start'?'Préparation…':next?'Garder les photos ici':count>1?'Scanner les '+count+' pièces':'Scanner la pièce';
    start.dataset.hold=next||'';
    start.textContent=label;start.setAttribute('aria-label',label);
    one('.scanQueue').hidden=!records.length;
    const ready=records.filter(r=>r.state==='ready').length;
    const failed=records.filter(r=>r.state==='failed').length;
    const waiting=records.length-ready-failed;
-   const progress=[ready&&ready+' à vérifier',waiting&&waiting+' en cours',failed&&failed+' à relancer'].filter(Boolean).join(' · ');
+   batch=records.filter(eligible);
+   bulk.hidden=batch.length<2||!!confirming;
+   const amount=batch.length;
+   const title=amount===ready?'Tout ajouter ('+amount+')':'Ajouter '+amount+' pièces';
+   bulk.textContent=busy==='scan-add-all'?'Ajout…':title;
+   bulk.setAttribute('aria-label',bulk.textContent);
+   const progress=[amount&&amount+(amount>1?' prêtes':' prête'),ready>amount&&(ready-amount)+' à vérifier',
+    waiting&&waiting+' en cours',failed&&failed+' à relancer'].filter(Boolean).join(' · ');
    const local=records.some(r=>r.state==='local');
    const hints=[];
    if(local)hints.push('Garde l’app ouverte et connectée à Internet jusqu’à la fin de l’envoi.');
@@ -155,8 +182,9 @@ export function scanPanel({btn,queue,accept,notify}){
     const el=card(r,i);
     if(list.children[i]!==el)list.insertBefore(el,list.children[i]||null);
    });
-   for(const input of root.querySelectorAll('input'))input.disabled=full||busy;
-   for(const b of root.querySelectorAll('button:not([data-a=scan-close])'))b.disabled=busy;
+   for(const input of root.querySelectorAll('input'))input.disabled=full||!!busy;
+   root.setAttribute('aria-busy',String(!!busy));
+   for(const b of root.querySelectorAll('button'))b.disabled=!!busy||!!confirming&&b.dataset.a==='scan-add';
   }
   root.addEventListener('change',ev=>{
    if(!live()||busy)return;
@@ -169,14 +197,16 @@ export function scanPanel({btn,queue,accept,notify}){
    drawDrafts();update();
   });
   async function perform(key,job){
-   if(key==='scan-close')return close();
+   if(key==='scan-close')return dismiss();
    if(!live()||busy)return;
    alert();
    if(key==='scan-drop'){
     staged.splice(Number(job),1);drawDrafts();return update();
    }
-   const record=queue.list().find(r=>r.job===job);
-   if(key!=='scan-start'&&!record)return update();
+   const records=queue.list(),record=records.find(r=>r.job===job);
+   const quick=key==='scan-add-all'||key==='scan-add';
+   if(quick&&(confirming||key==='scan-add-all'&&batch.length<2))return;
+   if(key!=='scan-start'&&key!=='scan-add-all'&&!record)return update();
    if(key==='scan-compare'&&record.source&&record.image)return inspectGarment(root,record.source,record.image);
    if(key==='scan-accept'&&staged.length)return alert('Lance le scan ou retire les photos sélectionnées avant d’ouvrir une autre fiche.');
    if(key==='scan-remove'||key==='scan-keep'){
@@ -186,9 +216,20 @@ export function scanPanel({btn,queue,accept,notify}){
     return;
    }
    const hold=start.dataset.hold||'';
-   busy=true;update();
+   // Keep the exact displayed batch. Results received during a save are
+   // for the next action and must never join an already confirmed selection.
+   const selected=key==='scan-add-all'?batch:[record];
+   busy=key;update();
    try{
-    if(key==='scan-start'&&staged.length){
+    if(quick){
+     if(!selected.every(r=>records.includes(r)&&eligible(r)))throw Error('Les résultats ont changé. Vérifie les fiches.');
+     const count=await quickAdd(selected);
+     if(!Number.isInteger(count)||count<1||count>selected.length)throw Error('Vérifie les fiches avant de les ajouter.');
+     const message=(count===1?'Une pièce ajoutée':count+' pièces ajoutées')+' au dressing.';
+     if(!live()){if(owner===version())notify(message);return}
+     done.textContent=message;done.hidden=false;
+     done.scrollIntoView({block:'nearest'});
+    }else if(key==='scan-start'&&staged.length){
      await queue.add(staged.slice(),hold);
      if(live()){staged.length=0;drawDrafts()}
     }else if(key==='scan-confirm'&&confirming===job){
@@ -202,18 +243,19 @@ export function scanPanel({btn,queue,accept,notify}){
     const message=err?.message||'Impossible de traiter cette pièce.';
     if(live())alert(message);
     else if(owner===version())notify(message);
-   }finally{busy=false;if(live())update()}
+   }finally{busy='';if(live())update()}
   }
   root.addEventListener('click',ev=>{
    const b=ev.target.closest('button[data-a]');if(!b)return;
    ev.stopPropagation();ev.preventDefault();
    perform(b.dataset.a,b.dataset.id).catch(()=>{if(live())alert('Le scan est indisponible. Réessaie dans un instant.')});
   });
-  root.addEventListener('cancel',ev=>{ev.preventDefault();if(confirming){confirming='';update()}else close()});
+  root.addEventListener('cancel',ev=>{ev.preventDefault();if(confirming){confirming='';update()}else dismiss()});
   root.addEventListener('close',close);
   active={close,update};
   document.body.append(root);
+  if(staged.length)drawDrafts();
   update();root.showModal();
  }
- return {open,close:()=>active?.close(),update:()=>active?.update()};
+ return {open,close:()=>{draft=null;active?.close()},update:()=>active?.update()};
 }

@@ -1,0 +1,31 @@
+/* Header gestures stay available above scrolled content. The rest of the
+   sheet retains its native vertical scrolling and browser pinch gesture. */
+dialog :is(.grip,.sheetHead,.catHead,.rt-top,.eveningHead){
+ touch-action:pan-x pinch-zoom;
+ -webkit-user-select:none;user-select:none;
+ cursor:grab;
+}
+dialog .grip{position:relative}
+dialog .grip::before{content:"";position:absolute;inset:-10px -22px}
+dialog :is(.catHead,.rt-top,.eveningHead){position:relative}
+dialog .catHead{position:sticky}
+dialog :is(.catHead,.rt-top,.eveningHead)::before{
+ content:"";position:absolute;width:42px;height:5px;border-radius:6px;
+ top:6px;left:50%;transform:translateX(-50%);
+ background:currentColor;opacity:.18;
+}
+dialog[data-camera] .catHead::before{display:none}
+dialog[data-dismiss]{
+ translate:0 var(--dismiss-distance,0px);
+ will-change:translate;
+}
+dialog[data-dismiss-axis="x"]{translate:var(--dismiss-distance,0px) 0}
+dialog[data-dismiss="drag"],dialog[data-dismiss="drag"] *{
+ cursor:grabbing;-webkit-user-select:none;user-select:none;
+}
+dialog[data-dismiss="reset"]{transition:translate .21s cubic-bezier(.16,.8,.25,1)}
+dialog[data-dismiss="leave"]{transition:translate .18s cubic-bezier(.36,0,.74,.32)}
+dialog[data-dismiss="leave"]::backdrop{opacity:0;transition:opacity .18s ease-in}
+@media(prefers-reduced-motion:reduce){
+ dialog[data-dismiss],dialog[data-dismiss]::backdrop{transition:none}
+}
