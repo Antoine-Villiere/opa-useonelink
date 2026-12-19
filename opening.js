@@ -58,7 +58,7 @@
   if(pending)return cancel();
   finish();location.reload();
  });
- import('./main.js?opa=44e9dc3d66b44a0f').then(()=>{
+ import('./main.js?opa=252d064261e95c1b').then(()=>{
   if(splash.isConnected)label.textContent='Ouverture du dressing…';
  },error=>{
   clearTimeout(slow);

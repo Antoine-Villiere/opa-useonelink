@@ -1,16 +1,17 @@
-import {account,edge,rpc} from './account.js?opa=44e9dc3d66b44a0f';
-import {imageAvailability} from './assistant.js?opa=44e9dc3d66b44a0f';
-import {availability,capabilities,sourceImage} from './intelligence.js?opa=44e9dc3d66b44a0f';
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=44e9dc3d66b44a0f';
-import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=44e9dc3d66b44a0f';
-import {categories,uid} from './local.js?opa=44e9dc3d66b44a0f';
-import {copyIndex} from './photos.js?opa=44e9dc3d66b44a0f';
+import {account,edge,rpc} from './account.js?opa=252d064261e95c1b';
+import {imageAvailability,accountNotice} from './assistant.js?opa=252d064261e95c1b';
+import {availability,capabilities,sourceImage} from './intelligence.js?opa=252d064261e95c1b';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=252d064261e95c1b';
+import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=252d064261e95c1b';
+import {categories,uid} from './local.js?opa=252d064261e95c1b';
+import {copyIndex} from './photos.js?opa=252d064261e95c1b';
 
 const task='catalogue',terminal=r=>['ready','failed'].includes(r.state);
 const explain={
+ account:accountNotice,
  too_many:'Limite du studio atteinte. Réessaie plus tard.',quota:'Limite atteinte. Réessaie plus tard.',
  expired:'Délai dépassé. Ta photo est conservée.',offline:'Le studio est hors ligne.',
- forbidden:'Vérifie tes accès dans Mon IA.',incomplete:'Rendu incomplet. Vérifie ta photo.',
+ forbidden:'Vérifie tes accès dans Mon IA.',incomplete:'Le studio n’a pas renvoyé d’image exploitable. Ta photo est conservée.',
  cancelled:'Scan interrompu.',invalid:'Photo non reconnue. Vérifie le cadrage.'
 };
 async function prepare(r,status,scan){
@@ -143,7 +144,7 @@ export function scanQueue({get,onChange,notify}){
     try{await call('result',{job:r.job});return update(r,{state:'waiting',request:null})}
     catch(err){if(err.code==='not_found')return fail(r,'offline');throw err}
    }
-   if(e.code==='offline')return;
+   if(['account','offline'].includes(e.code))return;
    if(e.code!=='duplicate'){
     if(e.code==='too_many')await availability(true);
     if(e.permanent||['too_many','quota'].includes(e.code))return fail(r,e.code);

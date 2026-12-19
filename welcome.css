@@ -111,3 +111,9 @@
 .aiSetup [data-chat-slot] .chatLinks{margin:2px 0 0}
 .aiSetup [data-chat-slot] .link{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:13px;color:var(--muted)}
 .aiOnline .studioInfo{margin:0 auto;text-align:center;font-size:13px;line-height:1.42;color:var(--muted);text-wrap:pretty}
+/* Keep the reason and the retry action readable even on narrow displays. */
+.aiOnline:has(.studioInfo):not(:has(.yes)){display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:4px 16px 0}
+.aiOnline:has(.studioInfo):not(:has(.yes)) .aiLine small{text-align:right;max-width:53%}
+.aiOnline:not(:has(.yes)) .studioInfo{text-align:left;margin:0 0 12px;text-wrap:pretty}
+.aiOnline:has(.studioInfo) [data-a=assistantRefresh].link{border-top:1px solid var(--line);width:100%;justify-content:center;font-size:14px;gap:8px;min-height:46px}
+.aiOnline:has(.studioInfo) [data-a=assistantRefresh].link .ico{height:17px;width:17px}

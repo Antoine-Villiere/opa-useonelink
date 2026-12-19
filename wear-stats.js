@@ -1,4 +1,4 @@
-import {day,shift,seasons,demo,esc as e} from './local.js?opa=44e9dc3d66b44a0f';
+import {day,shift,seasons,demo,esc as e} from './local.js?opa=252d064261e95c1b';
 
 const seasonKeys=['winter','spring','summer','autumn'];
 const shortDate=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short'});

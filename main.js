@@ -1,46 +1,46 @@
-import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=44e9dc3d66b44a0f';
-import {analyse,composeLook} from './wardrobe-talk.js?opa=44e9dc3d66b44a0f';
-import {forecast,due,followDate} from './weather.js?opa=44e9dc3d66b44a0f';
-import {program,occasion} from './programme.js?opa=44e9dc3d66b44a0f';
-import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=44e9dc3d66b44a0f';
-import {changesBlock,inspectChanges} from './import-check.js?opa=44e9dc3d66b44a0f';
-import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=44e9dc3d66b44a0f';
-import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=44e9dc3d66b44a0f';
-import {icon as ic} from './icons.js?opa=44e9dc3d66b44a0f';
-import {garment} from './illustrations.js?opa=44e9dc3d66b44a0f';
-import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=44e9dc3d66b44a0f';
-import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=44e9dc3d66b44a0f';
-import {community} from './circle.js?opa=44e9dc3d66b44a0f';
-import {advisors} from './advisors.js?opa=44e9dc3d66b44a0f';
-import {siteTools} from './site-tools.js?opa=44e9dc3d66b44a0f';
-import {ticketImport,ticketButton} from './receipts.js?opa=44e9dc3d66b44a0f';
-import {journalEditor} from './journal.js?opa=44e9dc3d66b44a0f';
-import {fitting,coverFrame} from './fitting.js?opa=44e9dc3d66b44a0f';
-import {autoFitting} from './auto-fitting.js?opa=44e9dc3d66b44a0f';
-import {scanQueue} from './scan-queue.js?opa=44e9dc3d66b44a0f';
-import {scanPanel} from './scan-panel.js?opa=44e9dc3d66b44a0f';
-import {wearDashboard,wearPiece} from './wear-stats.js?opa=44e9dc3d66b44a0f';
-import {composition,previewFor} from './arrangement.js?opa=44e9dc3d66b44a0f';
-import {pieceTools,signature,similar,knownPrints} from './piece-tools.js?opa=44e9dc3d66b44a0f';
-import {retouch} from './retouch.js?opa=44e9dc3d66b44a0f';
-import {reminders} from './push.js?opa=44e9dc3d66b44a0f';
-import {welcome,tourLength} from './welcome.js?opa=44e9dc3d66b44a0f';
-import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=44e9dc3d66b44a0f';
-import {availability,capabilities} from './intelligence.js?opa=44e9dc3d66b44a0f';
-import {applyPhotos,photoTransfer} from './studio-client.js?opa=44e9dc3d66b44a0f';
-import {auth,account,connect,rpc} from './account.js?opa=44e9dc3d66b44a0f';
-import {privacyPanel} from './privacy.js?opa=44e9dc3d66b44a0f';
-import {chatLink} from './chat-link.js?opa=44e9dc3d66b44a0f';
-import {catalogue} from './catalogue.js?opa=44e9dc3d66b44a0f';
-import {organize,relocate} from './organize.js?opa=44e9dc3d66b44a0f';
+import {categories,styles,seasons,uid,day,shift,detailPreference,esc as e,clean,demo,load,persist,readBackup,same,picture} from './local.js?opa=252d064261e95c1b';
+import {analyse,composeLook} from './wardrobe-talk.js?opa=252d064261e95c1b';
+import {forecast,due,followDate} from './weather.js?opa=252d064261e95c1b';
+import {program,occasion} from './programme.js?opa=252d064261e95c1b';
+import {installWorker,upgrade,storageStatus,screenActivity} from './lifecycle.js?opa=252d064261e95c1b';
+import {changesBlock,inspectChanges} from './import-check.js?opa=252d064261e95c1b';
+import {backupBlob,openBackup,commitState,protect,locked,references} from './archive.js?opa=252d064261e95c1b';
+import {media,rememberForecast,closeVault,asDataURL,watchPictures,retainStorage,stagePhoto,checkedImage,digest,thumbnail} from './vault.js?opa=252d064261e95c1b';
+import {icon as ic} from './icons.js?opa=252d064261e95c1b';
+import {garment} from './illustrations.js?opa=252d064261e95c1b';
+import {infer,readRules,trouserLimit,contextForRule,outfitTip,layerDraft,outfitSlot,underlayerName} from './stylist.js?opa=252d064261e95c1b';
+import {createPicker,journalSelection,matchesPiece,filterGallery,dailyDetail,currentDetail,withDetail} from './selection.js?opa=252d064261e95c1b';
+import {community} from './circle.js?opa=252d064261e95c1b';
+import {advisors} from './advisors.js?opa=252d064261e95c1b';
+import {siteTools} from './site-tools.js?opa=252d064261e95c1b';
+import {ticketImport,ticketButton} from './receipts.js?opa=252d064261e95c1b';
+import {journalEditor} from './journal.js?opa=252d064261e95c1b';
+import {fitting,coverFrame} from './fitting.js?opa=252d064261e95c1b';
+import {autoFitting} from './auto-fitting.js?opa=252d064261e95c1b';
+import {scanQueue} from './scan-queue.js?opa=252d064261e95c1b';
+import {scanPanel} from './scan-panel.js?opa=252d064261e95c1b';
+import {wearDashboard,wearPiece} from './wear-stats.js?opa=252d064261e95c1b';
+import {composition,previewFor} from './arrangement.js?opa=252d064261e95c1b';
+import {pieceTools,signature,similar,knownPrints} from './piece-tools.js?opa=252d064261e95c1b';
+import {retouch} from './retouch.js?opa=252d064261e95c1b';
+import {reminders} from './push.js?opa=252d064261e95c1b';
+import {welcome,tourLength} from './welcome.js?opa=252d064261e95c1b';
+import {assistantFrame,assistantPanel,assistantStatus,choseAssistant} from './assistant.js?opa=252d064261e95c1b';
+import {availability,capabilities} from './intelligence.js?opa=252d064261e95c1b';
+import {applyPhotos,photoTransfer} from './studio-client.js?opa=252d064261e95c1b';
+import {auth,account,connect,rpc} from './account.js?opa=252d064261e95c1b';
+import {privacyPanel} from './privacy.js?opa=252d064261e95c1b';
+import {chatLink} from './chat-link.js?opa=252d064261e95c1b';
+import {catalogue} from './catalogue.js?opa=252d064261e95c1b';
+import {organize,relocate} from './organize.js?opa=252d064261e95c1b';
 const $=s=>document.querySelector(s), app=$('#app'), dialog=$('#sheet'), status=$('#notice');
 const tabs={home:['home','Tenue'],dressing:['closet','Dressing'],journal:['journal','Journal'],friends:['circle','Amis'],me:['me','Moi']};
 const params=new URLSearchParams(location.search),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let tab=Object.hasOwn(tabs,params.get('view'))?params.get('view'):'home';
-import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=44e9dc3d66b44a0f';
-import {readCloset} from './relecture.js?opa=44e9dc3d66b44a0f';
-import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=44e9dc3d66b44a0f';
-import {installDismiss} from './dismiss.js?opa=44e9dc3d66b44a0f';
+import {batchPhotos,multiButton,copyIndex} from './photos.js?opa=252d064261e95c1b';
+import {readCloset} from './relecture.js?opa=252d064261e95c1b';
+import {startVision,recognitionInstalled,waitForInstallation} from './vision.js?opa=252d064261e95c1b';
+import {installDismiss} from './dismiss.js?opa=252d064261e95c1b';
 installDismiss();
 const buildCode=new URL(import.meta.url).searchParams.get('opa');
 if(/^[0-9a-f]{16}$/.test(buildCode))document.body.dataset.build=buildCode;
@@ -248,12 +248,26 @@ function stage(){
  return choseAssistant(s)?'collection':'assistant';
 }
 function readyView(){return !stage()}
-let assistantCheck=0;
-async function checkAssistant(box,force=true){
+let assistantCheck=0,assistantRetry;
+const assistantDrafts=new WeakMap();
+function refreshVisibleAssistant(){
+ clearTimeout(assistantRetry);
+ const box=visibleSetup();
+ if(!document.hidden&&navigator.onLine&&scope&&box)void checkAssistant(box,true,true);
+}
+async function checkAssistant(box,force=true,quiet=false){
  const user=scope;
  if(!box?.isConnected||user===null||preparing)return;
- if(user)chat.panel(force);
+ let draft=assistantDrafts.get(box);
+ if(!draft||draft.user!==user){
+  draft={user,delay:12000};
+  assistantDrafts.set(box,draft);
+ }
+ if(quiet&&draft.checking)return;
+ clearTimeout(assistantRetry);
+ if(user&&!quiet)chat.panel(force);
  const ticket=++assistantCheck,body=box.querySelector('.aiBody');
+ draft.checking=ticket;
  const current=()=>ticket===assistantCheck&&box.isConnected&&user===scope&&user===(account.id||'')&&!preparing;
  const request=availability(force);
  const installed=s?.assistantMode==='vision'?await recognitionInstalled():false;
@@ -261,16 +275,38 @@ async function checkAssistant(box,force=true){
  const display=status=>{
   const expanded=[...body.querySelectorAll('details[open]')].map(x=>x.className);
   const focused=body.contains(document.activeElement)?document.activeElement.dataset.a:null;
-  body.innerHTML=assistantPanel({status,btn,primary,mode:s.assistantMode,automatic:s.autoIdentify===true,autoFitting:s.autoFitting===true,inline:app.contains(box),count:s.items.length,installed});
+  const markup=assistantPanel({status,btn,primary,mode:s.assistantMode,automatic:s.autoIdentify===true,autoFitting:s.autoFitting===true,inline:app.contains(box),count:s.items.length,installed});
+  if(draft.markup===markup&&body.querySelector('.aiState'))return;
+  // An interruption must not silently discard changes made before Save.
+  const fields=['[data-automatic]','[data-auto-fit]'];
+  for(const field of fields){
+   const toggle=body.querySelector(field);
+   if(toggle)draft[field]=toggle.checked;
+  }
+  body.innerHTML=markup;draft.markup=markup;
+  for(const field of fields){
+   const toggle=body.querySelector(field);
+   if(toggle&&field in draft)toggle.checked=draft[field];
+  }
   for(const details of body.querySelectorAll('details'))if(expanded.includes(details.className))details.open=true;
   if(focused)[...body.querySelectorAll('button[data-a]')].find(x=>x.dataset.a===focused)?.focus({preventScroll:true});
  };
  if(!body.querySelector('.aiState')&&user&&navigator.onLine)
   display({code:'checking',analysis:'Vérification…',summary:'Vérification des droits en cours.'});
  const info=await request;
+ if(draft.checking===ticket)draft.checking=0;
  if(!current())return;
  const status=assistantStatus({signed:!!user,online:navigator.onLine,info});
  display(status);
+ // Only recheck a visible, unavailable panel. No prompt, file or chat action
+ // is replayed. The timer is stopped on hide and backs off while unavailable.
+ if(user&&!document.hidden&&navigator.onLine&&['absent','provider','account','unknown','limit'].includes(status.code)){
+  if(draft.previous!==status.code)draft.delay=12000;
+  draft.previous=status.code;
+  const wait=status.code==='limit'?60000:draft.delay;
+  assistantRetry=setTimeout(()=>{if(current()&&visibleSetup()===box)refreshVisibleAssistant()},wait);
+  draft.delay=Math.min(60000,wait*2);
+ }else draft.delay=12000;
  return status;
 }
 function setupAssistant(next=null){
@@ -1138,7 +1174,7 @@ async function sharing(){
   </div>`,'share');
  const box=dialog.querySelector('.appShare .f-qr');
  try{
-  const {default:qrcode}=await import('./qrcode.js?opa=44e9dc3d66b44a0f');
+  const {default:qrcode}=await import('./qrcode.js?opa=252d064261e95c1b');
   if(!box.isConnected)return;
   const qr=qrcode(0,'M');qr.addData(publicLink);qr.make();
   box.innerHTML=qr.createSvgTag(7,28);
@@ -1703,6 +1739,8 @@ window.addEventListener('offline',chat.resume);
 document.addEventListener('visibilitychange',chat.resume);
 window.addEventListener('online',()=>{lastWeatherTry=0;resumeDay();checkAssistant(visibleSetup())});
 window.addEventListener('offline',()=>checkAssistant(visibleSetup()));
+document.addEventListener('visibilitychange',refreshVisibleAssistant);
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshVisibleAssistant()});
 document.addEventListener('visibilitychange',resumeDay);
 let replayIndex=0;
 function reviewTour(index){

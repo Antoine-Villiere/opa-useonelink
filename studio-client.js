@@ -1,6 +1,7 @@
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=44e9dc3d66b44a0f';
-import {account,edge} from './account.js?opa=44e9dc3d66b44a0f';
-import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=44e9dc3d66b44a0f';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=252d064261e95c1b';
+import {account,edge} from './account.js?opa=252d064261e95c1b';
+import {accountNotice} from './assistant.js?opa=252d064261e95c1b';
+import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=252d064261e95c1b';
 
 const memo=new Map(),syncing=new Map();
 export async function photoTransfer(status,signal){
@@ -30,6 +31,7 @@ export async function recoverPortrait(status,body,signal){
 }
 const stop=()=>new DOMException('Interrompu','AbortError');
 const messages={
+ account:accountNotice,
  expired:'La demande a expiré. Tu peux la relancer ici.',
  offline:'Le studio privé est hors ligne. Tu peux continuer sur cet appareil.',
  incomplete:'Le résultat est incomplet. Précise ta demande.',

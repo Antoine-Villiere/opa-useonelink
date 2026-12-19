@@ -1,6 +1,6 @@
-import {clean,esc as e,day,shift,detailPreference} from './local.js?opa=44e9dc3d66b44a0f';
-import {replacements,outfitSlot,contextForRule} from './stylist.js?opa=44e9dc3d66b44a0f';
-import {icon} from './icons.js?opa=44e9dc3d66b44a0f';
+import {clean,esc as e,day,shift,detailPreference} from './local.js?opa=252d064261e95c1b';
+import {replacements,outfitSlot,contextForRule} from './stylist.js?opa=252d064261e95c1b';
+import {icon} from './icons.js?opa=252d064261e95c1b';
 
 // Conseils et liberté de choix suivent deux chemins différents. Les références
 // proposées restent en tête. Un choix explicite ne reconstruit jamais la tenue.

@@ -1,7 +1,8 @@
-import {account} from './account.js?opa=44e9dc3d66b44a0f';
-import {availability,accessText} from './intelligence.js?opa=44e9dc3d66b44a0f';
-import {prepareTryOn,renderTryOn,attachTryOn,recentlyReviewed} from './fitting.js?opa=44e9dc3d66b44a0f';
-import {same} from './local.js?opa=44e9dc3d66b44a0f';
+import {account} from './account.js?opa=252d064261e95c1b';
+import {accountNotice} from './assistant.js?opa=252d064261e95c1b';
+import {availability,accessText} from './intelligence.js?opa=252d064261e95c1b';
+import {prepareTryOn,renderTryOn,attachTryOn,recentlyReviewed} from './fitting.js?opa=252d064261e95c1b';
+import {same} from './local.js?opa=252d064261e95c1b';
 
 const checkAccess=async()=>accessText(await availability(true),'image');
 
@@ -60,7 +61,7 @@ export function autoFitting({get,current,save,busy=()=>false,notify=()=>{},onCha
    if(!valid(job)||!foreground())return;
    if(issue){
     blocked={key:plan.key,until:Date.now()+60000};
-    if(explicit)notify('Essayage indisponible. Vérifie Mon IA dans tes réglages.');
+    if(explicit)notify(issue);
     return;
    }
    const fresh=prepareTryOn(get(),explicit?plan.ids:current());
@@ -82,7 +83,7 @@ export function autoFitting({get,current,save,busy=()=>false,notify=()=>{},onCha
     return;
    }
    if(valid(job))throw Error('Tenue modifiée.');
-  }catch{
+  }catch(error){
    if(valid(job)){
     blocked={key:plan.key,until:Date.now()+60000};
     // A failed local write is not an image-generation failure. Keep only
@@ -91,7 +92,10 @@ export function autoFitting({get,current,save,busy=()=>false,notify=()=>{},onCha
      forget();unsaved={key:plan.key,blob:recoverable};
      expiry=setTimeout(forget,5*60000);
      notify('Rendu prêt. Réessaie de l’enregistrer depuis le journal.');
-    }else notify('Essayage interrompu. Tu peux réessayer depuis la tenue.');
+    }else if(error?.code==='account')notify(accountNotice);
+    else if(error?.code==='incomplete')notify('Le studio n’a pas renvoyé d’image exploitable. Ta tenue est conservée.');
+    else if(error?.code==='quota')notify('Limite atteinte. Ta tenue est conservée.');
+    else notify('Essayage interrompu. Tu peux réessayer depuis la tenue.');
    }
   }finally{
    if(active===job){

@@ -1,7 +1,7 @@
 // A short-lived worker per pair of pictures. Never receives file names,
 // metadata or source files. Only the two eyes leave this worker.
-import {ort,initialise} from './inference.js?opa=44e9dc3d66b44a0f';
-import {detectEyes} from './landmarks.js?opa=44e9dc3d66b44a0f';
+import {ort,initialise} from './inference.js?opa=252d064261e95c1b';
+import {detectEyes} from './landmarks.js?opa=252d064261e95c1b';
 const model=['yunet-ebafce4e.onnx',229738,'ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0'];
 let session;
 self.onmessage=async({data})=>{
