@@ -1,7 +1,7 @@
-import {esc as e,demo} from './local.js?opa=252d064261e95c1b';
-import {icon} from './icons.js?opa=252d064261e95c1b';
-import {assistantFrame} from './assistant.js?opa=252d064261e95c1b';
-import {garment} from './illustrations.js?opa=252d064261e95c1b';
+import {esc as e,demo} from './local.js?opa=a53ace45e182f1af';
+import {icon} from './icons.js?opa=a53ace45e182f1af';
+import {assistantFrame} from './assistant.js?opa=a53ace45e182f1af';
+import {garment} from './illustrations.js?opa=a53ace45e182f1af';
 const tour=[
  ['home','Tenue','Une idée pour ta journée','Choisis la date, la météo et ton envie. Touche une pièce pour la remplacer ou dire pourquoi elle ne te convient pas.'],
  ['dressing','Dressing','Tes pièces, à ta façon','Ajoute tes photos, tes tailles et tes marques. Les commentaires précisent quand tu portes chaque vêtement.'],

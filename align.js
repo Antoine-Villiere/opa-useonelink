@@ -1,4 +1,4 @@
-import {eyeLine,sameArea,combine,toPhoto,alignedFrames} from './landmarks.js?opa=252d064261e95c1b';
+import {eyeLine,sameArea,combine,toPhoto,alignedFrames} from './landmarks.js?opa=a53ace45e182f1af';
 
 const resources=['/retouch/yunet-ebafce4e.onnx','/retouch/ort.js','/retouch/ort-wasm-simd-threaded.wasm'];
 export async function downloadSize(){
@@ -18,7 +18,7 @@ export async function downloadSize(){
 }
 const stopped=()=>new DOMException('Annulé','AbortError');
 function engine(signal,progress){
- const worker=new Worker(new URL('./landmarks-worker.js?opa=252d064261e95c1b',import.meta.url),{type:'module',name:'opa-cadrage'});
+ const worker=new Worker(new URL('./landmarks-worker.js?opa=a53ace45e182f1af',import.meta.url),{type:'module',name:'opa-cadrage'});
  function send(data){
   return new Promise((resolve,reject)=>{
    if(signal.aborted)return reject(stopped());

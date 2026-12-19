@@ -1,9 +1,9 @@
-import {account,edge} from './account.js?opa=252d064261e95c1b';
-import {imageAvailability,accountNotice,providerNotice} from './assistant.js?opa=252d064261e95c1b';
-import {studioTurn} from './studio-client.js?opa=252d064261e95c1b';
-import {uid,clean,day} from './local.js?opa=252d064261e95c1b';
-import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=252d064261e95c1b';
-import {suggest,outfitSlot} from './stylist.js?opa=252d064261e95c1b';
+import {account,edge} from './account.js?opa=a53ace45e182f1af';
+import {imageAvailability,accountNotice,providerNotice} from './assistant.js?opa=a53ace45e182f1af';
+import {studioTurn} from './studio-client.js?opa=a53ace45e182f1af';
+import {uid,clean,day} from './local.js?opa=a53ace45e182f1af';
+import {media,asDataURL,thumbnail,privateJPEG,fromDataURL,checkedImage,savedItem} from './vault.js?opa=a53ace45e182f1af';
+import {suggest,outfitSlot} from './stylist.js?opa=a53ace45e182f1af';
 let status,owner='',time=0,request;
 export const capabilities=()=>account.id===owner&&account.id?status:null;
 export async function availability(force=false){
@@ -50,7 +50,9 @@ export async function runAI(task,body,signal){
  const timer=new AbortController();
  const cancel=()=>timer.abort();
  signal?.addEventListener('abort',cancel,{once:true});
- const timeout=setTimeout(()=>timer.abort(),service.personal?375000:143000);
+ // A personal try-on has a bounded poll and bounded network calls. A
+ // wall-clock timer firing on wake must never be interpreted as a user cancel.
+ const timeout=service.personal&&task==='fit'?null:setTimeout(()=>timer.abort(),service.personal?375000:143000);
  try{
   if(signal?.aborted)throw new DOMException('Annulé','AbortError');
   const reply=service.personal?await studioTurn(service,task,body,timer.signal):await edge('opa-studio',{payload:{...body,task,job},signal:timer.signal});
@@ -93,7 +95,7 @@ export function summary(i,index=0,uses=0,notes=false){
   fit:line([i.fit,i.features].filter(Boolean).join(' · '),80),category:outfitSlot(i),style:line(i.style,32),season:line(i.seasons?.join(', '),80),
   uses:Math.min(50000,uses),favorite:!!i.favorite,available:i.available!==false,hints:notes?line(i.notes,300):''};
 }
-import {counts,requestContext} from './wardrobe-talk.js?opa=252d064261e95c1b';
+import {counts,requestContext} from './wardrobe-talk.js?opa=a53ace45e182f1af';
 export function adviserRequest(state,mode,prompt,ctx,withNotes=false){
  const {uses}=counts(state);
  const candidates=[],candidateNeeds=new Map(),describe=String(prompt).trim();

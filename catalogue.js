@@ -1,5 +1,5 @@
-import {icon} from './icons.js?opa=252d064261e95c1b';
-import {turntable} from './turntable.js?opa=252d064261e95c1b';
+import {icon} from './icons.js?opa=a53ace45e182f1af';
+import {turntable} from './turntable.js?opa=a53ace45e182f1af';
 
 export function inspectGarment(host,front,back,after=true){
  const root=document.createElement('dialog');
@@ -27,12 +27,12 @@ export function inspectGarment(host,front,back,after=true){
  });
  document.body.append(root);root.showModal();watcher.observe(document.body,{childList:true,subtree:true});view(after);
 }
-import {categories,esc} from './local.js?opa=252d064261e95c1b';
-import {checkedImage,media,digest,thumbnail,asDataURL,version,fromDataURL} from './vault.js?opa=252d064261e95c1b';
-import {accessText,availability,regenerate,identify,scanPhoto} from './intelligence.js?opa=252d064261e95c1b';
-import {copyIndex} from './photos.js?opa=252d064261e95c1b';
-import {recognitionInstalled,startVision} from './vision.js?opa=252d064261e95c1b';
-import {signature,knownPrints,similar} from './piece-tools.js?opa=252d064261e95c1b';
+import {categories,esc} from './local.js?opa=a53ace45e182f1af';
+import {checkedImage,media,digest,thumbnail,asDataURL,version,fromDataURL} from './vault.js?opa=a53ace45e182f1af';
+import {accessText,availability,regenerate,identify,scanPhoto} from './intelligence.js?opa=a53ace45e182f1af';
+import {copyIndex} from './photos.js?opa=a53ace45e182f1af';
+import {recognitionInstalled,startVision} from './vision.js?opa=a53ace45e182f1af';
+import {signature,knownPrints,similar} from './piece-tools.js?opa=a53ace45e182f1af';
 
 // Use the native full-resolution capture on iOS. On browsers that can
 // silently ignore capture=environment, offer an explicit local viewfinder.

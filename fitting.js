@@ -1,13 +1,13 @@
-import {esc as e,day,uid,same} from './local.js?opa=252d064261e95c1b';
-import {account} from './account.js?opa=252d064261e95c1b';
-import {icon} from './icons.js?opa=252d064261e95c1b';
-import {media,checkedImage,digest,retainStorage,thumbnail,version} from './vault.js?opa=252d064261e95c1b';
-import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=252d064261e95c1b';
-import {outfitSlot} from './stylist.js?opa=252d064261e95c1b';
-import {recoverPortrait} from './studio-client.js?opa=252d064261e95c1b';
-import {switchAvatar,chosenFace,bodySource,withPortrait,reapplyFace,anchoredPrompt,fittingAnchors} from './silhouettes.js?opa=252d064261e95c1b';
-import {turntable} from './turntable.js?opa=252d064261e95c1b';
-import {installAlignment} from './align.js?opa=252d064261e95c1b';
+import {esc as e,day,uid,same} from './local.js?opa=a53ace45e182f1af';
+import {account} from './account.js?opa=a53ace45e182f1af';
+import {icon} from './icons.js?opa=a53ace45e182f1af';
+import {media,checkedImage,digest,retainStorage,thumbnail,version} from './vault.js?opa=a53ace45e182f1af';
+import {availability,accessText,runAI,summary,selectedImages,compareAI} from './intelligence.js?opa=a53ace45e182f1af';
+import {outfitSlot} from './stylist.js?opa=a53ace45e182f1af';
+import {recoverPortrait} from './studio-client.js?opa=a53ace45e182f1af';
+import {switchAvatar,chosenFace,bodySource,withPortrait,reapplyFace,anchoredPrompt,fittingAnchors} from './silhouettes.js?opa=a53ace45e182f1af';
+import {turntable} from './turntable.js?opa=a53ace45e182f1af';
+import {installAlignment} from './align.js?opa=a53ace45e182f1af';
 const studios={studio:'Studio',inside:'Intérieur',street:'En ville'};
 const hashImage=(hash,alt='')=>`<img data-asset="${e(hash)}" alt="${e(alt)}" decoding="async">`;
 const directions=[0,90,180,270,45,135,225,315,15,30,60,75,105,120,150,165,195,210,240,255,285,300,330,345];
@@ -425,7 +425,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
  async function scanMovie(file){
   const now=page;
   await working('Préparation des vues',async signal=>{
-   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=252d064261e95c1b');
+   const {captureTurn,orderTurn}=await import('./orbit-capture.js?opa=a53ace45e182f1af');
    if(now!==page)return;
    const photos=await captureTurn(file,signal,n=>{
     const status=ready()?.querySelector('.fit-working small');
@@ -534,7 +534,7 @@ export function fitting({get,find,sheet,btn,row,primary,notify,update,edit,previ
    // reconstruction if all four outlines form a usable mesh. No GPU upload.
    const request=new AbortController(),node=ready().querySelector('[data-volume]');
    controller=request;
-   import('./volume.js?opa=252d064261e95c1b').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
+   import('./volume.js?opa=a53ace45e182f1af').then(({buildVolume})=>buildVolume(data.frames,null,request.signal))
     .then(()=>{if(!request.signal.aborted){projection.set(v,true);node.hidden=false}})
     .catch(()=>{if(!request.signal.aborted)projection.set(v,false)})
     .finally(()=>{if(controller===request)controller=null});

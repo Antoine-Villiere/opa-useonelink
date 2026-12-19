@@ -1,7 +1,7 @@
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=252d064261e95c1b';
-import {account,edge} from './account.js?opa=252d064261e95c1b';
-import {accountNotice} from './assistant.js?opa=252d064261e95c1b';
-import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=252d064261e95c1b';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=a53ace45e182f1af';
+import {account,edge} from './account.js?opa=a53ace45e182f1af';
+import {accountNotice} from './assistant.js?opa=a53ace45e182f1af';
+import {version,digest,pendingStudio,checkedImage,media} from './vault.js?opa=a53ace45e182f1af';
 
 const memo=new Map(),syncing=new Map();
 export async function photoTransfer(status,signal){
@@ -77,7 +77,9 @@ export async function studioTurn(status,task,body,signal){
    const pair=await identity(),keys=await session(pair.privateKey,status.box,id,task);
    const packet=await seal(keys.input,id,task,{...body,task,job:id});
    check();key=keys.output;
-   const entry={job:id,key,generation:g,expires:Date.now()+20*60000};
+   // The server's 20-minute expiry starts at completion, not submission.
+   // Keep only the local, non-exportable key for the queue and render time too.
+   const entry={job:id,key,generation:g,expires:Date.now()+(task==='fit'?27:20)*60000};
    await pendingStudio(g,hash,entry).catch(()=>memo.set(g+hash,entry));
    check();
    let queued;
@@ -90,10 +92,15 @@ export async function studioTurn(status,task,body,signal){
    }
    if(queued&&queued.state!=='waiting')throw problem('unavailable');
   }
-  let state,tries=0,deadline=Date.now()+351000;
-  while(Date.now()<deadline){
+  const deadline=Date.now()+351000;
+  let state,tries=0,finalRead=task==='fit';
+  // iOS can suspend the page longer than our interactive wait. Reconcile
+  // once by the original job ID on resume, without a second upload or render.
+  while(Date.now()<deadline||finalRead){
    check();
-   if(!resumed||tries||state)await sleep(tries?Math.min(6000,1500*tries):state==='running'&&['catalogue','fit','avatar'].includes(task)?2600:1150,signal);
+   const overdue=Date.now()>=deadline;
+   if(overdue)finalRead=false;
+   if(!overdue&&(!resumed||tries||state))await sleep(tries?Math.min(6000,1500*tries):state==='running'&&['catalogue','fit','avatar'].includes(task)?2600:1150,signal);
    if(!navigator.onLine){tries++;continue}
    let answer;
    try{answer=await call('result',{job:id})}

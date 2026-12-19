@@ -1,10 +1,10 @@
-import {account,edge,rpc} from './account.js?opa=252d064261e95c1b';
-import {imageAvailability,accountNotice} from './assistant.js?opa=252d064261e95c1b';
-import {availability,capabilities,sourceImage} from './intelligence.js?opa=252d064261e95c1b';
-import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=252d064261e95c1b';
-import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=252d064261e95c1b';
-import {categories,uid} from './local.js?opa=252d064261e95c1b';
-import {copyIndex} from './photos.js?opa=252d064261e95c1b';
+import {account,edge,rpc} from './account.js?opa=a53ace45e182f1af';
+import {imageAvailability,accountNotice} from './assistant.js?opa=a53ace45e182f1af';
+import {availability,capabilities,sourceImage} from './intelligence.js?opa=a53ace45e182f1af';
+import {identity,session,openSealed,seal,bytes} from './studio-lock.js?opa=a53ace45e182f1af';
+import {digest,version,checkedImage,scanDrafts} from './vault.js?opa=a53ace45e182f1af';
+import {categories,uid} from './local.js?opa=a53ace45e182f1af';
+import {copyIndex} from './photos.js?opa=a53ace45e182f1af';
 
 const task='catalogue',terminal=r=>['ready','failed'].includes(r.state);
 const explain={
